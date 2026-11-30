@@ -474,6 +474,109 @@ h4,
 }
 
 /* .card and .chip are unlayered as well. */
+/* Rendered legal documents (/terms/<party>, src/lib/legal-doc.ts). Unlayered on
+   purpose: the HTML comes from Markdown, so there are no utilities to beat,
+   and the unlayered base h2/h3 font rule would otherwise win. */
+.legal-prose {
+  color: var(--color-ink-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.legal-prose > * + * {
+  margin-top: 0.9em;
+}
+.legal-prose h2,
+.legal-prose h3,
+.legal-prose h4,
+.legal-prose h5 {
+  color: var(--color-ink);
+  scroll-margin-top: 6rem;
+}
+.legal-prose h2 {
+  font-family: var(--font-poster);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  margin-top: 2.6em;
+  padding-top: 1em;
+  border-top: 1px solid var(--color-les-line);
+  text-transform: uppercase;
+}
+.legal-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  margin-top: 2em;
+}
+.legal-prose h4,
+.legal-prose h5 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  margin-top: 1.6em;
+}
+.legal-prose > h2:first-child,
+.legal-prose > h3:first-child {
+  margin-top: 0;
+}
+.legal-prose strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.legal-prose a {
+  color: var(--color-les-lime);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.legal-prose ul,
+.legal-prose ol {
+  padding-left: 1.4em;
+}
+.legal-prose ul {
+  list-style: disc;
+}
+.legal-prose ol {
+  list-style: decimal;
+}
+.legal-prose li + li {
+  margin-top: 0.35em;
+}
+.legal-prose li::marker {
+  color: var(--color-les-lime);
+}
+.legal-prose .legal-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-les-line);
+  border-radius: 12px;
+}
+.legal-prose table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.legal-prose th,
+.legal-prose td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--color-les-line);
+}
+.legal-prose thead th {
+  border-top: 0;
+  background: var(--color-les-panel);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.legal-prose hr {
+  border-color: var(--color-les-line);
+}
+.legal-prose blockquote {
+  border-left: 2px solid var(--color-les-lime);
+  padding-left: 1em;
+}
+
 .les-site .card {
   background: var(--color-les-panel);
   border: 1px solid var(--color-les-line);

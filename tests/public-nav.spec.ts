@@ -125,9 +125,32 @@ test.describe("public site navigation", () => {
     await expect(page.getByText("No questions found")).toBeVisible();
   });
 
+  test("terms hub and each party's full terms", async ({ page }) => {
+    await page.goto("/terms");
+    for (const [card, url, h1] of [
+      ["#brand", /\/terms\/brands$/, "Brand Terms of Service"],
+      ["#artist", /\/terms\/artists$/, "Artist & Event Organiser Terms of Service"],
+      ["#audience", /\/terms\/audience$/, "Audience & Participant Terms of Service"],
+    ] as const) {
+      await page.goto("/terms");
+      await page.locator(card).getByRole("link", { name: /Read the full terms/ }).click();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
+      // Contents links reach every clause heading.
+      expect(await page.locator("nav[aria-label=Contents] a").count()).toBeGreaterThan(20);
+    }
+  });
+
+  test("sign-up links the role's full terms", async ({ page }) => {
+    for (const [role, url] of [["brand", "/terms/brands"], ["artist", "/terms/artists"], ["audience", "/terms/audience"]] as const) {
+      await page.goto(`/auth/sign-up?role=${role}`);
+      await expect(page.locator(`a[href="${url}"]`).first()).toBeAttached();
+    }
+  });
+
   test("every public link resolves (no 404 / 500)", async ({ page, request }) => {
     const hrefs = new Set<string>();
-    for (const p of ["/", "/brands", "/packages", "/artists", "/audience", "/how-it-works", "/about", "/events", "/contact", "/terms", "/privacy", "/cookies"]) {
+    for (const p of ["/", "/brands", "/packages", "/artists", "/audience", "/how-it-works", "/about", "/events", "/contact", "/terms", "/terms/brands", "/terms/artists", "/terms/audience", "/privacy", "/cookies"]) {
       await page.goto(p);
       for (const h of await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href") ?? ""))) {
         if (h.startsWith("/") ) hrefs.add(h.split("#")[0] || "/");

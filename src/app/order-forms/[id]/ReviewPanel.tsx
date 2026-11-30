@@ -63,7 +63,7 @@ export function ReviewPanel({ id }: { id: string }) {
           />
           <span>
             It agrees to the{" "}
-            <a href="/terms" target="_blank" className="underline">Terms and Conditions</a> and{" "}
+            <a href="/terms/brands" target="_blank" className="underline">Brand Terms of Service</a> and{" "}
             <a href="/privacy" target="_blank" className="underline">Privacy Policy</a>.
           </span>
         </label>

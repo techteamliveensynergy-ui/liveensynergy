@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { SIGNUP_ROLE_OPTIONS, type Role } from "@/lib/constants";
-import { termsForRole } from "@/lib/terms";
+import { termsForRole, termsHref } from "@/lib/terms";
 import { completeGoogleSignup, type CompleteState } from "./actions";
 
 function SubmitButton() {
@@ -96,7 +96,7 @@ export function CompleteForm({
             <span>
               I&apos;ve read and agree to the{" "}
               <Link
-                href={`/terms#${terms.key}`}
+                href={termsHref(terms)}
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >

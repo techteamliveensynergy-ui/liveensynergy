@@ -1,69 +1,94 @@
 import type { Role } from "./constants";
 
 /**
- * Terms & conditions, split by party (3 Aug standup — a brand, an artist and
- * an audience member are agreeing to materially different things, so one
- * blanket checkbox at sign-up didn't reflect what was actually being accepted).
+ * Terms of Service, one agreement per party (3 Aug standup — a brand, an
+ * artist and an audience member agree to materially different things).
  *
- * The summaries below are what someone sees next to the sign-up checkbox; the
- * full copy lives on /terms under the matching anchor. Both read from here so
- * they can't drift apart.
- *
- * The full legal copy is still being drafted — see the note at the foot of the
- * terms page. These summaries describe the platform as it actually behaves
- * today and should be reviewed against the final wording.
+ * The full documents are the client's Master Terms of Service (v1.1, 17 Oct
+ * 2026), generated into src/content/legal/*.ts by scripts/legal-docx-to-ts.py
+ * and shown at /terms/<slug>. The `points` below are the short summary next
+ * to the sign-up checkbox; they paraphrase the full terms (clause numbers in
+ * the comments) and must be re-checked whenever the documents change.
  */
 
 /**
  * Bumped whenever the terms change. Stamped onto `profiles.terms_version` at
- * sign-up so it's possible to tell who agreed to which revision.
+ * sign-up (and logged in consent_records), so it's possible to tell who agreed
+ * to which revision. "2026-10-17" = Master Terms v1.1. Accounts that accepted
+ * an earlier version keep their old stamp; asking them to re-accept is a
+ * separate (client/legal) decision — see Audience Terms 22.4.
  */
-export const TERMS_VERSION = "2026-07-12";
+export const TERMS_VERSION = "2026-10-17";
+export const TERMS_VERSION_LABEL = "Version 1.1 · 17 October 2026";
+
+export type PartyKey = "brand" | "artist" | "audience";
 
 export interface PartyTerms {
   /** Anchor on /terms, and the key used for lookups. */
-  key: "brand" | "artist" | "audience";
+  key: PartyKey;
+  /** URL segment of the full document: /terms/<slug>. */
+  slug: "brands" | "artists" | "audience";
   /** How the agreement names this party. */
   party: string;
+  /** Full document title. */
+  title: string;
   points: string[];
 }
 
-export const PARTY_TERMS: Record<PartyTerms["key"], PartyTerms> = {
+export const PARTY_TERMS: Record<PartyKey, PartyTerms> = {
   brand: {
     key: "brand",
-    party: "Brands & Sponsors",
+    slug: "brands",
+    party: "Brands",
+    title: "Brand Terms of Service",
     points: [
-      "You commit the sponsorship budget you set out in a campaign, and honour the reward rules attached to it.",
-      "The Live·En·Synergy service fee — the greater of £315 + VAT or 9% + VAT of the budget — is deducted from that budget before anything is paid out to audience members.",
-      "A sponsorship is binding on both parties once you and the artist or organiser have both agreed to it, and can only be changed after that by contacting the Live·En·Synergy team.",
-      "Audience data is shared with you only in aggregate, or where an individual has explicitly consented.",
+      // 2, 15.2
+      "Each campaign is agreed through a Campaign Order Form. The campaign fee (plus VAT) is payable in full once the Order Form is accepted, before the campaign goes live.",
+      // 11.1
+      "Estimated response numbers are planning estimates, not guaranteed minimums; Live En Synergy decides response validity under its quality checks.",
+      // 3, 8
+      "Your agreement is with Live En Synergy, not directly with the artist or event organiser, and we coordinate the campaign between you.",
+      // 14, 18
+      "You receive anonymised survey data and campaign reporting — never participants' names or contact details — under UK GDPR and the data protection schedule.",
     ],
   },
   artist: {
     key: "artist",
+    slug: "artists",
     party: "Artists & Event Organisers",
+    title: "Artist & Event Organiser Terms of Service",
     points: [
-      "The event details you list — dates, venue, capacity, ticket price — are accurate, and you'll keep them up to date.",
-      "You'll deliver the branding and sponsor benefits you've agreed for a sponsored event.",
-      "A sponsorship is binding on both parties once you and the brand have both agreed to it, and can only be changed after that by contacting the Live·En·Synergy team.",
-      "You'll help confirm audience attendance at the venue, by the method set out on the event.",
+      // 6, 11.1
+      "Each campaign is set out in an Artist / Organiser Fulfilment Form: the event, the agreed promotion and the reward set-up. You confirm and carry out what it lists.",
+      // 9, 10
+      "You configure the agreed discount codes (or other reward) on your ticketing platform and keep event details accurate and up to date.",
+      // 14.1, 14.3
+      "Unless agreed otherwise, we pay you per valid participation for which a reward is issued — whether or not the code is later redeemed. Posting promotion alone isn't paid separately.",
+      // 13.1, 19
+      "Response numbers and ticket sales aren't guaranteed, and you don't receive individual survey answers.",
     ],
   },
   audience: {
     key: "audience",
-    party: "Audience Members",
+    slug: "audience",
+    party: "Audience & Participants",
+    title: "Audience & Participant Terms of Service",
     points: [
-      "The details you give us — name and contact details — are your own and are accurate. One account per person.",
-      "Rewards are only released after your attendance is verified, in line with each event's reward rules. Being selected isn't a guarantee of payment.",
-      "Ticket proof you upload is genuine and yours. Sharing a check-in QR code with someone who isn't at the venue, or repeatedly not turning up after being selected, can suspend your account.",
-      "Your personal details are never sold, and are only shared with a sponsor where you've explicitly consented.",
+      // 3.1, 3.4
+      "You must be 18 or over, give accurate details and keep to one account.",
+      // 6.1–6.4
+      "Your survey answers must be genuine — duplicate, automated or fabricated responses can be rejected.",
+      // 5.6, 7.1, 7.4
+      "Rewards such as ticket discount codes are subject to each campaign's rules, availability and response checks. They aren't cash and don't guarantee a ticket.",
+      // 12, 15, 14.3
+      "Event check-in and marketing emails are optional. Brands never receive your name or contact details.",
     ],
   },
 };
 
 /**
  * Which set of terms applies to a role. Event organisers were merged into the
- * artist category, and both were already agreeing to the same things.
+ * artist category, and both agree to the same terms.
  */
 export function termsForRole(role: Role | ""): PartyTerms | null {
   if (role === "brand") return PARTY_TERMS.brand;
@@ -72,8 +97,6 @@ export function termsForRole(role: Role | ""): PartyTerms | null {
   return null;
 }
 
-export const ALL_PARTY_TERMS = [
-  PARTY_TERMS.brand,
-  PARTY_TERMS.artist,
-  PARTY_TERMS.audience,
-];
+export const termsHref = (t: PartyTerms) => `/terms/${t.slug}`;
+
+export const ALL_PARTY_TERMS = [PARTY_TERMS.brand, PARTY_TERMS.artist, PARTY_TERMS.audience];

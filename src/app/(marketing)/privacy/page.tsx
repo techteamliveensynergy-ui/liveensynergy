@@ -69,7 +69,7 @@ export default function PrivacyPage() {
               hidden from what they see, so nobody can be singled out.
             </p>
           </section>
-          <section>
+          <section id="services" className="scroll-mt-24">
             <h2 className="font-display text-base font-semibold text-[var(--color-ink)]">
               Services we use
             </h2>

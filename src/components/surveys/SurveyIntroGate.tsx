@@ -106,7 +106,7 @@ export function SurveyIntroGate({
           />
           <span>
             I agree to the{" "}
-            <Link href="/terms" target="_blank" className="font-semibold text-[var(--color-brand-dark)] underline">
+            <Link href="/terms/audience" target="_blank" className="font-semibold text-[var(--color-brand-dark)] underline">
               Terms &amp; Conditions
             </Link>{" "}
             and{" "}

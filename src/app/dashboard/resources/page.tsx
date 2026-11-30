@@ -52,8 +52,8 @@ const POLICIES: Resource[] = [
     href: "/how-it-works#faqs",
   },
   {
-    title: "Terms & conditions",
-    body: "The agreement covering use of the platform.",
+    title: "Terms & policies",
+    body: "The Terms of Service for your role, and our policies.",
     href: "/terms",
   },
   {
