@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ContactForm } from "./ContactForm";
+import { senderTypeForRole } from "@/lib/contact";
 
 export const metadata = { title: "Contact us" };
 
@@ -27,9 +28,9 @@ export default async function ContactPage({
   const { data: profile } = user
     ? await supabase
         .from("profiles")
-        .select("full_name, email")
+        .select("full_name, email, role")
         .eq("id", user.id)
-        .maybeSingle<{ full_name: string | null; email: string | null }>()
+        .maybeSingle<{ full_name: string | null; email: string | null; role: string | null }>()
     : { data: null };
 
   return (
@@ -50,6 +51,7 @@ export default async function ContactPage({
           defaultSubject={subject ?? null}
           defaultName={profile?.full_name ?? null}
           defaultEmail={profile?.email ?? user?.email ?? null}
+          defaultSenderType={senderTypeForRole(profile?.role)}
         />
       </div>
     </div>

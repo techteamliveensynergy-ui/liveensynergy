@@ -204,13 +204,15 @@ export function SignUpForm({
               className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
+              {/* Audience Terms 3.1–3.2: 18+, confirmed at registration (no date of birth — GDPR). */}
+              {terms.key === "audience" && <>I confirm I&apos;m 18 or over, and </>}
               I&apos;ve read and agree to the{" "}
               <Link
                 href={termsHref(terms)}
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >
-                Terms &amp; Conditions for {terms.party}
+                {terms.title}
               </Link>{" "}
               and the{" "}
               <Link

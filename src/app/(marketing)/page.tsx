@@ -28,9 +28,9 @@ const SIDES = [
   {
     eyebrow: "For artists & organisers",
     title: "Partnership for your events.",
-    body: "List your upcoming events. When a brand campaign fits, we match it to you: you deliver the agreed branding, like social mentions and onsite presence, and get paid for it.",
-    href: "/auth/sign-up?role=artist",
-    cta: "List your events",
+    body: "List your upcoming events. When a brand campaign fits, we match it to you: you share it with your audience through agreed channels, they get a ticket discount for taking part, and we pay per valid participant.",
+    href: "/artists",
+    cta: "Partner with us",
     color: "var(--color-les-coral)",
   },
   {
@@ -50,11 +50,11 @@ const STEPS = [
   },
   {
     title: "We match it to live events",
-    body: "We select suitable artists' and organisers' events and audiences. The artist delivers the agreed branding, such as social media mentions and onsite presence.",
+    body: "We select suitable artists' and organisers' events and audiences. The artist or organiser shares the campaign with their audience through the agreed channels, such as social media posts.",
   },
   {
     title: "Audiences take part",
-    body: "Ticket holders answer the partner's survey and check in at the venue. Responses that pass our quality check earn a discount code, and the brand gets the insights.",
+    body: "Fans answer the brand's survey. Responses that pass our quality check earn a ticket discount code (checking in at the event is optional), and the brand gets the insights.",
   },
 ];
 
@@ -221,7 +221,7 @@ export default async function HomePage() {
                     <span className="ml-2 align-middle font-sans text-xs font-normal">ex. VAT</span>
                   </p>
                 )}
-                <Link href="/brands#packages" className="btn btn-dark h-[52px] px-8">
+                <Link href="/packages" className="btn btn-dark h-[52px] px-8">
                   See packages →
                 </Link>
               </div>
