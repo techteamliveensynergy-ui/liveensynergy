@@ -20,6 +20,10 @@ import { campaignTitle } from "@/lib/campaign-requests";
 
 export const metadata = { title: "Campaign · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 interface CampaignRow extends Campaign {
   brands: { brand_name: string; profile_id: string } | null;
   campaign_packages: { name: string } | null;

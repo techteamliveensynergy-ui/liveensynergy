@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
+import { notifyAdmins } from "@/lib/notifications";
 import { requireAdmin } from "@/lib/profile";
 import { ANALYSIS_MAX_BYTES, summariseCsv, type AnalysisFigures } from "@/lib/analysis/figures";
 import {
@@ -22,9 +24,12 @@ export interface AnalysisState {
 
 /**
  * Builds one playground report (14 Oct standup): parse + summarise the CSV in
- * code, add the campaign's context, ask OpenAI for the narrative, save. The
- * raw file is never stored. If OpenAI isn't configured or fails, the report is
- * still saved with its figures and the reason, so the upload isn't wasted.
+ * code, add the campaign's context, save it straight away with its figures,
+ * then ask OpenAI for the write-up in the background (0132, client 30 Nov: "it
+ * took a long time") — the admin lands on the report at once and every admin
+ * is told when it's ready, in-app and by email, with a link to it. The raw file
+ * is never stored. If OpenAI isn't configured or fails, the report keeps its
+ * figures and says why, so the upload is never wasted.
  */
 export async function createAnalysisReport(_prev: AnalysisState, formData: FormData): Promise<AnalysisState> {
   const { supabase } = await requireAdmin();
@@ -89,26 +94,12 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
     context.objectives = [c.description, c.expected_outcomes].filter(Boolean).join("\n\n").slice(0, 2000) || null;
   }
 
-  let narrative: AnalysisNarrative | null = null;
-  let error: string | null = null;
-  if (!isAnalysisConfigured()) {
-    error = "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.";
-  } else {
-    try {
-      narrative = await writeNarrative(context, figures);
-    } catch (err) {
-      error =
-        err instanceof AnalysisError
-          ? `${err.message} The figures are below.`
-          : "The AI analysis didn't complete, so this report has the figures only.";
-      if (!(err instanceof AnalysisError)) console.error("[analysis] narrative failed", err);
-    }
-  }
-
+  const aiReady = isAnalysisConfigured();
   const title =
     String(formData.get("title") ?? "").trim().slice(0, 200) ||
     (context.campaign ? `${context.campaign} — survey analysis` : file.name.replace(/\.csv$/i, ""));
 
+  // Saved now, with the figures; the write-up follows in the background.
   const { data: row, error: insertError } = await supabase
     .from("analysis_reports")
     .insert({
@@ -119,27 +110,71 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
       dropped_columns: figures.dropped,
       instructions,
       figures,
-      narrative,
-      model: narrative ? analysisModel() : null,
-      status: narrative ? "complete" : "figures_only",
-      error,
+      narrative: null,
+      model: null,
+      status: aiReady ? "generating" : "figures_only",
+      error: aiReady ? null : "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.",
     })
     .select("id")
     .single<{ id: string }>();
   if (insertError || !row) return { error: insertError?.message ?? "The report couldn't be saved." };
+  const reportId = row.id;
 
-  // Compliance & audit (0060): survey data left the platform for the AI call.
-  await supabase.rpc("log_admin_action", {
-    p_action: "analysis.create",
-    p_target_type: "analysis_report",
-    p_target_id: row.id,
-    p_detail: {
-      rows: figures.rows,
-      dropped_columns: figures.dropped,
-      sent_to_openai: !!narrative,
-      campaign_id: campaignId,
-    },
-  });
+  if (aiReady) {
+    after(async () => {
+      let narrative: AnalysisNarrative | null = null;
+      let error: string | null = null;
+      try {
+        narrative = await writeNarrative(context, figures);
+      } catch (err) {
+        error =
+          err instanceof AnalysisError
+            ? `${err.message} The figures are below.`
+            : "The AI analysis didn't complete, so this report has the figures only.";
+        if (!(err instanceof AnalysisError)) console.error("[analysis] narrative failed", err);
+      }
+      const { error: updateError } = await supabase
+        .from("analysis_reports")
+        .update({
+          narrative,
+          model: narrative ? analysisModel() : null,
+          status: narrative ? "complete" : "figures_only",
+          error,
+        })
+        .eq("id", reportId);
+      if (updateError) console.error("[analysis] saving the write-up failed", reportId, updateError.message);
+
+      // Compliance & audit (0060): survey data left the platform for the AI call.
+      await supabase.rpc("log_admin_action", {
+        p_action: "analysis.create",
+        p_target_type: "analysis_report",
+        p_target_id: reportId,
+        p_detail: { rows: figures.rows, dropped_columns: figures.dropped, sent_to_openai: true, campaign_id: campaignId },
+      });
+
+      await notifyAdmins(
+        {
+          eventKey: "admin.analysis_report_ready",
+          link: `/dashboard/admin/reports/analysis/${reportId}`,
+          variables: {
+            report_title: title,
+            outcome: narrative ? "the report is ready to read" : "only the figures could be saved",
+            detail: narrative
+              ? `It covers ${figures.rows.toLocaleString("en-GB")} responses. Read it through before publishing it to the brand.`
+              : (error ?? "The write-up didn't complete."),
+          },
+        },
+        { client: supabase },
+      );
+    });
+  } else {
+    await supabase.rpc("log_admin_action", {
+      p_action: "analysis.create",
+      p_target_type: "analysis_report",
+      p_target_id: reportId,
+      p_detail: { rows: figures.rows, dropped_columns: figures.dropped, sent_to_openai: false, campaign_id: campaignId },
+    });
+  }
 
   revalidatePath("/dashboard/admin/reports/analysis");
   redirect(`/dashboard/admin/reports/analysis/${row.id}`);

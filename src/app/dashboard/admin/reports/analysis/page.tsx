@@ -11,11 +11,15 @@ import { campaignLabel } from "@/lib/campaign-requests";
 
 export const metadata = { title: "Analysis playground · Admin" };
 
+// "Generate" saves at once and writes the report in the background after the
+// response (0132); give that background step room to finish.
+export const maxDuration = 300;
+
 interface ReportRow {
   id: string;
   title: string;
   row_count: number;
-  status: "complete" | "figures_only";
+  status: "generating" | "complete" | "figures_only";
   created_at: string;
   /** 'auto' = made when a survey closed (0127); absent before 0127. */
   source?: "manual" | "auto";
@@ -92,7 +96,7 @@ export default async function AnalysisPlaygroundPage() {
                 <span className="text-xs text-[var(--color-ink-soft)]">
                   {r.campaigns ? `${campaignLabel(r.campaigns)} · ` : ""}
                   {r.row_count.toLocaleString("en-GB")} responses · {formatDateTime(r.created_at)}
-                  {r.status === "figures_only" ? " · figures only" : ""}
+                  {r.status === "figures_only" ? " · figures only" : r.status === "generating" ? " · writing…" : ""}
                 </span>
               </li>
             ))}

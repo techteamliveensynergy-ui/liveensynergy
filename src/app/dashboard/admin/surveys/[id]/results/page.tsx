@@ -27,6 +27,10 @@ import { campaignLabel } from "@/lib/campaign-requests";
 
 export const metadata = { title: "Survey results · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 type Question = Pick<SurveyQuestion, "id" | "order_index" | "type" | "prompt" | "help_text" | "options" | "config">;
 
 interface TemplateRow {
@@ -163,7 +167,7 @@ export default async function SurveyResultsPage({
   const [{ data: jobRows }, { data: autoReports }] = await Promise.all([
     supabase
       .from("survey_report_jobs")
-      .select("id, status, outcome, close_reason, closed_at, hold_until, last_error, report_id, created_at")
+      .select("id, status, outcome, close_reason, closed_at, hold_until, last_error, report_id, created_at, started_at")
       .eq("template_id", id)
       .order("created_at", { ascending: false })
       .limit(5),
@@ -184,6 +188,7 @@ export default async function SurveyResultsPage({
     last_error: string | null;
     report_id: string | null;
     created_at: string;
+    started_at: string | null;
   }[];
   const reports = (autoReports ?? []) as {
     id: string;
@@ -194,6 +199,12 @@ export default async function SurveyResultsPage({
     created_at: string;
   }[];
   const pendingJob = jobs.find((j) => j.status === "queued" || j.status === "running");
+  // A run that's been "running" over 15 minutes stopped without finishing: the
+  // button restarts it (requestSurveyReport kicks the worker, which re-runs it).
+  const stalledJob =
+    pendingJob?.status === "running" &&
+    !!pendingJob.started_at &&
+    Date.now() - new Date(pendingJob.started_at).getTime() > 15 * 60_000;
 
   const avgDuration = averageSeconds(Number(stats.duration_sum_seconds), stats.duration_count);
   const typical = medianBucket(stats.duration_buckets ?? {});
@@ -280,8 +291,8 @@ export default async function SurveyResultsPage({
           {template.campaigns && (
             <form action={requestSurveyReport}>
               <input type="hidden" name="id" value={template.id} />
-              <button type="submit" className="btn btn-ghost text-sm" disabled={Boolean(pendingJob)}>
-                {pendingJob ? "Report on its way…" : "Generate report now"}
+              <button type="submit" className="btn btn-ghost text-sm" disabled={Boolean(pendingJob) && !stalledJob}>
+                {stalledJob ? "Try again" : pendingJob ? "Report on its way…" : "Generate report now"}
               </button>
             </form>
           )}
@@ -294,7 +305,7 @@ export default async function SurveyResultsPage({
             {sp.report === "queued"
               ? "Started — the report usually takes a few minutes. You'll get a notification when it's ready."
               : sp.report === "already_queued"
-                ? "A report for this survey is already on its way."
+                ? "A report for this survey is already on its way — we've started it again, so it should arrive within a few minutes."
                 : sp.report === "no_campaign"
                   ? "This survey isn't linked to a campaign, so there's nothing to report on for a brand."
                   : "The report couldn't be started. Please try again."}
@@ -302,7 +313,9 @@ export default async function SurveyResultsPage({
         )}
         {pendingJob && (
           <p className="mt-3 text-sm text-[var(--color-ink-soft)]" data-testid="report-pending">
-            {pendingJob.status === "running"
+            {stalledJob
+              ? "The last run stopped without finishing. Press “Try again” to restart it."
+              : pendingJob.status === "running"
               ? "Being generated now."
               : pendingJob.hold_until && new Date(pendingJob.hold_until) > new Date() && stats.review_count > 0
                 ? `Waiting for the ${stats.review_count} response${stats.review_count === 1 ? "" : "s"} held for review — the report starts as soon as they're decided, or on ${formatDateTime(pendingJob.hold_until)} without them.`
