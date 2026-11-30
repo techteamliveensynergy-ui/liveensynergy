@@ -477,7 +477,10 @@ export async function requestSurveyReport(formData: FormData) {
   const { data, error } = await supabase.rpc("request_survey_report", { p_template_id: id });
   const result = error ? "error" : String((data as { result?: string } | null)?.result ?? "error");
   if (error) console.error("[requestSurveyReport] rpc failed", error.message);
-  if (result === "queued") kickSurveyReports();
+  // Also on "already_queued": a run that stopped without finishing (its function
+  // ran out of time) stays "running" until the worker next starts, and the
+  // worker restarts it (claim_survey_report_job, 0127) — so this unsticks it.
+  if (result === "queued" || result === "already_queued") kickSurveyReports();
   revalidatePath(back);
   redirect(`${back}?report=${encodeURIComponent(result)}#auto-report`);
 }

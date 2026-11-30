@@ -46,7 +46,7 @@ export async function submitContactMessage(
     profile_id: user?.id ?? null,
   };
   let { error } = await supabase.from("contact_messages").insert({ ...row, sender_type: senderType });
-  // Before 0132 is applied the column doesn't exist: keep the enquiry, with
+  // Before 0133 is applied the column doesn't exist: keep the enquiry, with
   // the choice folded into the subject, rather than failing the form.
   if (error && /sender_type/.test(error.message ?? "")) {
     ({ error } = await supabase

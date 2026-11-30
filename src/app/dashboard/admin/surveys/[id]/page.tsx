@@ -20,6 +20,10 @@ import { PublishSurveyForm } from "../PublishSurveyForm";
 import { sensitiveFlags, unacknowledgedFlags, type SensitiveAck } from "@/lib/survey-sensitive";
 export const metadata = { title: "Edit survey · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 export default async function EditSurveyPage({
   params,
 }: {

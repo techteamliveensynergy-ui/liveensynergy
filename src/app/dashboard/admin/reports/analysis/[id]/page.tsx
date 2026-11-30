@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AutoRefresh } from "./AutoRefresh";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -31,6 +32,11 @@ export default async function AnalysisReportPage({
   const supabase = await createClient();
   const report = await loadReport(supabase, id);
   if (!report) notFound();
+
+  // Written in the background (0132). If it's been "writing" for over ten
+  // minutes the background step died: say so; the figures are still below.
+  const writing = report.status === "generating";
+  const stalled = writing && Date.now() - new Date(report.created_at).getTime() > 10 * 60_000;
 
 
   return (
@@ -73,6 +79,23 @@ export default async function AnalysisReportPage({
             )}
           </div>
         </div>
+      )}
+
+      {writing && !stalled && (
+        <div className="no-print rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm" role="status">
+          <AutoRefresh />
+          <p className="font-semibold">Writing the report…</p>
+          <p className="mt-0.5">
+            The figures are saved and shown below. The written analysis usually takes a minute or two — this page
+            fills in by itself, and every admin gets a notification and an email with a link when it&apos;s ready.
+          </p>
+        </div>
+      )}
+      {stalled && (
+        <p className="no-print rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]" role="alert">
+          The written analysis didn&apos;t finish. The figures below are saved — create the report again to retry the
+          write-up.
+        </p>
       )}
 
       {report.error && (
@@ -119,6 +142,10 @@ export default async function AnalysisReportPage({
               <button type="submit" className="btn btn-ghost text-sm">Unpublish</button>
             </form>
           </div>
+        ) : writing && !stalled ? (
+          <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
+            You can publish it once the written analysis is ready.
+          </p>
         ) : !report.campaigns ? (
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             This report isn&apos;t linked to a campaign, so there&apos;s no brand to share it with.

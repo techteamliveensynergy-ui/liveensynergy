@@ -20,7 +20,7 @@ interface Row {
   reference: string | null;
   /** Set when the enquiry came from a signed-in account (0023). */
   profile_id: string | null;
-  /** "I'm messaging as" (0132); absent before it's applied. */
+  /** "I'm messaging as" (0133); absent before it's applied. */
   sender_type?: string | null;
 }
 

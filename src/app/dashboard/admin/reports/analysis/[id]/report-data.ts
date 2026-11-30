@@ -14,7 +14,7 @@ export interface AnalysisReportRow {
   figures: AnalysisFigures;
   narrative: AnalysisNarrative | null;
   model: string | null;
-  status: "complete" | "figures_only";
+  status: "generating" | "complete" | "figures_only";
   error: string | null;
   created_at: string;
   /** Published to the campaign's brand (0115). */
