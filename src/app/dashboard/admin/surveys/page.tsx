@@ -13,6 +13,10 @@ import { PublishSurveyForm } from "./PublishSurveyForm";
 
 export const metadata = { title: "Surveys · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 interface Row {
   id: string;
   title: string;
