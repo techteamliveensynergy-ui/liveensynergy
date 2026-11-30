@@ -3,12 +3,14 @@ import { SiteWordmark } from "./SiteWordmark";
 
 const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
-    heading: "Platform",
+    heading: "Explore",
     items: [
-      { href: "/brands", label: "For brands" },
+      { href: "/how-it-works", label: "How it works" },
       { href: "/events", label: "Browse events" },
-      { href: "/#how-it-works", label: "How it works" },
-      { href: "/auth/sign-up", label: "Get started" },
+      { href: "/brands", label: "For brands" },
+      { href: "/packages", label: "Packages" },
+      { href: "/artists", label: "For artists & organisers" },
+      { href: "/audience", label: "For audiences" },
     ],
   },
   {
@@ -16,7 +18,8 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
     items: [
       { href: "/about", label: "About us" },
       { href: "/contact", label: "Contact" },
-      { href: "/faqs", label: "FAQs" },
+      { href: "/how-it-works#faqs", label: "FAQs" },
+      { href: "/auth/sign-up", label: "Get started" },
     ],
   },
   {
@@ -36,8 +39,8 @@ export function SiteFooter() {
         <div>
           <SiteWordmark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--color-les-muted)]">
-            More engagement. More experiences. More live events — for brands, artists and the audiences who
-            show up.
+            <span className="les-poster block text-lg text-[var(--color-les-cream)]">Three sides. One synergy.</span>
+            Connecting brands, artists, audiences and live experiences.
           </p>
         </div>
         {LINKS.map((col) => (

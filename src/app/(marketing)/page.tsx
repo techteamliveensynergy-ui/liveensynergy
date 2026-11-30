@@ -1,11 +1,9 @@
-import { EventBanner } from "@/components/EventBanner";
 import Link from "next/link";
 import { Marquee } from "@/components/site/Marquee";
 import { FinalCta } from "@/components/site/FinalCta";
+import { LiveEventCards } from "@/components/site/LiveEventCards";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicLiveEvents } from "@/lib/public-event";
-import { formatEventDateTime } from "@/lib/event-time";
-import { eventImage } from "@/lib/event-images";
 import { FAQS } from "@/lib/faqs";
 
 /**
@@ -201,36 +199,7 @@ export default async function HomePage() {
                   All events →
                 </Link>
               </div>
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {live.slice(0, 3).map((e) => {
-                  const image = eventImage(e.banner_url, e.category);
-                  const when = formatEventDateTime({ date: e.event_date, time: e.start_time, timeZone: e.timezone });
-                  return (
-                    <Link
-                      key={e.id}
-                      href={`/events/${e.id}`}
-                      className="les-lift block overflow-hidden rounded-2xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)] hover:border-[var(--color-les-lime)]"
-                    >
-                      <EventBanner src={image.src} alt={image.alt} className="h-44 w-full" />
-                      <div className="space-y-2 p-5">
-                        {(e.brand_name || e.artist_name) && (
-                          <p className="flex items-center gap-2 text-sm font-bold text-[var(--color-les-lime)]">
-                            {e.brand_logo_url && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={e.brand_logo_url} alt="" className="h-6 w-6 rounded bg-white object-contain p-0.5" />
-                            )}
-                            <span className="truncate">{[e.brand_name, e.artist_name].filter(Boolean).join(" × ")}</span>
-                          </p>
-                        )}
-                        <h3 className="les-poster text-[26px] text-[var(--color-les-cream)]">{e.name}</h3>
-                        <p className="text-sm text-[var(--color-les-muted)]">
-                          {[when ?? "Date to be confirmed", e.venue].filter(Boolean).join(" · ")}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
+              <LiveEventCards events={live.slice(0, 3)} />
             </div>
           </section>
         )}
@@ -278,7 +247,7 @@ export default async function HomePage() {
                   Frequently asked.
                 </h2>
               </div>
-              <Link href="/faqs" className="btn btn-ghost h-[52px] px-8">
+              <Link href="/how-it-works#faqs" className="btn btn-ghost h-[52px] px-8">
                 All FAQs →
               </Link>
             </div>

@@ -433,7 +433,10 @@ h4,
 .les-site * {
   border-color: var(--color-les-line);
 }
+/* .les-poster is layered, so the unlayered `h1, h2, h3 { font-family }` base
+   rule beat it on every poster h2/h3; restate the font here, unlayered. */
 .les-site .font-poster,
+.les-site .les-poster,
 .les-site h1 {
   font-family: var(--font-poster);
   font-weight: 900;

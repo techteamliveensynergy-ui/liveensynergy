@@ -49,7 +49,7 @@ const POLICIES: Resource[] = [
   {
     title: "Frequently asked questions",
     body: "The most common questions from brands, artists and audiences.",
-    href: "/faqs",
+    href: "/how-it-works#faqs",
   },
   {
     title: "Terms & conditions",

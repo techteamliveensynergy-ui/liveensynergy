@@ -124,7 +124,7 @@ export default function AboutPage() {
               Get in touch
             </Link>{" "}
             or read the{" "}
-            <Link href="/faqs" className="text-[var(--color-les-lime)] underline">
+            <Link href="/how-it-works#faqs" className="text-[var(--color-les-lime)] underline">
               FAQs
             </Link>
             .

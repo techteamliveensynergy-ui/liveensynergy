@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co" },
     ],
   },
+  /** The FAQs moved into the /how-it-works help centre (Nov 2026). A config
+   *  redirect, not redirect() in the page: (marketing)/loading.tsx makes that
+   *  page stream, which would turn it into a 200 + client-side redirect. */
+  async redirects() {
+    return [{ source: "/faqs", destination: "/how-it-works#faqs", permanent: true }];
+  },
   experimental: {
     /**
      * Every upload in this app travels through a Server Action as multipart

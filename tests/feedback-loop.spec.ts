@@ -158,7 +158,7 @@ test("F5 a signed-out visitor cannot see or reach the report form", async ({
 
   try {
     // No widget anywhere on the public site.
-    for (const path of ["/", "/about", "/events", "/contact", "/faqs"]) {
+    for (const path of ["/", "/about", "/events", "/contact", "/how-it-works"]) {
       await page.goto(`${baseURL}${path}`);
       await expect(
         page.getByRole("button", { name: /Feedback/i }),
