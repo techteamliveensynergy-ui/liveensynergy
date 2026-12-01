@@ -629,6 +629,17 @@ h4,
 .les-dash .bg-white {
   background-color: var(--color-les-panel);
 }
+/* "hover:bg-white" (list rows and event cards on the dashboards) would turn a
+   row pure white under cream text — unreadable on hover (client, 1 Dec). In the
+   dark dashboard it lifts to a slightly lighter panel with a faint lime edge. */
+.les-dash .hover\:bg-white:hover {
+  background-color: color-mix(in srgb, var(--color-les-panel) 88%, var(--color-les-lime) 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-les-lime) 35%, transparent);
+}
+.les-dash .survey-scope .hover\:bg-white:hover {
+  background-color: #ffffff;
+  box-shadow: none;
+}
 /* Lime and cream fills carry dark text, whatever the markup says. */
 .les-dash [class*="bg-[var(--color-brand)]"][class*="text-white"],
 .les-dash [class*="bg-[var(--color-ink)]"] {
