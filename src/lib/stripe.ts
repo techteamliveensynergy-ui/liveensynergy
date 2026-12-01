@@ -99,4 +99,7 @@ export interface StripeInvoice {
   invoice_pdf: string | null;
   livemode: boolean;
   metadata: Record<string, string>;
+  /** The payment that settled it (API 2024-06-20). An id, or the object when expanded. */
+  payment_intent?: string | { id: string } | null;
+  charge?: string | { id: string; payment_method_details?: { type?: string } | null } | null;
 }
