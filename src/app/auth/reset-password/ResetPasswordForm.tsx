@@ -16,7 +16,8 @@ function SubmitButton() {
   );
 }
 
-export function ResetPasswordForm() {
+/** `returnTo`: the survey to go back to after saving (from a survey reset link). */
+export function ResetPasswordForm({ returnTo = null }: { returnTo?: string | null } = {}) {
   const [state, formAction] = useActionState<AuthState, FormData>(
     updatePassword,
     {},
@@ -24,6 +25,7 @@ export function ResetPasswordForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      {returnTo && <input type="hidden" name="next" value={returnTo} />}
       {state.error && (
         <p className="rounded-lg bg-[var(--color-pink)] px-3 py-2 text-sm text-[var(--color-accent)]">
           {state.error}

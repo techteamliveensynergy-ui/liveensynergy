@@ -22,14 +22,20 @@ import { createAccessLink } from "@/lib/access-links";
  */
 type AccessLink = {
   /** notification_events key — its email template must carry {{link}}. */
-  eventKey: "account.password_reset" | "account.sign_in_link";
+  eventKey: "account.password_reset" | "account.password_reset_admin" | "account.sign_in_link";
   /** What the Admin API mints: a recovery link (choose a new password) or a sign-in link. */
   linkType: "recovery" | "magiclink";
   /** Where /auth/callback sends the person once the link has signed them in. */
   next: string;
   /** The variable names the template reads for the address. */
   variables: (link: string) => Record<string, string>;
+  /** Say "throttled" instead of a silent "sent" when the rate limit bites —
+   *  for the admin button, where nobody is probing which addresses exist. */
+  reportThrottle?: boolean;
 };
+
+/** A survey path someone can be returned to after a reset (UUID only). */
+export const SURVEY_RETURN_RE = /^\/survey\/[0-9a-f-]{36}$/i;
 
 /**
  * Mints a one-time link with the Admin API (nothing is sent by Supabase) and
@@ -37,7 +43,7 @@ type AccessLink = {
  * survey's "email me a sign-in link", so neither ever sends Supabase's
  * unbranded message.
  */
-async function sendAccessLink(email: string, spec: AccessLink): Promise<"sent" | "unavailable"> {
+async function sendAccessLink(email: string, spec: AccessLink): Promise<"sent" | "unavailable" | "throttled"> {
   const service = createServiceClient();
   if (!service) {
     console.error("[access-link] no service client (SUPABASE_SERVICE_ROLE_KEY unset)");
@@ -77,7 +83,7 @@ async function sendAccessLink(email: string, spec: AccessLink): Promise<"sent" |
         .eq("recipient_profile_id", profile.id)
         .gte("created_at", new Date(Date.now() - mins * 60_000).toISOString());
     const [{ count: lastMinute }, { count: lastHour }] = await Promise.all([recent(1), recent(60)]);
-    if ((lastMinute ?? 0) >= 1 || (lastHour ?? 0) >= 5) return "sent";
+    if ((lastMinute ?? 0) >= 1 || (lastHour ?? 0) >= 5) return spec.reportThrottle ? "throttled" : "sent";
 
     const { data: link, error } = await createAdminClient().auth.admin.generateLink({ type: spec.linkType, email });
     const tokenHash = link?.properties?.hashed_token;
@@ -115,12 +121,35 @@ async function sendAccessLink(email: string, spec: AccessLink): Promise<"sent" |
  * set up) — the caller says so honestly instead of falling back to Supabase's
  * unbranded email.
  */
-export async function sendPasswordResetEmail(email: string): Promise<"sent" | "unavailable"> {
-  return sendAccessLink(email, {
+export async function sendPasswordResetEmail(email: string, returnTo?: string | null): Promise<"sent" | "unavailable"> {
+  // Started from a survey: after choosing the new password they go back to it,
+  // not to the dashboard.
+  const next =
+    returnTo && SURVEY_RETURN_RE.test(returnTo)
+      ? `/auth/reset-password?next=${encodeURIComponent(returnTo)}`
+      : "/auth/reset-password";
+  const result = await sendAccessLink(email, {
     eventKey: "account.password_reset",
+    linkType: "recovery",
+    next,
+    variables: (link) => ({ reset_link: link }),
+  });
+  return result === "throttled" ? "sent" : result;
+}
+
+/**
+ * The admin user page's "Send password reset link": the same one-time link,
+ * in an email that says our team sent it (account.password_reset_admin, 0135).
+ * Shares the per-account rate limit (1 a minute, 5 an hour) with the user's own
+ * requests, and says so when it bites.
+ */
+export async function sendAdminPasswordResetEmail(email: string): Promise<"sent" | "unavailable" | "throttled"> {
+  return sendAccessLink(email, {
+    eventKey: "account.password_reset_admin",
     linkType: "recovery",
     next: "/auth/reset-password",
     variables: (link) => ({ reset_link: link }),
+    reportThrottle: true,
   });
 }
 
@@ -129,10 +158,11 @@ export async function sendPasswordResetEmail(email: string): Promise<"sent" | "u
  * link signs the person in and returns them to the survey they were on.
  */
 export async function sendSignInLinkEmail(email: string, next: string): Promise<"sent" | "unavailable"> {
-  return sendAccessLink(email, {
+  const result = await sendAccessLink(email, {
     eventKey: "account.sign_in_link",
     linkType: "magiclink",
     next,
     variables: (link) => ({ sign_in_link: link }),
   });
+  return result === "throttled" ? "sent" : result;
 }

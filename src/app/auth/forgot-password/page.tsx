@@ -1,10 +1,18 @@
 import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { ForgotPasswordForm } from "./ForgotPasswordForm";
+import { SURVEY_RETURN_RE } from "@/lib/password-reset";
 
 export const metadata = { title: "Forgot your password?" };
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  // Opened from a survey's sign-in panel: after the reset, back to that survey.
+  const { next } = await searchParams;
+  const returnTo = next && SURVEY_RETURN_RE.test(next) ? next : null;
   return (
     <AuthShell
       title="Forgot your password?"
@@ -21,7 +29,7 @@ export default function ForgotPasswordPage() {
         </>
       }
     >
-      <ForgotPasswordForm />
+      <ForgotPasswordForm returnTo={returnTo} />
     </AuthShell>
   );
 }

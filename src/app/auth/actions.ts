@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/urls";
 import { siteUrl } from "@/lib/site-url";
-import { sendPasswordResetEmail, sendSignInLinkEmail } from "@/lib/password-reset";
+import { sendPasswordResetEmail, sendSignInLinkEmail, SURVEY_RETURN_RE } from "@/lib/password-reset";
 import { ROLE_LABELS, SIGNUP_ROLE_OPTIONS, type Role, type SignupRole } from "@/lib/constants";
 import { TERMS_VERSION } from "@/lib/terms";
 import { notify, notifyAdmins } from "@/lib/notifications";
@@ -122,6 +122,15 @@ export async function signUp(
 
     revalidatePath("/", "layout");
     redirect(returnToSurvey ?? "/onboarding");
+  }
+
+  // Below is Supabase's own sign-up, which sends Supabase's unbranded
+  // confirmation email. It exists only for a local checkout without the
+  // service key; on a deployment (production or preview) all account email
+  // must go through our outbox and Resend, so refuse rather than fall back.
+  if (process.env.VERCEL) {
+    console.error("[sign-up] SUPABASE_SERVICE_ROLE_KEY is not set on this deployment — refusing Supabase's own email");
+    return { error: "Sign-up is temporarily unavailable. Please try again shortly." };
   }
 
   const { data, error } = await supabase.auth.signUp({
@@ -346,7 +355,9 @@ export async function requestPasswordReset(
 
   // Our own branded email (works on any device, no Supabase redirect settings
   // involved). Never Supabase's unbranded one: if ours can't go out we say so.
-  if ((await sendPasswordResetEmail(email.toLowerCase())) === "unavailable") {
+  // From a survey's "Forgot password?": the link returns them to that survey.
+  const returnTo = String(formData.get("next") ?? "").trim() || null;
+  if ((await sendPasswordResetEmail(email.toLowerCase(), returnTo)) === "unavailable") {
     return { error: "We couldn't send the reset email just now. Please try again in a few minutes." };
   }
 
@@ -390,7 +401,9 @@ export async function updatePassword(
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  // A reset started from a survey goes back to it; otherwise the dashboard.
+  const next = String(formData.get("next") ?? "");
+  redirect(SURVEY_RETURN_RE.test(next) ? next : "/dashboard");
 }
 
 /**
