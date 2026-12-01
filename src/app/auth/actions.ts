@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/urls";
 import { siteUrl } from "@/lib/site-url";
 import { sendPasswordResetEmail, sendSignInLinkEmail, SURVEY_RETURN_RE } from "@/lib/password-reset";
+import { accountHoldByEmail, holdFromProfile, holdMessage } from "@/lib/account-hold";
 import { ROLE_LABELS, SIGNUP_ROLE_OPTIONS, type Role, type SignupRole } from "@/lib/constants";
 import { TERMS_VERSION } from "@/lib/terms";
 import { notify, notifyAdmins } from "@/lib/notifications";
@@ -202,6 +203,12 @@ export async function signIn(
   });
 
   if (error) {
+    // Blocked/suspended accounts are also banned in Supabase Auth (syncAuthBan):
+    // say "on hold", with the date for a suspension, not Supabase's wording.
+    if (error.code === "user_banned") {
+      const hold = await accountHoldByEmail(email);
+      return { error: holdMessage(hold.onHold ? hold.until : null) };
+    }
     if (error.code === "email_not_confirmed") {
       return {
         error:
@@ -232,10 +239,8 @@ export async function signIn(
 
     if (profile && !active) {
       await supabase.auth.signOut();
-      return {
-        error:
-          "This account has been blocked. Please contact the Live·En·Synergy team if you think this is a mistake.",
-      };
+      const hold = holdFromProfile(profile);
+      return { error: holdMessage(hold.onHold ? hold.until : null) };
     }
 
     // Not confirmed yet and no live link out there (an account from before
@@ -355,6 +360,12 @@ export async function requestPasswordReset(
 
   // Our own branded email (works on any device, no Supabase redirect settings
   // involved). Never Supabase's unbranded one: if ours can't go out we say so.
+  // On hold (blocked, or suspended until a date): no reset link — tell them
+  // why instead (client, 1 Dec). This does reveal that the address has an
+  // account on hold; the client chose that over the generic answer.
+  const hold = await accountHoldByEmail(email.toLowerCase());
+  if (hold.onHold) return { error: holdMessage(hold.until) };
+
   // From a survey's "Forgot password?": the link returns them to that survey.
   const returnTo = String(formData.get("next") ?? "").trim() || null;
   if ((await sendPasswordResetEmail(email.toLowerCase(), returnTo)) === "unavailable") {

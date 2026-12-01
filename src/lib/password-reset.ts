@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createServiceClient } from "@/lib/supabase/service";
 import { notify } from "@/lib/notifications";
 import { createAccessLink } from "@/lib/access-links";
+import { holdFromProfile } from "@/lib/account-hold";
 
 /**
  * Our own "reset your password" email (Testing notes 7 Nov: the Supabase email
@@ -65,12 +66,15 @@ async function sendAccessLink(email: string, spec: AccessLink): Promise<"sent" |
 
     const { data: profile } = await service
       .from("profiles")
-      .select("id")
+      .select("id, is_active, suspended_until")
       .ilike("email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
-      .maybeSingle<{ id: string }>();
+      .maybeSingle<{ id: string; is_active: boolean | null; suspended_until: string | null }>();
     // No account: say the same thing either way, so nobody can test which
     // addresses exist.
     if (!profile) return "sent";
+    // On hold (blocked / suspended): never mint a sign-in or reset link. The
+    // callers that should say so check accountHoldByEmail() first.
+    if (holdFromProfile(profile).onHold) return "sent";
 
     // Supabase throttled its own emails; ours mustn't become a way to flood an
     // inbox: at most one a minute and five an hour per account (silently — the

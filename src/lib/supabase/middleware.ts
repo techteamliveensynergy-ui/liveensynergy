@@ -125,7 +125,11 @@ export async function updateSession(request: NextRequest, waitUntil?: (p: Promis
         await supabase.auth.signOut();
         const url = request.nextUrl.clone();
         url.pathname = "/auth/blocked";
-        url.search = "";
+        // A suspension shows when access comes back.
+        url.search =
+          profile.suspended_until && new Date(profile.suspended_until) > new Date()
+            ? `?until=${encodeURIComponent(profile.suspended_until)}`
+            : "";
         const redirectResponse = NextResponse.redirect(url);
         // Carry over the cleared auth cookies from signOut.
         supabaseResponse.cookies.getAll().forEach((c) => {

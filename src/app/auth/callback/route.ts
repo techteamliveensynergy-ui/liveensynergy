@@ -31,6 +31,12 @@ export async function GET(request: Request) {
   const viaGoogle = searchParams.get("provider") === "google";
   const supabase = await createClient();
 
+  // Supabase refuses a banned (blocked / suspended, syncAuthBan) account's
+  // Google sign-in or link with error_code=user_banned: show "on hold".
+  if (searchParams.get("error_code") === "user_banned" || /banned/i.test(searchParams.get("error_description") ?? "")) {
+    return NextResponse.redirect(`${origin}/auth/blocked`);
+  }
+
   let ok = false;
   if (tokenHash && type && OTP_TYPES.includes(type)) {
     ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type })).error;
