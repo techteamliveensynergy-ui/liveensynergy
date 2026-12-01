@@ -3,6 +3,7 @@ import type { AnalysisFigures } from "@/lib/analysis/figures";
 import { requestStructured, uniqueCharts, type AnalysisNarrative, type ReportSection } from "@/lib/analysis/narrative";
 import { NOT_MEASURED, REPORT_SECTIONS, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
 import type { ReportContext } from "./context";
+import { annotateComparison } from "@/lib/analysis/advanced";
 
 /**
  * The words of the Campaign Performance Report (0127), in the ONE fixed
@@ -22,6 +23,8 @@ Rules:
 - Quotes may come only from the "samples" of written answers, word for word, and stay anonymous. Text like "[email removed]" was masked on purpose — never try to restore it.
 - Say how many people answered when a finding rests on fewer than 30, and treat it as indicative.
 - Never give the count or percentage of a demographic group (an age band, gender, country or income band) with fewer than 5 people — call it "a small number". The brand must not be able to single anyone out.
+- Significance: each before/after change carries "significance". Call a change real only when it is "significant"; a "not_significant" one may be luck of who answered — say so rather than claim a shift; "too_few" means not enough answers to tell.
+- Advanced analysis: net_scores (high % minus low %; kind "nps" is a Net Promoter Score, -100 to 100) and group_differences (an opinion question split by a demographic; "masked" groups have fewer than 5 people — never mention their value or size) may be quoted exactly as given. Group differences are associations, not causes, and a small group's figure is indicative.
 - Fill each slot:
   - audience: who answered (age band, gender, country, income band columns) and how they compare with the campaign's target audience. Charts: only demographic column ids.
   - brand_impact: awareness, recognition, perception/favourability, consideration and purchase intent towards the brand. Use the pre/post comparison when given (it compares two groups of respondents, not the same people tracked — say "before/after the event", not "people changed their minds").
@@ -92,7 +95,11 @@ function userPrompt(context: ReportContext, figures: AnalysisFigures, meta: Camp
     "## Context (context.json)",
     JSON.stringify(context),
     meta.comparison ? "\n## Before/after comparison (computed)" : "",
-    meta.comparison ? JSON.stringify(meta.comparison) : "",
+    meta.comparison ? JSON.stringify({ ...meta.comparison, items: annotateComparison(meta.comparison.items) }) : "",
+    meta.advanced ? "\n## Advanced analysis (computed)" : "",
+    meta.advanced
+      ? JSON.stringify({ net_scores: meta.advanced.scores, group_differences: meta.advanced.crosstabs, responses_per_day: meta.advanced.timeline })
+      : "",
     `\n## Demographic column ids\n${JSON.stringify(meta.demographic_columns)}`,
     `\n## Per-question figures (${figures.rows} passed responses, from responses.csv)`,
     "Each column: id, question, kind, how many answered, then counts/percentages, averages, or sample written answers.",

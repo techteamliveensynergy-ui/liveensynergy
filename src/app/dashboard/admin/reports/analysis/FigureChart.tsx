@@ -1,4 +1,5 @@
 import type { ColumnFigures } from "@/lib/analysis/figures";
+import { marginOfError } from "@/lib/analysis/advanced";
 
 const fmt = (n: number | undefined) =>
   n == null ? "—" : n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -15,6 +16,12 @@ export function FigureChart({ column, compact = false }: { column: ColumnFigures
       <p className="text-xs text-[var(--color-ink-soft)]">
         {column.answered.toLocaleString("en-GB")} answered
         {column.kind === "multi" ? " · several answers allowed, so percentages add up to more than 100" : ""}
+        {column.counts?.length && marginOfError(column.answered) != null ? (
+          <span title="95% confidence, worst case: a percentage here could be this many points higher or lower in the wider audience">
+            {" "}
+            · margin of error ±{marginOfError(column.answered)} pts
+          </span>
+        ) : null}
       </p>
 
       {column.kind === "number" && (

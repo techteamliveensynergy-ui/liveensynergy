@@ -157,6 +157,8 @@ export interface ColumnFigures {
   median?: number;
   min?: number;
   max?: number;
+  /** number: sample standard deviation (reports from Dec 2026 on; used to test a before/after change). */
+  sd?: number;
   /** text: a sample of answers, for the model to read. */
   samples?: string[];
 }
@@ -234,12 +236,15 @@ function figuresFor(id: string, name: string, values: string[], forceText = fals
     const sorted = [...nums].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     const distinct = new Set(sorted);
+    const mean = sorted.reduce((s, n) => s + n, 0) / sorted.length;
+    const sd = sorted.length > 1 ? Math.sqrt(sorted.reduce((s, n) => s + (n - mean) ** 2, 0) / (sorted.length - 1)) : 0;
     return {
       id,
       name,
       kind: "number",
       answered,
-      mean: round(sorted.reduce((s, n) => s + n, 0) / sorted.length, 2),
+      mean: round(mean, 2),
+      sd: round(sd, 3),
       median: sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2,
       min: sorted[0],
       max: sorted[sorted.length - 1],

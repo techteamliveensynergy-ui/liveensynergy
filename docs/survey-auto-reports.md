@@ -15,18 +15,49 @@ The package brief's *Measurement* and *Insights*, always in this order
 |---|---|---|
 | 1 | Cover — brand, campaign, event + date, venue, survey, response window | code |
 | 2 | Headline and summary | AI |
-| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, verified attendance, codes issued, redemption rate, cost per completed survey, cost per participant | code |
-| 3b | **Before and after the event** (post-event survey) — questions worded identically in the pre- and post-event surveys, side by side | code |
+| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, verified attendance, codes issued, redemption rate, cost per completed survey, cost per participant; **participant journey** funnel + package-target bar | code |
+| 3a | **When people responded** — passed responses per UK day | code |
+| 3b | **Before and after the event** (post-event survey) — questions worded identically in the pre- and post-event surveys, as paired bars, each change tested (Real change / Within chance / Too few to test) | code |
 | 4 | Audience profile — age band, gender, country (brand copy: groups under 5 show "<5") | AI + code charts |
 | 5 | Brand impact — awareness, recognition, perception, consideration, purchase intent | AI |
 | 6 | Event experience and attitudes | AI |
 | 7 | Open-ended responses — themes and anonymous quotes | AI |
+| 7b | **Net scores** (every rating question) and **Differences between groups** (up to 6 opinion questions split by a demographic) | code |
 | 8 | Key findings, recommendations | AI |
 | 9 | About the data — what was left out and why, sample size | code + AI |
 
 A section the survey asked nothing about reads **"Not measured in this
 survey."** The AI may only quote figures the code worked out and quotes from
 the sampled written answers; charts can only point at computed figures.
+
+### Advanced analysis (Dec 2026)
+
+`src/lib/analysis/advanced.ts`, rendered by `src/components/reports/AdvancedCharts.tsx`
+and the Word export. All computed in code; the AI is given the results (with
+rules on how to word them) and may quote them, never compute them.
+
+- **Significance** of each before/after change: two-proportion z-test for an
+  answer share, Welch z-test for an average (needs `sd` on the figures, so
+  averages on reports made before this show no test). 95% level, both sides
+  ≥ 10 answers or "Too few to test". Computed at render time, so older
+  reports get it.
+- **Margin of error** on each chart: ±98/√n points (95%, worst case).
+- **Net scores**: a whole-number 0–10 question that isn't a count/amount
+  (`NOT_A_RATING`) is a rating scale (5, 7 or 10 points). Positive minus
+  negative share; a 0–10 "recommend" question uses NPS bands (0–6 / 7–8 /
+  9–10). Worked out from stored figures, so older reports get it.
+- **Differences between groups**: each rating (average) or single-choice
+  question (% giving the most common answer) split by each demographic
+  question; the splits with the biggest gap, one per question, six at most.
+  "Prefer not to say"-type answers aren't groups. **Groups under 5 people are
+  hidden for everyone** — stored as `n: 0, value: null` — and the "shown
+  groups together" figure leaves them out, so a hidden group can't be worked
+  back out. Needs respondent rows, so only reports generated from Dec 2026
+  have it (press "Generate report now" to remake an older one).
+- **Timeline**: passed responses per UK day, gaps filled (up to 120 days).
+
+Stored on `figures.report.advanced`; every field is optional, so older
+reports render as before.
 
 ## Inputs
 

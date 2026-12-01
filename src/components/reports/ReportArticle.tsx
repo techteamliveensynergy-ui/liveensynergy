@@ -3,11 +3,12 @@ import type { AnalysisNarrative } from "@/lib/analysis/narrative";
 import { FigureChart } from "@/app/dashboard/admin/reports/analysis/FigureChart";
 import { measurementTiles, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
 import { formatDate } from "@/lib/format";
+import { netScore, SIGNIFICANCE_HINT, type NetScore } from "@/lib/analysis/advanced";
+import { ComparisonChart, ComparisonLegend, CrossTabs, FunnelChart, NetScores, ResponseTimeline } from "./AdvancedCharts";
 
 /** Measurement + before/after — the code-computed half of a Campaign Performance Report (0127). */
 function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
   const c = meta.comparison;
-  const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
   return (
     <>
       <section className="card print-avoid-break p-6" data-testid="report-measurement">
@@ -21,7 +22,9 @@ function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
             </div>
           ))}
         </dl>
+        <FunnelChart m={meta.measurement} />
       </section>
+      {meta.advanced && <ResponseTimeline days={meta.advanced.timeline} />}
       {c && c.items.length > 0 && (
         <section className="card space-y-4 p-6" data-testid="report-comparison">
           <div>
@@ -30,36 +33,15 @@ function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
               The same questions in “{c.pre_title}” ({c.pre_responses} responses) and this survey ({c.post_responses}{" "}
               responses). Two groups of respondents side by side, not the same people tracked over time.
             </p>
+            <p className="mt-1 text-xs text-[var(--color-ink-soft)]">{SIGNIFICANCE_HINT}</p>
+            <div className="mt-2">
+              <ComparisonLegend />
+            </div>
           </div>
           {c.items.map((item) => (
-            <div key={item.question} className="print-avoid-break">
+            <div key={item.question} className="print-avoid-break border-t border-black/5 pt-3">
               <h3 className="text-sm font-semibold">{item.question}</h3>
-              {item.kind === "number" ? (
-                <p className="mt-1 text-sm">
-                  Average before: <strong>{item.pre_mean}</strong> · after: <strong>{item.post_mean}</strong>
-                </p>
-              ) : (
-                <table className="mt-2 w-full text-left text-xs">
-                  <thead className="text-[var(--color-ink-soft)]">
-                    <tr>
-                      <th className="py-1 font-medium">Answer</th>
-                      <th className="py-1 text-right font-medium">Before</th>
-                      <th className="py-1 text-right font-medium">After</th>
-                      <th className="py-1 text-right font-medium">Change</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(item.rows ?? []).map((r) => (
-                      <tr key={r.label} className="border-t border-black/5">
-                        <td className="py-1">{r.label}</td>
-                        <td className="py-1 text-right tabular-nums">{r.pre_pct}%</td>
-                        <td className="py-1 text-right tabular-nums">{r.post_pct}%</td>
-                        <td className="py-1 text-right tabular-nums">{signed(r.change_pp)} pts</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <ComparisonChart item={item} />
             </div>
           ))}
           {(c.unmatched_pre.length > 0 || c.unmatched_post.length > 0) && (
@@ -70,6 +52,27 @@ function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
           )}
         </section>
       )}
+    </>
+  );
+}
+
+/**
+ * Net scores and group differences. Net scores come from the stored figures,
+ * so older reports (and playground ones) get them too; group differences need
+ * the respondent rows, so only reports generated from Dec 2026 have them.
+ */
+function AdvancedBlock({ figures, meta }: { figures: AnalysisFigures; meta: CampaignReportMeta | null }) {
+  const demo = new Set(meta?.demographic_columns ?? []);
+  const scores =
+    meta?.advanced?.scores ??
+    figures.columns
+      .filter((c) => !demo.has(c.id))
+      .map(netScore)
+      .filter((s): s is NetScore => s != null);
+  return (
+    <>
+      <NetScores scores={scores} />
+      {meta?.advanced && <CrossTabs tabs={meta.advanced.crosstabs} />}
     </>
   );
 }
@@ -169,6 +172,8 @@ export function ReportArticle({
               </section>
             ))}
 
+            <AdvancedBlock figures={report.figures} meta={meta} />
+
             {n.recommendations.length > 0 && (
               <section className="card print-avoid-break p-6">
                 <h2 className="text-lg font-semibold">Recommendations</h2>
@@ -195,6 +200,7 @@ export function ReportArticle({
         {/* No write-up (under 5 responses, or the AI failed): the measured
             figures still lead. */}
         {!n && meta && <MeasurementBlock meta={meta} />}
+        {!n && <AdvancedBlock figures={report.figures} meta={meta} />}
         {!n && meta && meta.notes.length > 0 && (
           <section className="card print-avoid-break p-6">
             <h2 className="text-lg font-semibold">About the data</h2>

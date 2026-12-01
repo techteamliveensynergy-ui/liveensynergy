@@ -49,6 +49,9 @@ export interface ComparisonItem {
   /** number / rating */
   pre_mean?: number;
   post_mean?: number;
+  /** number: standard deviations, for the significance test (absent on reports before Dec 2026). */
+  pre_sd?: number;
+  post_sd?: number;
 }
 
 export interface ReportComparison {
@@ -85,6 +88,8 @@ export interface CampaignReportMeta {
   demographic_columns: string[];
   /** Data notes worked out in code (held/rejected responses left out, etc.). */
   notes: string[];
+  /** Net scores, group differences and the response timeline (absent on reports before Dec 2026). */
+  advanced?: import("./advanced").AdvancedAnalysis;
 }
 
 export const CLOSE_REASON_LABELS: Record<string, string> = {

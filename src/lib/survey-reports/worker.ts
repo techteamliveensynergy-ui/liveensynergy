@@ -7,6 +7,7 @@ import { loadAllExportRows, loadExportQuestions, responsesHeader, responsesRow, 
 import { notifyAdmins } from "@/lib/notifications";
 import { buildReportContext } from "./context";
 import { buildComparison } from "./comparison";
+import { buildAdvancedAnalysis } from "@/lib/analysis/advanced";
 import { writeCampaignReport } from "./narrative";
 
 /**
@@ -180,6 +181,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     comparison,
     demographic_columns: demographic,
     notes,
+    advanced: buildAdvancedAnalysis(csv, figures, demographic, times),
   };
   figures.report = meta;
 

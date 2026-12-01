@@ -13,6 +13,15 @@ import {
 import type { AnalysisFigures, ColumnFigures } from "./figures";
 import type { AnalysisNarrative } from "./narrative";
 import { measurementTiles, type CampaignReportMeta } from "./campaign-report";
+import {
+  meanChange,
+  netScore,
+  proportionChange,
+  SIGNIFICANCE_HINT,
+  SIGNIFICANCE_LABEL,
+  type CrossTab,
+  type NetScore,
+} from "./advanced";
 
 const cell = (text: string, bold = false) =>
   new TableCell({ children: [new Paragraph({ children: [new TextRun({ text, bold })] })] });
@@ -45,6 +54,18 @@ function campaignBlocks(meta: CampaignReportMeta): { cover: (Paragraph | Table)[
     }),
     new Paragraph({ text: "" }),
   ];
+  const days = meta.advanced?.timeline ?? [];
+  if (days.length > 1) {
+    const total = days.reduce((sum, d) => sum + d.count, 0);
+    const peak = days.reduce((a, b) => (b.count > a.count ? b : a));
+    measurement.push(
+      new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun("When people responded")] }),
+      new Paragraph({
+        children: [new TextRun(`${total} passed responses between ${days[0].date} and ${days[days.length - 1].date}; busiest day ${peak.date} (${peak.count}).`)],
+        spacing: { after: 160 },
+      }),
+    );
+  }
   const c = meta.comparison;
   if (c && c.items.length > 0) {
     measurement.push(
@@ -52,7 +73,7 @@ function campaignBlocks(meta: CampaignReportMeta): { cover: (Paragraph | Table)[
       new Paragraph({
         children: [
           new TextRun({
-            text: `The same questions in “${c.pre_title}” (${c.pre_responses} responses) and this survey (${c.post_responses} responses). Two groups of respondents, not the same people tracked over time.`,
+            text: `The same questions in “${c.pre_title}” (${c.pre_responses} responses) and this survey (${c.post_responses} responses). Two groups of respondents, not the same people tracked over time. ${SIGNIFICANCE_HINT}`,
             italics: true,
           }),
         ],
@@ -62,13 +83,20 @@ function campaignBlocks(meta: CampaignReportMeta): { cover: (Paragraph | Table)[
     for (const item of c.items) {
       measurement.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(item.question)] }));
       if (item.kind === "number") {
-        measurement.push(new Paragraph({ children: [new TextRun(`Average before ${item.pre_mean} · after ${item.post_mean}`)] }));
+        const sig = meanChange(item);
+        measurement.push(
+          new Paragraph({
+            children: [new TextRun(`Average before ${item.pre_mean} · after ${item.post_mean}${sig ? ` · ${SIGNIFICANCE_LABEL[sig]}` : ""}`)],
+          }),
+        );
       } else {
         measurement.push(
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
             rows: [
-              new TableRow({ children: [cell("Answer", true), cell("Before", true), cell("After", true), cell("Change", true)] }),
+              new TableRow({
+                children: [cell("Answer", true), cell("Before", true), cell("After", true), cell("Change", true), cell("Test", true)],
+              }),
               ...(item.rows ?? []).map(
                 (r) =>
                   new TableRow({
@@ -77,6 +105,7 @@ function campaignBlocks(meta: CampaignReportMeta): { cover: (Paragraph | Table)[
                       cell(`${r.pre_pct}%`),
                       cell(`${r.post_pct}%`),
                       cell(`${r.change_pp > 0 ? "+" : ""}${r.change_pp} pts`),
+                      cell(SIGNIFICANCE_LABEL[proportionChange(r.pre_pct, item.pre_answered, r.post_pct, item.post_answered)]),
                     ],
                   }),
               ),
@@ -88,6 +117,96 @@ function campaignBlocks(meta: CampaignReportMeta): { cover: (Paragraph | Table)[
     }
   }
   return { cover, measurement };
+}
+
+/** Net scores and group differences, as tables (mirrors ReportArticle's AdvancedBlock). */
+function advancedBlocks(figures: AnalysisFigures, meta: CampaignReportMeta | null): (Paragraph | Table)[] {
+  const demo = new Set(meta?.demographic_columns ?? []);
+  const scores: NetScore[] =
+    meta?.advanced?.scores ??
+    figures.columns
+      .filter((col) => !demo.has(col.id))
+      .map(netScore)
+      .filter((x): x is NetScore => x != null);
+  const tabs: CrossTab[] = meta?.advanced?.crosstabs ?? [];
+  const out: (Paragraph | Table)[] = [];
+  if (scores.length) {
+    out.push(
+      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Net scores")] }),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: "Positive share minus negative share (−100 to +100); for “would you recommend” on 0–10 it is the Net Promoter Score.",
+            italics: true,
+          }),
+        ],
+        spacing: { after: 120 },
+      }),
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [cell("Question", true), cell("Negative", true), cell("Neutral", true), cell("Positive", true), cell("Net", true)],
+          }),
+          ...scores.map(
+            (x) =>
+              new TableRow({
+                children: [
+                  cell(`${x.question} (${x.answered} answered)`),
+                  cell(`${x.low_pct}% (${x.bands.low})`),
+                  cell(`${x.mid_pct}% (${x.bands.mid})`),
+                  cell(`${x.high_pct}% (${x.bands.high})`),
+                  cell(`${x.net > 0 ? "+" : ""}${x.net}${x.kind === "nps" ? " NPS" : ""}`),
+                ],
+              }),
+          ),
+        ],
+      }),
+      new Paragraph({ text: "" }),
+    );
+  }
+  if (tabs.length) {
+    out.push(
+      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Differences between groups")] }),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text: "Where answers differed most between audience groups. Groups of fewer than 5 people are hidden. These show who answered differently, not why.",
+            italics: true,
+          }),
+        ],
+        spacing: { after: 120 },
+      }),
+    );
+    for (const t of tabs) {
+      const measure = t.measure === "mean" ? `average rating out of ${t.scale_max}` : `% who answered “${t.answer}”`;
+      out.push(
+        new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(t.question)] }),
+        new Paragraph({
+          children: [new TextRun({ text: `By ${t.by.toLowerCase()} · ${measure} · shown groups together ${t.measure === "mean" ? t.overall : `${t.overall}%`}`, italics: true })],
+          spacing: { after: 80 },
+        }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [
+            new TableRow({ children: [cell(t.by, true), cell("Result", true), cell("People", true)] }),
+            ...t.groups.map(
+              (g) =>
+                new TableRow({
+                  children: [
+                    cell(g.label),
+                    cell(g.masked || g.value == null ? "hidden" : t.measure === "mean" ? String(g.value) : `${g.value}%`),
+                    cell(g.masked ? "<5" : String(g.n)),
+                  ],
+                }),
+            ),
+          ],
+        }),
+        new Paragraph({ text: "" }),
+      );
+    }
+  }
+  return out;
 }
 
 /**
@@ -175,6 +294,7 @@ export async function reportDocx(report: {
         if (c) children.push(...figureBlock(c));
       }
     }
+    children.push(...advancedBlocks(report.figures, meta));
     if (n.recommendations.length) {
       children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Recommendations")] }));
       for (const r of n.recommendations) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun(r)] }));
@@ -185,8 +305,9 @@ export async function reportDocx(report: {
     }
   }
 
+  if (!n && blocks) children.push(...blocks.measurement);
+  if (!n) children.push(...advancedBlocks(report.figures, meta));
   if (!n && blocks) {
-    children.push(...blocks.measurement);
     if (meta && meta.notes.length) {
       children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("About the data")] }));
       for (const r of meta.notes) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun(r)] }));
