@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
-import { activityActor, activityCategory, activityLabel, activitySummary, loadCampaignActivity } from "@/lib/campaign-activity";
+import { activityCategory, activityLabel, activitySummary, loadCampaignActivity, resolveActor } from "@/lib/campaign-activity";
 
 /**
  * The campaign's audit timeline (0134) on the admin campaign page, oldest
@@ -62,7 +62,7 @@ export async function CampaignActivityLog({ campaignId }: { campaignId: string }
                     )}
                   </td>
                   <td className="px-3 py-2 text-[var(--color-ink-soft)]">{activitySummary(r) || "—"}</td>
-                  <td className="px-3 py-2">{activityActor(r)}</td>
+                  <td className="px-3 py-2">{resolveActor(r, rows).label}</td>
                 </tr>
               ))}
             </tbody>
@@ -72,8 +72,9 @@ export async function CampaignActivityLog({ campaignId }: { campaignId: string }
       {!error && rows.some((r) => r.backfilled) && (
         <p className="mt-3 text-xs text-[var(--color-ink-soft)]">
           &ldquo;Reconstructed&rdquo; steps happened before the log existed and were rebuilt from what was stored then —
-          only the latest send/approval of the order form was kept, and when the brand and artist agreed to an event
-          wasn&apos;t recorded at all.
+          only the latest send/approval of the order form was kept, when the brand and artist agreed to an event
+          wasn&apos;t recorded at all, and some steps kept no person. Where only an admin (or only the brand) could have
+          done a step, it shows &ldquo;Admin — name not recorded&rdquo;; otherwise &ldquo;Not recorded&rdquo;.
         </p>
       )}
     </section>

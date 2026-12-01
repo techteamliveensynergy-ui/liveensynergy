@@ -61,7 +61,7 @@ export function SurveySignInPanel({
         </Field>
         <div className="-mt-1 text-right">
           <Link
-            href="/auth/forgot-password"
+            href={`/auth/forgot-password?next=${encodeURIComponent(`/survey/${templateId}`)}`}
             target="_blank"
             className="text-sm font-medium text-[var(--color-brand)] hover:underline"
           >
