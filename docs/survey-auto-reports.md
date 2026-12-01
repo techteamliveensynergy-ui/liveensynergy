@@ -30,6 +30,19 @@ A section the survey asked nothing about reads **"Not measured in this
 survey."** The AI may only quote figures the code worked out and quotes from
 the sampled written answers; charts can only point at computed figures.
 
+### No live operational figures in the generated text (Dec 2026)
+
+Codes are redeemed on third-party ticketing apps, so the platform has **no
+real redemption figure**: the report has no redemption tile or funnel step,
+and the AI never receives `codes_redeemed` / `redemption_rate_pct`. The AI
+is also told not to restate attendance/check-ins or codes issued and never
+to write "so far" / "to date" / "at the time of reporting" — those numbers
+keep moving after the report is made and read as failures on a pre-event
+survey. As a guarantee, `tidyReportNarrative()` (`campaign-report.ts`)
+drops any such sentence from the summary, sections and caveats when a
+report is saved **and** when it is shown or downloaded, so older reports are
+cleaned too.
+
 ### Advanced analysis (Dec 2026)
 
 `src/lib/analysis/advanced.ts`, rendered by `src/components/reports/AdvancedCharts.tsx`

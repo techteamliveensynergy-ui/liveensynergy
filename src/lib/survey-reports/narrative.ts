@@ -1,7 +1,7 @@
 import "server-only";
 import type { AnalysisFigures } from "@/lib/analysis/figures";
 import { requestStructured, uniqueCharts, type AnalysisNarrative, type ReportSection } from "@/lib/analysis/narrative";
-import { NOT_MEASURED, REPORT_SECTIONS, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
+import { NOT_MEASURED, REPORT_SECTIONS, tidyReportNarrative, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
 import type { ReportContext } from "./context";
 import { annotateComparison } from "@/lib/analysis/advanced";
 
@@ -25,6 +25,7 @@ Rules:
 - Never give the count or percentage of a demographic group (an age band, gender, country or income band) with fewer than 5 people — call it "a small number". The brand must not be able to single anyone out.
 - Significance: each before/after change carries "significance". Call a change real only when it is "significant"; a "not_significant" one may be luck of who answered — say so rather than claim a shift; "too_few" means not enough answers to tell.
 - Advanced analysis: net_scores (high % minus low %; kind "nps" is a Net Promoter Score, -100 to 100) and group_differences (an opinion question split by a demographic; "masked" groups have fewer than 5 people — never mention their value or size) may be quoted exactly as given. Group differences are associations, not causes, and a small group's figure is indicative.
+- Never restate or comment on operational figures: verified attendance / check-ins, discount codes issued or redeemed, redemption rate. They keep changing after the report is made and are shown separately. Never write "so far", "to date" or "at the time of reporting". The headline and summary are about what the audience told us (with the response count and, if useful, progress against the package target).
 - Fill each slot:
   - audience: who answered (age band, gender, country, income band columns) and how they compare with the campaign's target audience. Charts: only demographic column ids.
   - brand_impact: awareness, recognition, perception/favourability, consideration and purchase intent towards the brand. Use the pre/post comparison when given (it compares two groups of respondents, not the same people tracked — say "before/after the event", not "people changed their minds").
@@ -93,7 +94,9 @@ interface FixedReport {
 function userPrompt(context: ReportContext, figures: AnalysisFigures, meta: CampaignReportMeta): string {
   return [
     "## Context (context.json)",
-    JSON.stringify(context),
+    // Redemption happens on third-party ticketing apps, so the platform's
+    // figure isn't real — the model never sees it.
+    JSON.stringify({ ...context, measurement: { ...context.measurement, codes_redeemed: undefined, redemption_rate_pct: undefined } }),
     meta.comparison ? "\n## Before/after comparison (computed)" : "",
     meta.comparison ? JSON.stringify({ ...meta.comparison, items: annotateComparison(meta.comparison.items) }) : "",
     meta.advanced ? "\n## Advanced analysis (computed)" : "",
@@ -127,13 +130,13 @@ export function toNarrative(r: FixedReport, figures: AnalysisFigures, meta: Camp
       charts: [],
     },
   ]);
-  return {
+  return tidyReportNarrative({
     headline: r.headline,
     summary: r.summary,
     sections,
     recommendations: r.recommendations.slice(0, 6),
     caveats: [...meta.notes, ...r.caveats].slice(0, 10),
-  };
+  });
 }
 
 export async function writeCampaignReport(

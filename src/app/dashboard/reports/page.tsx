@@ -98,7 +98,7 @@ export default async function BrandReportsPage() {
           the thing "reporting" means beyond totals (QA 10 Nov: brands couldn't
           find it). */}
       <section id="written-reports" className="card mb-6 scroll-mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">Written survey reports</h2>
+        <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">Generated survey reports</h2>
         {reports.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             None published yet. Your survey report — what your audience told you, with findings, charts, quotes and

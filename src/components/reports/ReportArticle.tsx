@@ -1,7 +1,7 @@
 import type { AnalysisFigures } from "@/lib/analysis/figures";
 import type { AnalysisNarrative } from "@/lib/analysis/narrative";
 import { FigureChart } from "@/app/dashboard/admin/reports/analysis/FigureChart";
-import { measurementTiles, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
+import { measurementTiles, tidyReportNarrative, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
 import { formatDate } from "@/lib/format";
 import { netScore, SIGNIFICANCE_HINT, type NetScore } from "@/lib/analysis/advanced";
 import { ComparisonChart, ComparisonLegend, CrossTabs, FunnelChart, NetScores, ResponseTimeline } from "./AdvancedCharts";
@@ -102,8 +102,8 @@ export function ReportArticle({
   footer?: React.ReactNode;
 }) {
   const byId = new Map(report.figures.columns.map((c) => [c.id, c]));
-  const n = report.narrative;
   const meta = report.figures.report?.format ? report.figures.report : null;
+  const n = report.narrative && meta ? tidyReportNarrative(report.narrative) : report.narrative;
   return (
       <article data-print-report className="space-y-6 bg-[var(--color-mist)]">
         <header>

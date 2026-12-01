@@ -84,7 +84,7 @@ export default async function AnalysisReportPage({
       {writing && !stalled && (
         <div className="no-print rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm" role="status">
           <AutoRefresh />
-          <p className="font-semibold">Writing the report…</p>
+          <p className="font-semibold">Generating the report…</p>
           <p className="mt-0.5">
             The figures are saved and shown below. The generated analysis usually takes a minute or two — this page
             fills in by itself, and every admin gets a notification and an email with a link when it&apos;s ready.

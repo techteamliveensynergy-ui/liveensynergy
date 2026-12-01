@@ -12,7 +12,7 @@ import {
 } from "docx";
 import type { AnalysisFigures, ColumnFigures } from "./figures";
 import type { AnalysisNarrative } from "./narrative";
-import { measurementTiles, type CampaignReportMeta } from "./campaign-report";
+import { measurementTiles, tidyReportNarrative, type CampaignReportMeta } from "./campaign-report";
 import {
   meanChange,
   netScore,
@@ -272,8 +272,8 @@ export async function reportDocx(report: {
   narrative: AnalysisNarrative | null;
 }): Promise<Buffer> {
   const byId = new Map(report.figures.columns.map((c) => [c.id, c]));
-  const n = report.narrative;
   const meta = report.figures.report?.format ? report.figures.report : null;
+  const n = report.narrative && meta ? tidyReportNarrative(report.narrative) : report.narrative;
   const blocks = meta ? campaignBlocks(meta) : null;
   const children: (Paragraph | Table)[] = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(report.title)] }),

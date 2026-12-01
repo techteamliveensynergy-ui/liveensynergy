@@ -1,4 +1,5 @@
 import type { AnalysisFigures, ColumnFigures } from "./figures";
+import type { AnalysisNarrative } from "./narrative";
 
 /**
  * The ONE survey report format (client, 23 Nov): the Campaign Performance
@@ -128,7 +129,11 @@ export const pct = (part: number | null | undefined, whole: number | null | unde
 export const gbp = (n: number | null | undefined) =>
   n == null ? "—" : `£${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-/** The Measurement tiles, in the order the package brief lists them. */
+/**
+ * The Measurement tiles, in the order the package brief lists them. No
+ * redemption tile: codes are redeemed on third-party ticketing apps, so the
+ * platform has no real redemption figure (client, 1 Dec).
+ */
 export function measurementTiles(m: ReportMeasurement): { label: string; value: string; hint?: string }[] {
   const num = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-GB"));
   const rate = (n: number | null) => (n == null ? "" : `${n}%`);
@@ -142,8 +147,48 @@ export function measurementTiles(m: ReportMeasurement): { label: string; value: 
     { label: "Survey completion rate", value: rate(m.completion_rate_pct) || "—", hint: "completed ÷ registered" },
     { label: "Verified attendance", value: num(m.checked_in), hint: m.attendance_rate_pct != null ? `${m.attendance_rate_pct}% of those registered` : undefined },
     { label: "Discount codes issued", value: num(m.codes_issued) },
-    { label: "Incentive redemption rate", value: rate(m.redemption_rate_pct) || "—", hint: m.codes_redeemed != null ? `${m.codes_redeemed} codes marked redeemed` : undefined },
     { label: "Cost per completed survey", value: gbp(m.cost_per_completed_survey_gbp), hint: "package value ÷ completed surveys" },
     { label: "Cost per participant", value: gbp(m.cost_per_participant_gbp), hint: "package value ÷ registered" },
   ];
+}
+
+/**
+ * Live operational figures the generated text must not restate (client,
+ * 1 Dec): attendance / check-in, discount-code issue and redemption, and
+ * "so far" / "at the time of reporting" hedges. They change after the report
+ * is made (and read as failures on a pre-event survey, where nobody has
+ * attended or redeemed yet); the Measurement section already shows them.
+ */
+const OPERATIONAL_SENTENCE =
+  /\battendance\b|\bchecked[- ]in\b|\bcheck[- ]ins?\b|\bredee?m|\bredemption|\bcodes?\b[^.]*\bissued\b|\bissued\b[^.]*\bcodes?\b|\bso far\b|\b(at the )?time of (this )?(reporting|report|writing)\b|\bto date\b/i;
+
+function dropOperational(text: string): string {
+  return text
+    .split(/\n\s*\n/)
+    .map((para) => {
+      const bullet = para.trimStart().startsWith("• ") ? "• " : "";
+      const body = bullet ? para.trimStart().slice(2) : para;
+      const kept = body
+        .split(/(?<=[.!?])\s+(?=[A-Z0-9“"‘'(£•])/)
+        .filter((sentence) => !OPERATIONAL_SENTENCE.test(sentence))
+        .join(" ")
+        .trim();
+      return kept ? bullet + kept : "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * The generated text of a Campaign Performance Report with those sentences
+ * removed. Applied when the report is saved AND when it is shown or
+ * downloaded, so reports made before this rule read the same.
+ */
+export function tidyReportNarrative(n: AnalysisNarrative): AnalysisNarrative {
+  return {
+    ...n,
+    summary: dropOperational(n.summary),
+    sections: n.sections.map((s) => ({ ...s, body: dropOperational(s.body) || NOT_MEASURED })),
+    caveats: n.caveats.filter((c) => !OPERATIONAL_SENTENCE.test(c)),
+  };
 }

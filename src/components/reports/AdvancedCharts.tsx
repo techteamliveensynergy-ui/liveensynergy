@@ -42,7 +42,8 @@ export function FunnelChart({ m }: { m: ReportMeasurement }) {
     ["Verified attendance", m.checked_in],
     ["Completed surveys", m.surveys_completed],
     ["Discount codes issued", m.codes_issued],
-    ["Codes redeemed", m.codes_redeemed],
+    // No "redeemed" step: redemption happens on third-party ticketing apps,
+    // so the platform has no real figure for it.
   ];
   const steps = all.filter((s): s is [string, number] => s[1] != null);
   if (steps.length < 2) return null;
@@ -51,7 +52,7 @@ export function FunnelChart({ m }: { m: ReportMeasurement }) {
     <figure className="print-avoid-break mt-5" data-testid="report-funnel">
       <figcaption className="text-sm font-semibold">Participant journey</figcaption>
       <p className="text-xs text-[var(--color-ink-soft)]">
-        From registration to reward{m.registered ? ", as a share of everyone registered" : ""}.
+        From registration to discount code{m.registered ? ", as a share of everyone registered" : ""}.
       </p>
       <ul className="mt-3 space-y-2">
         {steps.map(([label, v]) => (
