@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getSitePackages } from "@/lib/site-packages";
+import { PackageCards } from "@/components/site/PackageCards";
 import { placeholderForCategory } from "@/lib/event-images";
 import { Marquee } from "@/components/site/Marquee";
 import { FinalCta } from "@/components/site/FinalCta";
@@ -11,70 +13,46 @@ export const metadata = {
 };
 
 /**
- * "For brands" (the Figma site design, #82). Prices and participant numbers
- * come from campaign_packages, so this page can't disagree with what a
- * brand is invoiced; the per-package extras the table doesn't hold yet
- * (question counts, single/multi event) are PACKAGE_EXTRAS below — to be
- * confirmed with Sakshi, and moved into the table if admins need to edit them.
+ * "For brands" (Figma site design: #82, copy revised in the Nov 2026 Figma
+ * "Brands" page). Prices and participant numbers come from campaign_packages
+ * via getSitePackages(); question limits and event scope from PACKAGE_DETAILS
+ * (src/lib/site-packages.ts), shared with /packages.
  */
-type Pkg = {
-  slug: string;
-  name: string;
-  description: string | null;
-  participant_count: number | null;
-  price_gbp: number | null;
-  is_custom_price: boolean;
-  min_price_gbp: number | null;
-};
-
-const PACKAGE_EXTRAS: Record<string, { accent: string; extras: string[] }> = {
-  starter: { accent: "var(--color-les-lime)", extras: ["12 survey questions", "8 post-event questions", "Single event"] },
-  growth: { accent: "var(--color-les-coral)", extras: ["16 survey questions", "10 post-event questions", "Single event"] },
-  premium: { accent: "var(--color-les-teal)", extras: ["20 survey questions", "12 post-event questions", "Multi-event"] },
-};
-
-const gbp = (n: number) => `£${Number(n).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
-
 const CAN_DO = [
-  { title: "Reach", body: "Connect with relevant live-event audiences through promotion by participating artists and organisers." },
-  { title: "Engage", body: "Invite active participation through an LES-designed survey featuring your brand and campaign material." },
-  { title: "Understand", body: "Receive survey responses without participants' direct contact details, alongside aggregated insights." },
-  { title: "Support", body: "Fund audience ticket incentives and create extra engagement around participating live events." },
+  { title: "Reach", body: "Connect your brand with relevant live-event audiences through participating artists and event organisers." },
+  { title: "Engage", body: "Bring your brand into the audience experience through a thoughtfully designed survey featuring brand identity and campaign content." },
+  { title: "Understand", body: "Discover what audiences think and value through anonymised survey responses and meaningful research insights." },
+  { title: "Support", body: "Help make live experiences more rewarding by funding audience incentives and supporting participating events." },
 ];
 
+const BRAND = "var(--color-les-teal)";
 const JOURNEY = [
-  { actor: "Brand", title: "Research objective", body: "You define what you want to learn from live-event audiences." },
-  { actor: "LES", title: "Survey design", body: "We build the questionnaire and campaign experience around your objective." },
-  { actor: "Artist & event", title: "Audience promotion", body: "Participating artists and organisers promote the campaign to their audiences." },
-  { actor: "Audience", title: "Survey participation", body: "Fans respond to the survey and can opt in to hear more from your brand." },
-  { actor: "Discount", title: "Unique ticket code", body: "Each eligible participant receives a single-use discount code for the event." },
-  { actor: "Brand", title: "Insights + report", body: "You receive aggregated insights and campaign reporting within the agreed scope." },
+  { actor: "Brand", color: BRAND, title: "Research objectives", body: "You define what you want to discover about your audiences, giving your campaign a clear purpose and direction." },
+  { actor: "Live En Synergy", color: BRAND, title: "Survey design", body: "We bring your objectives to life through a custom-designed questionnaire and branded campaign experience." },
+  { actor: "Artist & event", color: "var(--color-les-coral)", title: "Audience promotion", body: "Participating artists and event organisers introduce the campaign to their audiences, helping bring your brand into the live-event community." },
+  { actor: "Audience", color: "var(--color-les-lime)", title: "Survey participation", body: "Audiences take part by sharing their opinions, preferences and feedback through the campaign survey." },
+  { actor: "Audience", color: "var(--color-les-lime)", title: "Incentives & event engagement", body: "Eligible participants can enjoy event-ticket discounts or other approved benefits, creating additional opportunities to engage with participating live events." },
+  { actor: "Brand", color: BRAND, title: "Insights & reporting", body: "You receive anonymised survey responses, aggregated insights and campaign reporting to help you better understand your audiences." },
 ];
 
 const DELIVERS = [
-  { icon: "◈", title: "Custom research", body: "An LES-designed questionnaire shaped around your research objective." },
-  { icon: "◉", title: "Audience reach", body: "Promotion through participating artists, organisers and agreed campaign channels." },
-  { icon: "◎", title: "Survey responses", body: "Responses supplied without participants' direct contact details." },
-  { icon: "◐", title: "Campaign reporting", body: "Aggregated findings, audience insights and post-event analysis within the agreed scope." },
+  { icon: "◈", title: "Audience reach", body: "Put your brand in front of real audiences at live events." },
+  { icon: "◉", title: "Research", body: "Gather valuable consumer feedback through tailored research surveys." },
+  { icon: "◎", title: "Engagement", body: "Encourage meaningful participation by offering audiences tangible benefits." },
+  { icon: "◐", title: "Brand awareness", body: "Increase brand visibility through measurable, branded campaign touchpoints." },
+  { icon: "♡", title: "Emotional connection", body: "Connect your brand with positive live-event experiences that audiences value." },
+  { icon: "▲", title: "Audience insights", body: "Uncover audience opinions, preferences and feedback to inform better decisions." },
 ];
 
 const PURPOSE = [
-  { color: "var(--color-les-teal)", title: "Brands gain insight", body: "Relevant audience participation helps brands understand awareness, preferences and perceptions." },
-  { color: "var(--color-les-lime)", title: "Audiences gain value", body: "People share their views and get ticket discounts through eligible campaign participation." },
-  { color: "var(--color-les-coral)", title: "Artists & events gain support", body: "Campaigns bring audience engagement and ticket incentives to their events. Any further financial support is set out in the agreed arrangements." },
+  { color: "var(--color-les-teal)", title: "Brands gain insight", body: "Connect with relevant audiences and gain a better understanding of their awareness, preferences, opinions and perceptions through meaningful research." },
+  { color: "var(--color-les-lime)", title: "Audiences gain value", body: "Share your views, take part in engaging brand campaigns and enjoy access to event-ticket discounts or other approved benefits." },
+  { color: "var(--color-les-coral)", title: "Artists & events gain support", body: "Bring new opportunities for audience engagement and provide valuable incentives, with any additional support agreed as part of the campaign arrangements." },
 ];
 
 export default async function BrandsPage() {
   const supabase = await createClient();
-  // Active packages are publicly readable; never select the margin.
-  const { data } = await supabase
-    .from("campaign_packages")
-    .select("slug, name, description, participant_count, price_gbp, is_custom_price, min_price_gbp")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-  const packages = (data ?? []) as Pkg[];
-  const fixed = packages.filter((p) => !p.is_custom_price && p.price_gbp != null);
-  const custom = packages.find((p) => p.is_custom_price);
+  const { fixed, custom } = await getSitePackages(supabase);
   const surveyImage = placeholderForCategory("music");
 
   return (
@@ -103,8 +81,8 @@ export default async function BrandsPage() {
             experiences.
           </h1>
           <p className="mt-10 max-w-[640px] text-lg leading-relaxed text-[var(--color-les-ink)]">
-            When a brand works with Live En Synergy, its campaign goes beyond audience insight — it contributes to the
-            live-event ecosystem and creates real engagement around participating events.
+            When a brand works with Live En Synergy, its campaign goes beyond audience insight, contributing to the
+            live-event ecosystem and creating real engagement around participating events.
           </p>
           <div className="mt-10 flex flex-wrap gap-4">
             <a href="#packages" className="btn btn-dark h-[52px] px-8">
@@ -163,11 +141,13 @@ export default async function BrandsPage() {
               survey.
             </h2>
             <p className="text-[17px] leading-relaxed text-[var(--color-les-muted)]">
-              Campaigns bring research and brand storytelling together in one audience experience. Your logo, tagline,
-              images and video appear within the LES-designed survey.
+              Every campaign brings together meaningful research and brand storytelling in one engaging audience
+              experience. Your brand comes to life through a custom-designed survey featuring your logo, tagline, images
+              and video, creating an opportunity to connect with audiences while gathering valuable feedback.
             </p>
             <p className="border-l-2 border-[var(--color-les-lime)] pl-5 text-[15px] leading-relaxed text-[var(--color-les-cream)]">
-              Eligible participants receive a unique, single-use ticket discount code, subject to campaign terms.
+              Eligible audiences may receive event ticket discounts or other approved benefits, in accordance with the
+              applicable campaign terms.
             </p>
           </div>
           <div className="relative" aria-hidden>
@@ -182,7 +162,7 @@ export default async function BrandsPage() {
                   ))}
                 </div>
               </div>
-              <p className="les-poster text-xl text-[var(--color-les-ink)]">YOUR BRAND</p>
+              <p className="les-poster text-xl text-[var(--color-les-ink)]">ABC / YOUR BRAND</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={surveyImage} alt="" className="h-[160px] w-full rounded-xl object-cover" />
               <p className="les-poster text-[28px] text-[var(--color-les-ink)]">Tell us what matters to you.</p>
@@ -212,25 +192,26 @@ export default async function BrandsPage() {
         <div className="mx-auto max-w-[1200px]">
           <p className="les-eyebrow mb-4">From objective to insight</p>
           <h2 className="les-poster mb-16 text-[var(--color-les-cream)]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
-            A clear journey.
+            Bringing value
             <br />
-            Value at every step.
+            at every <span className="text-[var(--color-les-lime)]">connection.</span>
           </h2>
           <div className="overflow-hidden rounded-2xl border border-[var(--color-les-line)]">
             {JOURNEY.map((s, i) => (
               <details
                 key={s.title}
                 open={i === 0}
-                className="group border-b border-[var(--color-les-line)] last:border-b-0 open:bg-[var(--color-les-panel)]"
+                className="group border-b border-[var(--color-les-line)] last:border-b-0 open:bg-[var(--color-les-panel)] open:shadow-[inset_3px_0_var(--actor)]"
+                style={{ ["--actor" as string]: s.color }}
               >
                 <summary className="flex cursor-pointer list-none items-center gap-6 px-6 py-6 md:px-8 [&::-webkit-details-marker]:hidden">
                   <span
-                    className="les-poster shrink-0 text-[var(--color-les-line)] transition-colors group-open:text-[var(--color-les-lime)]"
+                    className="les-poster shrink-0 text-[var(--color-les-line)] transition-colors group-open:[color:var(--actor)]"
                     style={{ fontSize: "clamp(32px, 4vw, 56px)" }}
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="hidden w-[140px] shrink-0 text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-muted)] sm:block">
+                  <span className="hidden w-[150px] shrink-0 text-[11px] uppercase tracking-[0.18em] sm:block" style={{ color: s.color }}>
                     {s.actor}
                   </span>
                   <span className="les-poster min-w-0 flex-1 text-2xl text-[var(--color-les-cream)] lg:text-[32px]">{s.title}</span>
@@ -248,7 +229,7 @@ export default async function BrandsPage() {
       {/* What it delivers */}
       <section className="les-wedge-down bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10">
         <div className="mx-auto max-w-[1200px]">
-          <p className="mb-8 text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">What your campaign delivers</p>
+          <p className="mb-8 text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">A more meaningful way to connect</p>
           <h2 className="les-poster mb-16 text-[var(--color-les-ink)]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
             From audience
             <br />
@@ -256,13 +237,13 @@ export default async function BrandsPage() {
             <br />
             useful insight.
           </h2>
-          <div className="grid gap-px bg-[var(--color-les-ink)]/20 sm:grid-cols-2">
+          <div className="grid gap-px bg-[var(--color-les-ink)]/20 sm:grid-cols-2 lg:grid-cols-3">
             {DELIVERS.map((d) => (
-              <div key={d.title} className="group flex flex-col gap-4 bg-[var(--color-les-lime)] p-10">
+              <div key={d.title} className="group flex flex-col gap-4 bg-[var(--color-les-lime)] p-8 lg:p-10">
                 <p aria-hidden className="text-[40px] leading-none text-[var(--color-les-ink)]/30 transition-colors group-hover:text-[var(--color-les-ink)]/60">
                   {d.icon}
                 </p>
-                <h3 className="les-poster text-[36px] text-[var(--color-les-ink)]">{d.title}</h3>
+                <h3 className="les-poster text-[32px] text-[var(--color-les-ink)]">{d.title}</h3>
                 <p className="text-[15px] leading-relaxed text-[var(--color-les-ink)]/70">{d.body}</p>
               </div>
             ))}
@@ -284,9 +265,9 @@ export default async function BrandsPage() {
                 More live events.
               </h2>
               <p className="mt-8 max-w-[460px] leading-relaxed text-[var(--color-les-muted)]">
-                Our goal is to create more reasons for people to discover, engage with and attend live events. LES brings
-                together brand research, audience participation and ticket incentives to create value around the
-                experiences people care about.
+                Our goal is to create more reasons for people to discover, engage with and attend live events. Live En
+                Synergy brings together insights for brands, audience participation and campaign incentives to create
+                value around the experiences people care about.
               </p>
             </div>
             <div className="flex flex-col justify-center gap-6">
@@ -306,88 +287,23 @@ export default async function BrandsPage() {
       {/* Packages */}
       <section id="packages" className="scroll-mt-20 px-5 py-24 md:px-10">
         <div className="mx-auto max-w-[1200px]">
-          <p className="les-eyebrow mb-4">Brand packages</p>
+          <p className="les-eyebrow mb-4">Your campaign starts here</p>
           <div className="mb-16 flex flex-wrap items-end justify-between gap-6">
             <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
-              Choose your
+              Find your
               <br />
-              campaign.
+              campaign fit.
             </h2>
-            <p className="max-w-[420px] leading-relaxed text-[var(--color-les-muted)]">
-              Research packages designed around your objectives and the scale of your campaign. Prices exclude VAT.
-            </p>
+            <div className="max-w-[420px]">
+              <p className="leading-relaxed text-[var(--color-les-muted)]">
+                Research packages designed around your objectives and the scale of your campaign.
+              </p>
+              <Link href="/packages#compare" className="mt-3 inline-block text-sm font-bold text-[var(--color-les-lime)] hover:underline">
+                Compare packages in detail →
+              </Link>
+            </div>
           </div>
-
-          {fixed.length > 0 && (
-            <div className="mb-6 grid gap-6 md:grid-cols-3">
-              {fixed.map((p) => {
-                const extra = PACKAGE_EXTRAS[p.slug];
-                const accent = extra?.accent ?? "var(--color-les-lime)";
-                const features = [
-                  p.participant_count ? `${p.participant_count} estimated participants` : null,
-                  ...(extra?.extras ?? []),
-                  "Audience insights",
-                  "Campaign report",
-                ].filter((f): f is string => !!f);
-                return (
-                  <div
-                    key={p.slug}
-                    className="les-lift group flex flex-col gap-6 rounded-2xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)] p-8 hover:[border-color:var(--pkg-accent)]"
-                    style={{ ["--pkg-accent" as string]: accent }}
-                  >
-                    <div className="flex items-start justify-between">
-                      <p className="text-[11px] uppercase tracking-[0.18em]" style={{ color: accent }}>
-                        {p.name}
-                      </p>
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-les-line)] text-sm text-[var(--color-les-line)] transition-colors group-hover:[border-color:var(--pkg-accent)] group-hover:[color:var(--pkg-accent)]">
-                        →
-                      </span>
-                    </div>
-                    <p className="les-poster text-[72px] leading-none text-[var(--color-les-cream)]">{gbp(p.price_gbp!)}</p>
-                    <ul className="flex flex-1 flex-col gap-2">
-                      {features.map((f) => (
-                        <li key={f} className="flex items-center gap-3 text-sm text-[var(--color-les-muted)]">
-                          <span className="h-1 w-1 shrink-0 rounded-full" style={{ background: accent }} />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link
-                      href="/auth/sign-up?role=brand"
-                      className="flex h-12 items-center justify-center rounded-lg border text-[13px] font-bold transition-colors group-hover:[background:var(--pkg-accent)] group-hover:[color:var(--color-les-ink)]"
-                      style={{ borderColor: accent, color: accent }}
-                    >
-                      Choose {p.name} →
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {custom && (
-            <div className="relative overflow-hidden rounded-2xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)]">
-              <span className="absolute inset-y-0 left-0 w-1 bg-[var(--color-les-lime)]" />
-              <div className="flex flex-wrap items-center justify-between gap-8 px-8 py-8 md:px-10">
-                <div>
-                  <p className="les-eyebrow mb-2">{custom.name}</p>
-                  <p className="les-poster text-[48px] leading-none text-[var(--color-les-cream)]">
-                    {custom.min_price_gbp ? `From ${gbp(custom.min_price_gbp)}` : "Bespoke"}
-                  </p>
-                </div>
-                <p className="max-w-[400px] flex-1 text-[15px] leading-relaxed text-[var(--color-les-muted)]">
-                  A custom campaign or a bespoke brief tailored to your research needs. Talk to us about scope.
-                </p>
-                <Link href="/contact?subject=Enterprise%20campaign" className="btn btn-ghost h-[52px] whitespace-nowrap px-8">
-                  Discuss a campaign →
-                </Link>
-              </div>
-            </div>
-          )}
-          <p className="mt-4 text-xs text-[var(--color-les-muted)]/70">
-            Participant figures are estimates. Final campaign scope, incentives and delivery terms are agreed with LES
-            before launch.
-          </p>
+          <PackageCards fixed={fixed} custom={custom} />
         </div>
       </section>
 

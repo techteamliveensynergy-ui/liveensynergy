@@ -61,7 +61,7 @@ export async function signUp(
   if (String(formData.get("terms_accepted") ?? "") !== "on") {
     return {
       error:
-        "Please confirm you agree to the Terms & Conditions for your account type.",
+        "Please confirm you agree to the Terms of Service for your account type (and, for an audience account, that you're 18 or over).",
     };
   }
 

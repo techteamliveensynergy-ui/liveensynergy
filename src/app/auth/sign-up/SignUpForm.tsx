@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { SIGNUP_ROLE_OPTIONS, ROLE_LABELS, type Role } from "@/lib/constants";
-import { termsForRole } from "@/lib/terms";
+import { termsForRole, termsHref } from "@/lib/terms";
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password";
 import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { signUp, type AuthState } from "../actions";
@@ -204,13 +204,15 @@ export function SignUpForm({
               className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
+              {/* Audience Terms 3.1–3.2: 18+, confirmed at registration (no date of birth — GDPR). */}
+              {terms.key === "audience" && <>I confirm I&apos;m 18 or over, and </>}
               I&apos;ve read and agree to the{" "}
               <Link
-                href={`/terms#${terms.key}`}
+                href={termsHref(terms)}
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >
-                Terms &amp; Conditions for {terms.party}
+                {terms.title}
               </Link>{" "}
               and the{" "}
               <Link

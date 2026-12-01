@@ -3,10 +3,17 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteWordmark } from "./SiteWordmark";
 import { MobileNav } from "./MobileNav";
 
+/** Desktop header links (Figma site nav, Nov 2026). About and Contact live in
+ *  the footer and the mobile menu (MORE_MOBILE), which shows below `lg`. */
 const NAV = [
-  { href: "/brands", label: "For brands" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/brands", label: "Brands" },
+  { href: "/packages", label: "Packages" },
+  { href: "/artists", label: "Artists & organisers" },
+  { href: "/audience", label: "Audiences" },
   { href: "/events", label: "Events" },
-  { href: "/#how-it-works", label: "How it works" },
+];
+const MORE_MOBILE = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
@@ -22,12 +29,12 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-[var(--color-les-line)] bg-[var(--color-les-ink)]/90 backdrop-blur">
       <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-4 md:px-10">
         <SiteWordmark />
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-6 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-[13px] text-[var(--color-les-muted)] transition-colors hover:text-[var(--color-les-lime)]"
+              className="whitespace-nowrap text-[13px] text-[var(--color-les-muted)] transition-colors hover:text-[var(--color-les-lime)]"
             >
               {item.label}
             </Link>
@@ -51,7 +58,7 @@ export async function SiteHeader() {
               </Link>
             </>
           )}
-          <MobileNav items={user ? NAV : [...NAV, { href: "/auth/sign-in", label: "Sign in" }]} />
+          <MobileNav items={user ? [...NAV, ...MORE_MOBILE] : [...NAV, ...MORE_MOBILE, { href: "/auth/sign-in", label: "Sign in" }]} />
         </div>
       </div>
     </header>
