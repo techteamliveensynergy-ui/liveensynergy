@@ -132,7 +132,8 @@ export const gbp = (n: number | null | undefined) =>
 /**
  * The Measurement tiles, in the order the package brief lists them. No
  * redemption tile: codes are redeemed on third-party ticketing apps, so the
- * platform has no real redemption figure (client, 1 Dec).
+ * platform has no real redemption figure; and no verified-attendance tile
+ * (client, 1 Dec — attendance stays out of reports).
  */
 export function measurementTiles(m: ReportMeasurement): { label: string; value: string; hint?: string }[] {
   const num = (n: number | null) => (n == null ? "—" : n.toLocaleString("en-GB"));
@@ -145,7 +146,6 @@ export function measurementTiles(m: ReportMeasurement): { label: string; value: 
       hint: m.participant_target ? `of ${m.participant_target.toLocaleString("en-GB")} in the package${m.target_reached_pct != null ? ` (${m.target_reached_pct}%)` : ""}` : undefined,
     },
     { label: "Survey completion rate", value: rate(m.completion_rate_pct) || "—", hint: "completed ÷ registered" },
-    { label: "Verified attendance", value: num(m.checked_in), hint: m.attendance_rate_pct != null ? `${m.attendance_rate_pct}% of those registered` : undefined },
     { label: "Discount codes issued", value: num(m.codes_issued) },
     { label: "Cost per completed survey", value: gbp(m.cost_per_completed_survey_gbp), hint: "package value ÷ completed surveys" },
     { label: "Cost per participant", value: gbp(m.cost_per_participant_gbp), hint: "package value ÷ registered" },

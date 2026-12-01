@@ -15,7 +15,7 @@ The package brief's *Measurement* and *Insights*, always in this order
 |---|---|---|
 | 1 | Cover — brand, campaign, event + date, venue, survey, response window | code |
 | 2 | Headline and summary | AI |
-| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, verified attendance, codes issued, redemption rate, cost per completed survey, cost per participant; **participant journey** funnel + package-target bar | code |
+| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, codes issued, cost per completed survey, cost per participant; **participant journey** funnel + package-target bar | code |
 | 3a | **When people responded** — passed responses per UK day | code |
 | 3b | **Before and after the event** (post-event survey) — questions worded identically in the pre- and post-event surveys, as paired bars, each change tested (Real change / Within chance / Too few to test) | code |
 | 4 | Audience profile — age band, gender, country (brand copy: groups under 5 show "<5") | AI + code charts |
@@ -33,8 +33,10 @@ the sampled written answers; charts can only point at computed figures.
 ### No live operational figures in the generated text (Dec 2026)
 
 Codes are redeemed on third-party ticketing apps, so the platform has **no
-real redemption figure**: the report has no redemption tile or funnel step,
-and the AI never receives `codes_redeemed` / `redemption_rate_pct`. The AI
+real redemption figure**, and attendance is kept out of reports too (client,
+1 Dec): the report has no redemption or verified-attendance tile or funnel
+step, and the AI never receives `codes_redeemed` / `redemption_rate_pct` /
+`checked_in` / `attendance_rate_pct`. The AI
 is also told not to restate attendance/check-ins or codes issued and never
 to write "so far" / "to date" / "at the time of reporting" — those numbers
 keep moving after the report is made and read as failures on a pre-event

@@ -39,11 +39,10 @@ function Bar({ pct, color, height = "h-3" }: { pct: number; color: string; heigh
 export function FunnelChart({ m }: { m: ReportMeasurement }) {
   const all: [string, number | null][] = [
     ["Registered", m.registered],
-    ["Verified attendance", m.checked_in],
     ["Completed surveys", m.surveys_completed],
     ["Discount codes issued", m.codes_issued],
-    // No "redeemed" step: redemption happens on third-party ticketing apps,
-    // so the platform has no real figure for it.
+    // No "redeemed" step (redemption happens on third-party ticketing apps,
+    // so there's no real figure) and no attendance step (client, 1 Dec).
   ];
   const steps = all.filter((s): s is [string, number] => s[1] != null);
   if (steps.length < 2) return null;

@@ -95,8 +95,9 @@ function userPrompt(context: ReportContext, figures: AnalysisFigures, meta: Camp
   return [
     "## Context (context.json)",
     // Redemption happens on third-party ticketing apps, so the platform's
-    // figure isn't real — the model never sees it.
-    JSON.stringify({ ...context, measurement: { ...context.measurement, codes_redeemed: undefined, redemption_rate_pct: undefined } }),
+    // figure isn't real, and attendance stays out of reports (client, 1 Dec)
+    // — the model sees neither.
+    JSON.stringify({ ...context, measurement: { ...context.measurement, codes_redeemed: undefined, redemption_rate_pct: undefined, checked_in: undefined, attendance_rate_pct: undefined } }),
     meta.comparison ? "\n## Before/after comparison (computed)" : "",
     meta.comparison ? JSON.stringify({ ...meta.comparison, items: annotateComparison(meta.comparison.items) }) : "",
     meta.advanced ? "\n## Advanced analysis (computed)" : "",
