@@ -49,17 +49,19 @@ export async function GET(request: NextRequest) {
   const { data } = await query;
   const rows = (data ?? []) as unknown as Row[];
 
-  // Code status per participation (issued / redeemed) — the reward is a
-  // discount code now, not a £ amount with payout consent.
+  // The code each person got, its status and what it's worth (QA 1 Dec: the
+  // export showed only "issued", not which code). Which participant holds which
+  // code is admin-only (0060) — this export is the admin's.
   // (All live codes rather than `.in(ids)`: a large export's id list would
   // overflow the request URL.)
   const { data: codeRows } = await supabase
     .from("reward_codes")
-    .select("participation_id, status")
-    .neq("status", "void");
-  const codeByParticipation = new Map(
-    ((codeRows ?? []) as { participation_id: string; status: string }[]).map((c) => [c.participation_id, c.status]),
-  );
+    .select("participation_id, code, status, value_label, issued_at")
+    .neq("status", "void")
+    .order("issued_at", { ascending: true });
+  type CodeRow = { participation_id: string; code: string; status: string; value_label: string | null; issued_at: string };
+  // Latest code wins if a person was ever issued more than one.
+  const codeByParticipation = new Map(((codeRows ?? []) as CodeRow[]).map((c) => [c.participation_id, c]));
 
   const audienceIds = Array.from(new Set(rows.map((r) => r.audience_profile_id)));
   const { data: memberRows } = audienceIds.length
@@ -94,6 +96,9 @@ export async function GET(request: NextRequest) {
     "Status",
     "Selected",
     "Discount code",
+    "Code value",
+    "Code status",
+    "Code issued at",
     "Newsletter opt-in",
     "Ticket proof",
     "Attendance confirmed at",
@@ -116,7 +121,10 @@ export async function GET(request: NextRequest) {
         csvDate(r.sponsored_events?.event_date),
         r.status,
         r.selected ? "yes" : "no",
-        codeByParticipation.get(r.id) ?? "",
+        codeByParticipation.get(r.id)?.code ?? "",
+        codeByParticipation.get(r.id)?.value_label ?? "",
+        codeByParticipation.get(r.id)?.status ?? "",
+        csvDateTime(codeByParticipation.get(r.id)?.issued_at),
         r.newsletter_opt_in ? "yes" : "no",
         r.ticket_proof_url ? "yes" : "no",
         csvDateTime(r.attendance_verified_at),
