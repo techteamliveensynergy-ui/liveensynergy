@@ -9,6 +9,7 @@ import { buildReportContext } from "./context";
 import { buildComparison } from "./comparison";
 import { buildAdvancedAnalysis } from "@/lib/analysis/advanced";
 import { writeCampaignReport } from "./narrative";
+import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 
 /**
  * The automatic survey report worker (0127). Called by /api/cron/survey-reports
@@ -110,6 +111,11 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     ? await service.from("campaigns").select("reference").eq("id", template.campaign_id).maybeSingle<{ reference: string }>()
     : { data: null };
   const reference = campaignRow?.reference ?? "no campaign";
+
+  // The survey closed, so its brand can now see the results and download the
+  // anonymised data (0138) — tell them once. ("Generate report now" on an
+  // open survey isn't a close, so it doesn't.)
+  if (job.close_reason !== "manual") await notifyBrandSurveyDataReady(service, template.id);
   const kindLabel = template.kind === "pre_event" ? "pre-event" : "post-event";
 
   const questions = await loadExportQuestions(service, template.id);

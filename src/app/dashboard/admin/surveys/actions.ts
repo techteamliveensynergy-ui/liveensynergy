@@ -2,6 +2,7 @@
 
 import { randomUUID } from "crypto";
 import { kickSurveyReports } from "@/lib/survey-reports/kick";
+import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminOrNull, requireAdmin } from "@/lib/profile";
@@ -483,6 +484,37 @@ export async function requestSurveyReport(formData: FormData) {
   if (result === "queued" || result === "already_queued") kickSurveyReports();
   revalidatePath(back);
   redirect(`${back}?report=${encodeURIComponent(result)}#auto-report`);
+}
+
+/**
+ * Share a survey's results and anonymised data with the campaign's brand
+ * before it closes (0138) — or stop sharing. Once the survey closes the brand
+ * has it anyway; stopping only matters while it's still open.
+ */
+export async function setSurveyBrandSharing(formData: FormData) {
+  const { supabase, userId } = await requireAdmin();
+  const id = str(formData.get("id"));
+  if (!id) return;
+  const share = formData.get("share") === "1";
+  const back = `/dashboard/admin/surveys/${id}/results`;
+  const { error } = await supabase
+    .from("survey_templates")
+    .update(share ? { brand_shared_at: new Date().toISOString(), brand_shared_by: userId } : { brand_shared_at: null, brand_shared_by: null })
+    .eq("id", id);
+  if (error) {
+    console.error("[setSurveyBrandSharing]", id, error.message);
+    redirect(`${back}?brand=error#brand-access`);
+  }
+  await supabase.rpc("log_admin_action", {
+    p_action: share ? "survey.brand_share" : "survey.brand_unshare",
+    p_target_type: "survey_template",
+    p_target_id: id,
+    p_detail: {},
+  });
+  if (share) await notifyBrandSurveyDataReady(supabase, id);
+  revalidatePath(back);
+  revalidatePath("/dashboard/admin/reports");
+  redirect(`${back}?brand=${share ? "shared" : "unshared"}#brand-access`);
 }
 
 export async function unarchiveSurveyTemplate(formData: FormData) {
