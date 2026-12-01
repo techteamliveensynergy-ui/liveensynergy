@@ -43,7 +43,7 @@ export default async function BrandReportPage({
         footer={
           <>
             Every figure is counted from the anonymous survey answers; nothing identifies who answered.
-            {report.model ? " The write-up was drafted with AI from those figures and reviewed by our team." : ""}
+            {report.model ? " The report was generated with AI from those figures and reviewed by our team." : ""}
           </>
         }
       />

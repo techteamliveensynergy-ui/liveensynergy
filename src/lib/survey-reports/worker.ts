@@ -190,7 +190,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   let error: string | null = null;
   let retryAi = false;
   if (passed.length < MIN_GROUP) {
-    error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no write-up, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
+    error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no generated analysis, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
   } else if (!isAnalysisConfigured()) {
     error = "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.";
   } else {
@@ -200,8 +200,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
       retryAi = job.attempts < MAX_ATTEMPTS;
       error =
         err instanceof AnalysisError
-          ? `${err.message} The figures are below.${retryAi ? " The write-up will be retried automatically." : ""}`
-          : `The AI write-up didn't complete, so this report has the figures only.${retryAi ? " It will be retried automatically." : ""}`;
+          ? `${err.message} The figures are below.${retryAi ? " Generating will be retried automatically." : ""}`
+          : `The AI analysis didn't finish generating, so this report has the figures only.${retryAi ? " It will be retried automatically." : ""}`;
       if (!(err instanceof AnalysisError)) console.error("[survey-reports] narrative failed", err);
     }
   }
@@ -299,8 +299,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
         outcome === "report"
           ? `${why}, and its Campaign Performance Report is ready to review`
           : outcome === "too_few"
-            ? `${why}, but only ${passed.length} response${passed.length === 1 ? "" : "s"} passed, so the report has the figures without a write-up`
-            : `${why}; the report has the figures, but the AI write-up couldn't be done`,
+            ? `${why}, but only ${passed.length} response${passed.length === 1 ? "" : "s"} passed, so the report has the figures without a generated analysis`
+            : `${why}; the report has the figures, but the AI analysis couldn't be generated`,
       detail:
         outcome === "report"
           ? `${passed.length} passed responses. Read it through, then publish it to ${context.brand?.name ?? "the brand"} from the report page.`

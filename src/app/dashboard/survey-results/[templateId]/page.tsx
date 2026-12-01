@@ -59,13 +59,13 @@ export default async function BrandSurveyResultsPage({ params }: { params: Promi
           label="Latest response"
           value={results.last_response_at ? formatDateTime(results.last_response_at) : "—"}
         />
-        <MetricTile label="Questions shown" value={enough ? results.questions.length : "—"} hint="Written answers are summarised in your written report" />
+        <MetricTile label="Questions shown" value={enough ? results.questions.length : "—"} hint="Written answers are summarised in your generated report" />
       </div>
 
       <p className="mb-6 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
         {reportCount > 0 ? (
           <>
-            Our team has published {reportCount === 1 ? "a written report" : `${reportCount} written reports`} with the
+            Our team has published {reportCount === 1 ? "a generated report" : `${reportCount} generated reports`} with the
             findings, charts and recommendations.{" "}
             <Link href="/dashboard/reports#written-reports" className="font-semibold text-[var(--color-brand)]">
               Read {reportCount === 1 ? "it" : "them"} →

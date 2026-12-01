@@ -85,7 +85,7 @@ export default async function BrandReportsPage() {
     <div>
       <PageHeader
         title="Reporting & analysis"
-        subtitle="Written reports and survey results for your campaigns — totals and charts only, never names or individual answers."
+        subtitle="Generated reports and survey results for your campaigns — totals and charts only, never names or individual answers."
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
