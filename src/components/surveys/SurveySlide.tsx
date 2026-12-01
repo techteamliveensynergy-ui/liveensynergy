@@ -45,7 +45,7 @@ export function SurveySlide({
     video_format: videoFormat ?? undefined,
   };
 
-  const showBrand = !hasMedia && Boolean(logoUrl);
+  const showBrand = !hasMedia && Boolean(logoUrl || logoName);
 
   return (
     <div
@@ -55,12 +55,23 @@ export function SurveySlide({
       {showBrand && (
         <>
           <div className="flex shrink-0 items-center justify-center px-6 pb-2 pt-8 sm:w-[34%] sm:px-8 sm:py-10">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={logoUrl!}
-              alt={logoName ? `${logoName} logo` : "Brand logo"}
-              className="h-32 w-32 rounded-full border border-black/10 bg-white object-cover shadow-sm sm:h-44 sm:w-44"
-            />
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt={logoName ? `${logoName} logo` : "Brand logo"}
+                className="h-32 w-32 rounded-full border border-black/10 bg-white object-cover shadow-sm sm:h-44 sm:w-44"
+              />
+            ) : (
+              // No logo uploaded: the brand's initial, so the layout still holds.
+              <span
+                role="img"
+                aria-label={`${logoName} logo`}
+                className="grid h-32 w-32 place-items-center rounded-full border border-black/10 bg-[var(--color-mist)] font-display text-5xl font-bold text-[var(--color-ink)] shadow-sm sm:h-44 sm:w-44 sm:text-6xl"
+              >
+                {(logoName ?? "?").trim().charAt(0).toUpperCase()}
+              </span>
+            )}
           </div>
           <div aria-hidden className="mx-8 h-px bg-black/15 sm:mx-0 sm:my-10 sm:h-auto sm:w-px" />
         </>

@@ -32,7 +32,18 @@ import { surveyPath } from "@/lib/survey-logic";
  * only runs the same client-side validateAnswers() check and never reaches
  * the server, so nothing is written and no quality scoring runs.
  */
-export function PreviewSurveyForm({ questions, template }: { questions: SurveyQuestion[]; template: SurveyTemplate }) {
+export function PreviewSurveyForm({
+  questions,
+  template,
+  introLogoUrl,
+  introLogoName,
+}: {
+  questions: SurveyQuestion[];
+  template: SurveyTemplate;
+  /** Welcome/thank-you picture: footer logo, else the campaign brand (0136). */
+  introLogoUrl?: string | null;
+  introLogoName?: string | null;
+}) {
   const {
     layout_mode: layoutMode,
     cover_media_url: coverMediaUrl,
@@ -92,8 +103,8 @@ export function PreviewSurveyForm({ questions, template }: { questions: SurveyQu
   if (finished) {
     return (
       <SurveySlide
-        logoUrl={footerLogoUrl}
-        logoName={footerBrandName}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         className="survey-scope"
         style={{ ...typographyVars(typography), ...cardBackgroundStyle(appearance), ...accentColorVars(accentColor) }}
       >
@@ -124,8 +135,8 @@ export function PreviewSurveyForm({ questions, template }: { questions: SurveyQu
         coverMediaUrl={coverMediaUrl}
         coverMediaType={coverMediaType}
         accentColor={accentColor}
-        logoUrl={footerLogoUrl}
-        logoName={footerBrandName}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         requireResidency={true}
         footer={<SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />}
         typography={typography}

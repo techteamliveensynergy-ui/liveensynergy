@@ -210,3 +210,86 @@ function List({ items, links = false }: { items: string[]; links?: boolean }) {
     </ul>
   );
 }
+
+/** The promotional part of the fulfilment form, as the brand sees it (0137). */
+export interface BrandPromoCommitments {
+  promo_channels: string[];
+  promo_post_count: number | null;
+  promo_social_urls: string[];
+  promo_start_date: string | null;
+  promo_post_texts: string[];
+  promo_other: string | null;
+  ready_at: string | null;
+  artist_ack_at: string | null;
+}
+
+/**
+ * The brand's read-only view of what the artist agreed to post (QA 1 Dec):
+ * channels, accounts to tag, number of posts, start date and post texts. The
+ * rest of the fulfilment form (special terms) stays between the artist and the
+ * team. Until the team has prepared the form, a short "being prepared" note.
+ */
+export function BrandPromoCard({ promo }: { promo: BrandPromoCommitments | null }) {
+  return (
+    <div id="agreed-promotion" className="card p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Agreed social media</h2>
+          <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+            What your partner artist has agreed to post for this partnership. The posts themselves appear under
+            Proof of terms once our team has checked them.
+          </p>
+        </div>
+        {promo && (
+          <span className={`chip ${promo.artist_ack_at ? "bg-[var(--color-sage)]" : "bg-[var(--color-gold)]"}`}>
+            {promo.artist_ack_at ? `Artist confirmed ${formatDateTime(promo.artist_ack_at)}` : "Waiting for the artist to confirm"}
+          </span>
+        )}
+      </div>
+      {!promo ? (
+        <p className="mt-3 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
+          Our team is preparing the details with the artist. They&apos;ll appear here as soon as they&apos;re ready.
+        </p>
+      ) : (
+        <>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Item label="Channels">
+              <List items={promo.promo_channels} />
+            </Item>
+            <Item label="Number of posts">{promo.promo_post_count ?? "—"}</Item>
+            <Item label="Accounts / pages to tag">
+              <List items={promo.promo_social_urls} links />
+            </Item>
+            <Item label="Promotion starts">
+              {promo.promo_start_date ? formatDate(promo.promo_start_date) : "—"}
+            </Item>
+          </dl>
+          {promo.promo_post_texts.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-ink-soft)]">Post texts</p>
+              <ol className="mt-2 space-y-2">
+                {promo.promo_post_texts.map((t, i) => (
+                  <li
+                    key={i}
+                    className="whitespace-pre-wrap rounded-lg border border-black/10 px-4 py-3 text-sm text-[var(--color-ink)]"
+                  >
+                    <span className="mb-1 block text-xs font-semibold text-[var(--color-ink-soft)]">Post {i + 1}</span>
+                    {t}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {promo.promo_other && (
+            <div className="mt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-ink-soft)]">
+                Other promotion
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--color-ink)]">{promo.promo_other}</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

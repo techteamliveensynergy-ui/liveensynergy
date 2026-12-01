@@ -62,6 +62,8 @@ export function renderTemplate(
 
 export interface NotifyOptions {
   client?: SupabaseClient;
+  /** Internal: the caller sends the email batch itself (notifyAdmins). */
+  skipDrain?: boolean;
 }
 
 export async function notify(
@@ -136,7 +138,7 @@ export async function notify(
     // Send right after the response goes out, without slowing the user's
     // action. Its own try/catch keeps rule 1 (never throw). Concurrent drains
     // are safe — claims use `skip locked`.
-    if (wantsEmail) {
+    if (wantsEmail && !opts.skipDrain) {
       try {
         after(async () => {
           try {
@@ -170,20 +172,41 @@ export async function notifyAdmins(
   input: Omit<NotifyInput, "recipientProfileId">,
   opts: NotifyOptions = {},
 ): Promise<void> {
-  try {
-    const service = opts.client ? null : createServiceClient();
-    if (service) opts = { ...opts, client: service };
-    const supabase = opts.client ?? (await createClient());
-    const { data } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("role", "admin")
-      .eq("is_active", true);
-
-    for (const admin of (data ?? []) as { id: string }[]) {
-      await notify({ ...input, recipientProfileId: admin.id }, opts);
+  // The fan-out runs AFTER the response (QA 1 Dec: Approve / Upload proof /
+  // brand Send "hang until a reload"). Done inline it cost several database
+  // round trips per admin, one admin after another, while the person's button
+  // spun. Now: every admin in parallel, then one email batch. Outside a request
+  // (a script, a cron) `after()` throws and it runs inline instead.
+  let deferred = false;
+  const run = async () => {
+    try {
+      const service = opts.client ? null : createServiceClient();
+      const o: NotifyOptions = { ...(service ? { ...opts, client: service } : opts), skipDrain: deferred };
+      const supabase = o.client ?? (await createClient());
+      const { data } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("role", "admin")
+        .eq("is_active", true);
+      await Promise.all(
+        ((data ?? []) as { id: string }[]).map((admin) => notify({ ...input, recipientProfileId: admin.id }, o)),
+      );
+      if (deferred) {
+        try {
+          await drainOutbox({ limit: 25 });
+        } catch (err) {
+          console.error("[notifyAdmins] drain failed", err);
+        }
+      }
+    } catch (err) {
+      console.error("[notifyAdmins] failed", input.eventKey, err);
     }
-  } catch (err) {
-    console.error("[notifyAdmins] failed", input.eventKey, err);
+  };
+  try {
+    deferred = true;
+    after(run);
+  } catch {
+    deferred = false;
+    await run();
   }
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { surveyIntroBrand } from "@/lib/survey-brand";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -25,6 +26,11 @@ export default async function SurveyPreviewPage({
   if (!template) notFound();
 
   const tpl = template as SurveyTemplate;
+  // Welcome / thank-you picture: the survey's footer logo, else the campaign brand (0136).
+  const introBrand = await surveyIntroBrand(supabase, tpl.id, {
+    logoUrl: tpl.footer_logo_url,
+    brandName: tpl.footer_brand_name,
+  });
   const allQuestions = (questionRows ?? []) as SurveyQuestion[];
   const hiddenCount = allQuestions.filter((q) => q.type === "hidden_field").length;
 
@@ -93,7 +99,7 @@ export default async function SurveyPreviewPage({
             </div>
           </div>
           <div className="mx-auto w-full max-w-5xl px-4 py-10">
-            <PreviewSurveyForm questions={questions} template={tpl} />
+            <PreviewSurveyForm questions={questions} template={tpl} introLogoUrl={introBrand.logoUrl} introLogoName={introBrand.name} />
           </div>
         </div>
       )}

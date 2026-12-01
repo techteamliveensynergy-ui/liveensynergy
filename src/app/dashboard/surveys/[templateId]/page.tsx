@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { surveyIntroBrand } from "@/lib/survey-brand";
 import { SURVEY_ENDED_COPY, surveyClosedReason } from "@/lib/event-safety";
 import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, surveyCapacityState } from "@/lib/survey-capacity";
 import { CapacityNotice } from "@/components/surveys/CapacityNotice";
@@ -84,6 +85,11 @@ export default async function TakeSurveyPage({
   }
 
   const tpl = template as SurveyTemplate;
+  // Welcome / thank-you picture: the survey's footer logo, else the campaign brand (0136).
+  const introBrand = await surveyIntroBrand(supabase, tpl.id, {
+    logoUrl: tpl.footer_logo_url,
+    brandName: tpl.footer_brand_name,
+  });
 
   // survey_participation_for() is what the RLS above already evaluated to
   // let that row through — called again here only to get the id back.
@@ -179,6 +185,8 @@ export default async function TakeSurveyPage({
         footerBrandName={tpl.footer_brand_name}
         footerTagline={tpl.footer_tagline}
         footerLogoUrl={tpl.footer_logo_url}
+        introLogoUrl={introBrand.logoUrl}
+        introLogoName={introBrand.name}
         accentColor={tpl.accent_color}
         backgroundImageUrl={tpl.background_image_url}
         typography={{

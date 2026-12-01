@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { surveyIntroBrand } from "@/lib/survey-brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CompletedSurveyCard } from "@/components/surveys/CompletedSurveyCard";
@@ -103,6 +104,12 @@ export default async function PublicSurveyPage({
       );
     }
   }
+
+  // Welcome / thank-you picture: the survey's footer logo, else the campaign brand (0136).
+  const introBrand = await surveyIntroBrand(supabase, templateId, {
+    logoUrl: tpl.footer_logo_url,
+    brandName: tpl.footer_brand_name,
+  });
 
   let event: PublicSurveyEvent | null = null;
   if (tpl.campaign_id) {
@@ -251,6 +258,8 @@ export default async function PublicSurveyPage({
             footerBrandName={tpl.footer_brand_name}
             footerTagline={tpl.footer_tagline}
             footerLogoUrl={tpl.footer_logo_url}
+        introLogoUrl={introBrand.logoUrl}
+        introLogoName={introBrand.name}
             accentColor={tpl.accent_color}
             backgroundImageUrl={tpl.background_image_url}
             typography={{
@@ -373,6 +382,8 @@ export default async function PublicSurveyPage({
         footerBrandName={tpl.footer_brand_name}
         footerTagline={tpl.footer_tagline}
         footerLogoUrl={tpl.footer_logo_url}
+        introLogoUrl={introBrand.logoUrl}
+        introLogoName={introBrand.name}
         accentColor={tpl.accent_color}
         backgroundImageUrl={tpl.background_image_url}
         typography={{

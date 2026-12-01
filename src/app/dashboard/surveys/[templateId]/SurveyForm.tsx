@@ -40,6 +40,8 @@ export function SurveyForm({
   footerBrandName,
   footerTagline,
   footerLogoUrl,
+  introLogoUrl,
+  introLogoName,
   accentColor,
   backgroundImageUrl,
   typography,
@@ -56,6 +58,9 @@ export function SurveyForm({
   footerBrandName?: string | null;
   footerTagline?: string | null;
   footerLogoUrl?: string | null;
+  /** Welcome/thank-you picture: footer logo, else the campaign brand (0136). */
+  introLogoUrl?: string | null;
+  introLogoName?: string | null;
   accentColor?: string | null;
   backgroundImageUrl?: string | null;
   typography?: SurveyTypography;
@@ -227,8 +232,8 @@ export function SurveyForm({
         coverMediaUrl={coverMediaUrl}
         coverMediaType={coverMediaType}
         accentColor={accentColor}
-        logoUrl={footerLogoUrl}
-        logoName={footerBrandName}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         requireResidency={false}
         footer={footer}
         typography={typography}

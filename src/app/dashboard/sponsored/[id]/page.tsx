@@ -33,7 +33,7 @@ import {
 import { ProofUploadSection } from "./ProofUploadSection";
 import { RewardEngineDisplay } from "./RewardEngineDisplay";
 import { ArtistDetailsCard, type ArtistDetails } from "./ArtistDetailsCard";
-import { FulfilmentCards, FulfilmentConsent } from "./FulfilmentSection";
+import { BrandPromoCard, FulfilmentCards, FulfilmentConsent, type BrandPromoCommitments } from "./FulfilmentSection";
 import { signedUrlFor } from "@/lib/storage";
 import { ArtistInvoiceCard, type InvoiceFile } from "./ArtistInvoiceCard";
 import type { FulfilmentForm } from "@/lib/fulfilment";
@@ -297,6 +297,15 @@ export default async function SponsoredEventPage({
     actName = a?.stage_name || a?.artist_name || o?.event_name || null;
   }
 
+  // The agreed social-media commitments, for the brand (0137) — the promotional
+  // part of the artist's fulfilment form only. Null until the team has it ready
+  // (or on a database without 0137).
+  let brandPromo: BrandPromoCommitments | null = null;
+  if (isBrand) {
+    const { data: promoData, error: promoError } = await supabase.rpc("brand_promo_commitments", { p_event_id: event.id });
+    if (!promoError && promoData) brandPromo = promoData as BrandPromoCommitments;
+  }
+
   // The artist's fulfilment form (0104). RLS returns it only once the team
   // has marked it ready, so "no row" means "being prepared".
   const { data: fulfilment } = isArtist
@@ -369,7 +378,10 @@ export default async function SponsoredEventPage({
   const checkInQr = locked && isArtist ? await qrCodeDataUrl(checkInUrl) : null;
 
   const proofSection = (isBrand || isArtist) && (
+    <>
+    {isBrand && <BrandPromoCard promo={brandPromo} />}
     <ProofUploadSection eventId={event.id} proofs={proofs} canUpload={isArtist} />
+    </>
   );
   const rewardSection = (
     <RewardEngineDisplay
