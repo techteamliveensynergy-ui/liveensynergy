@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { csvDateTime, csvRow } from "@/lib/csv";
 import { answerToText, QUESTION_TYPE_LABELS, questionTitle } from "@/lib/survey-results";
 import type { SurveyQuestion } from "@/lib/types";
+import { otherLabel } from "@/lib/surveys";
+import type { ColumnHint } from "@/lib/analysis/figures";
 
 /**
  * The anonymised "one row per respondent" survey file (0059, 0094), shared by
@@ -43,6 +45,35 @@ export const EXPORT_BATCH = 500;
 
 export const questionLabel = (q: ExportQuestion, i: number) =>
   `Q${i + 1}. ${questionTitle(q) || QUESTION_TYPE_LABELS[q.type]}`;
+
+/**
+ * Each question column's real type, keyed by its header, for the report's
+ * figures (summariseCsv): a multi-select is always split into its options, a
+ * typed "Other" folds into one "Other" bar, a ranking is read as positions and
+ * a rating's "Not applicable" stays out of its average — nothing guessed.
+ */
+export function exportColumnHints(questions: ExportQuestion[]): Record<string, ColumnHint> {
+  const hints: Record<string, ColumnHint> = {};
+  questions.forEach((q, i) => {
+    const config = q.config ?? {};
+    const type: ColumnHint["type"] =
+      q.type === "multiple_choice"
+        ? "multi"
+        : q.type === "scale" || q.type === "number"
+          ? "number"
+          : q.type === "short_text" || q.type === "long_text"
+            ? "text"
+            : q.type === "ranking"
+              ? "ranking"
+              : "choice";
+    hints[questionLabel(q, i).trim()] = {
+      type,
+      otherLabel: type === "choice" || type === "multi" ? otherLabel(config) : undefined,
+      naLabel: q.type === "scale" ? (config.na_label as string | undefined) || "Not applicable" : undefined,
+    };
+  });
+  return hints;
+}
 
 export async function loadExportQuestions(client: SupabaseClient, templateId: string): Promise<ExportQuestion[]> {
   const { data } = await client

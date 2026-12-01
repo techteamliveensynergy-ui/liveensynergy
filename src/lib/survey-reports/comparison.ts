@@ -33,6 +33,8 @@ function compare(pre: ColumnFigures, post: ColumnFigures): ComparisonItem | null
       post_answered: post.answered,
       pre_mean: pre.mean,
       post_mean: post.mean,
+      pre_sd: pre.sd,
+      post_sd: post.sd,
     };
   }
   if (!pre.counts?.length || !post.counts?.length) return null;

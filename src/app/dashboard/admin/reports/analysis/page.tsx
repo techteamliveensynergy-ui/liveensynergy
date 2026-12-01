@@ -30,7 +30,7 @@ interface ReportRow {
 /**
  * AI survey analysis playground (14 Oct standup): kept apart from the live
  * survey pipeline so heavy AI work never slows the app. Upload an anonymised
- * CSV, pick the campaign for context, get a written report with charts;
+ * CSV, pick the campaign for context, get a generated report with charts;
  * download it as PDF or Word.
  */
 export default async function AnalysisPlaygroundPage() {
@@ -66,7 +66,7 @@ export default async function AnalysisPlaygroundPage() {
       </Link>
       <PageHeader
         title="Analysis playground"
-        subtitle="Campaign Performance Reports appear here automatically when a survey closes, as drafts to review. You can also upload survey results yourself, pick the campaign, and get a written report with charts — downloadable as PDF or Word."
+        subtitle="Campaign Performance Reports appear here automatically when a survey closes, as drafts to review. You can also upload survey results yourself, pick the campaign, and get a generated report with charts — downloadable as PDF or Word."
       />
 
       <NewReportForm campaigns={campaigns} aiReady={isAnalysisConfigured()} />

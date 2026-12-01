@@ -3,11 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { summariseCsv, type AnalysisFigures } from "@/lib/analysis/figures";
 import { analysisModel, AnalysisError, isAnalysisConfigured, type AnalysisNarrative } from "@/lib/analysis/narrative";
 import { CLOSE_REASON_LABELS, MIN_GROUP, REPORT_FORMAT, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
-import { loadAllExportRows, loadExportQuestions, responsesHeader, responsesRow, type ExportQuestion, type ExportRow } from "@/lib/survey-export";
+import { exportColumnHints, loadAllExportRows, loadExportQuestions, responsesHeader, responsesRow, type ExportQuestion, type ExportRow } from "@/lib/survey-export";
 import { notifyAdmins } from "@/lib/notifications";
 import { buildReportContext } from "./context";
 import { buildComparison } from "./comparison";
+import { buildAdvancedAnalysis } from "@/lib/analysis/advanced";
 import { writeCampaignReport } from "./narrative";
+import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 
 /**
  * The automatic survey report worker (0127). Called by /api/cron/survey-reports
@@ -79,7 +81,7 @@ async function preEventFigures(service: SupabaseClient, campaignId: string) {
   if (!pre) return null;
   const [questions, { passed }] = await Promise.all([loadExportQuestions(service, pre.id), passedRows(service, pre.id)]);
   if (passed.length === 0) return null;
-  return { title: pre.title, figures: summariseCsv(csvOf(questions, passed)) };
+  return { title: pre.title, figures: summariseCsv(csvOf(questions, passed), exportColumnHints(questions)) };
 }
 
 async function finishJob(service: SupabaseClient, jobId: string, patch: Record<string, unknown>) {
@@ -109,6 +111,11 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     ? await service.from("campaigns").select("reference").eq("id", template.campaign_id).maybeSingle<{ reference: string }>()
     : { data: null };
   const reference = campaignRow?.reference ?? "no campaign";
+
+  // The survey closed, so its brand can now see the results and download the
+  // anonymised data (0138) — tell them once. ("Generate report now" on an
+  // open survey isn't a close, so it doesn't.)
+  if (job.close_reason !== "manual") await notifyBrandSurveyDataReady(service, template.id);
   const kindLabel = template.kind === "pre_event" ? "pre-event" : "post-event";
 
   const questions = await loadExportQuestions(service, template.id);
@@ -133,7 +140,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
 
   // Input 1: the anonymised CSV — the same file as the admin download, passed only.
   const csv = csvOf(questions, passed);
-  const figures: AnalysisFigures = summariseCsv(csv);
+  const figures: AnalysisFigures = summariseCsv(csv, exportColumnHints(questions));
   const demographic = figures.columns.filter((c) => DEMOGRAPHIC_HEADERS.has(c.name.toLowerCase())).map((c) => c.id);
 
   // Before/after for a post-event survey.
@@ -180,6 +187,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     comparison,
     demographic_columns: demographic,
     notes,
+    advanced: buildAdvancedAnalysis(csv, figures, demographic, times),
   };
   figures.report = meta;
 
@@ -188,7 +196,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   let error: string | null = null;
   let retryAi = false;
   if (passed.length < MIN_GROUP) {
-    error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no write-up, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
+    error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no generated analysis, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
   } else if (!isAnalysisConfigured()) {
     error = "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.";
   } else {
@@ -198,8 +206,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
       retryAi = job.attempts < MAX_ATTEMPTS;
       error =
         err instanceof AnalysisError
-          ? `${err.message} The figures are below.${retryAi ? " The write-up will be retried automatically." : ""}`
-          : `The AI write-up didn't complete, so this report has the figures only.${retryAi ? " It will be retried automatically." : ""}`;
+          ? `${err.message} The figures are below.${retryAi ? " Generating will be retried automatically." : ""}`
+          : `The AI analysis didn't finish generating, so this report has the figures only.${retryAi ? " It will be retried automatically." : ""}`;
       if (!(err instanceof AnalysisError)) console.error("[survey-reports] narrative failed", err);
     }
   }
@@ -297,8 +305,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
         outcome === "report"
           ? `${why}, and its Campaign Performance Report is ready to review`
           : outcome === "too_few"
-            ? `${why}, but only ${passed.length} response${passed.length === 1 ? "" : "s"} passed, so the report has the figures without a write-up`
-            : `${why}; the report has the figures, but the AI write-up couldn't be done`,
+            ? `${why}, but only ${passed.length} response${passed.length === 1 ? "" : "s"} passed, so the report has the figures without a generated analysis`
+            : `${why}; the report has the figures, but the AI analysis couldn't be generated`,
       detail:
         outcome === "report"
           ? `${passed.length} passed responses. Read it through, then publish it to ${context.brand?.name ?? "the brand"} from the report page.`

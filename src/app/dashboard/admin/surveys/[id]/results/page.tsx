@@ -20,7 +20,9 @@ import {
   type SurveyTemplateStats,
 } from "@/lib/survey-results";
 import type { SurveyQuestion } from "@/lib/types";
-import { recalculateSurveyResults, requestSurveyReport } from "../../actions";
+import { recalculateSurveyResults, requestSurveyReport, setSurveyBrandSharing } from "../../actions";
+import { brandSurveyDataStatus } from "@/lib/brand-survey-data";
+import { CLOSE_REASON_LABELS } from "@/lib/analysis/campaign-report";
 import { skipDescription } from "@/lib/survey-logic";
 import { BarRow, QuestionResultCard } from "@/components/surveys/QuestionResultCard";
 import { campaignLabel } from "@/lib/campaign-requests";
@@ -40,6 +42,8 @@ interface TemplateRow {
   status: string;
   is_public: boolean;
   expected_participants: number | null;
+  brand_shared_at: string | null;
+  brand_notified_at: string | null;
   campaigns: { reference: string; campaign_name: string | null; brands: { brand_name: string } | null } | null;
 }
 
@@ -67,7 +71,7 @@ export default async function SurveyResultsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ recalculated?: string; report?: string }>;
+  searchParams: Promise<{ recalculated?: string; report?: string; brand?: string }>;
 }) {
   await requireRole(["admin"]);
   const { id } = await params;
@@ -79,7 +83,7 @@ export default async function SurveyResultsPage({
     await Promise.all([
       supabase
         .from("survey_templates")
-        .select("id, title, kind, status, is_public, expected_participants, campaigns(reference, campaign_name, brands(brand_name))")
+        .select("id, title, kind, status, is_public, expected_participants, brand_shared_at, brand_notified_at, campaigns(reference, campaign_name, brands(brand_name))")
         .eq("id", id)
         .maybeSingle<TemplateRow>(),
       supabase
@@ -349,6 +353,8 @@ export default async function SurveyResultsPage({
         )}
       </section>
 
+      {template.campaigns && <BrandAccessPanel template={template} flash={sp.brand} />}
+
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricTile
           label="Responses counted"
@@ -481,5 +487,56 @@ export default async function SurveyResultsPage({
         </form>
       </div>
     </div>
+  );
+}
+
+/**
+ * Brand access (0138): the campaign's brand sees this survey's results and
+ * anonymised downloads once it closes — or now, if an admin shares it early.
+ */
+async function BrandAccessPanel({ template, flash }: { template: TemplateRow; flash?: string }) {
+  const supabase = await createClient();
+  const access = await brandSurveyDataStatus(supabase, template.id);
+  const brand = template.campaigns?.brands?.brand_name ?? "the brand";
+  const closed = access?.close_reason;
+  return (
+    <section id="brand-access" className="card mb-6 scroll-mt-24 p-5" data-testid="brand-access">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="font-semibold">Brand access to results &amp; data</h2>
+          <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+            {closed
+              ? `${brand} can see the results and download the anonymised data — the survey closed (${CLOSE_REASON_LABELS[closed] ?? closed}).`
+              : template.brand_shared_at
+                ? `Shared early with ${brand} on ${formatDateTime(template.brand_shared_at)}: they see the results and can download the anonymised data.`
+                : `${brand} sees nothing per question until this survey closes. Share it now to open the results and downloads early.`}{" "}
+            Their file has passed responses only — no names, emails, phones, dates of birth or Person ID; open text masked;
+            nothing until {access?.min_responses ?? 5} responses have passed ({access?.passed ?? 0} so far). Every brand
+            download is in the audit log.
+          </p>
+          {template.brand_notified_at && (
+            <p className="mt-1 text-xs text-[var(--color-ink-soft)]">Brand notified {formatDateTime(template.brand_notified_at)}.</p>
+          )}
+        </div>
+        {!closed && (
+          <form action={setSurveyBrandSharing}>
+            <input type="hidden" name="id" value={template.id} />
+            <input type="hidden" name="share" value={template.brand_shared_at ? "0" : "1"} />
+            <button type="submit" className={`btn text-sm ${template.brand_shared_at ? "btn-ghost" : "btn-primary"}`}>
+              {template.brand_shared_at ? "Stop sharing" : "Share with brand now"}
+            </button>
+          </form>
+        )}
+      </div>
+      {flash && (
+        <p role="status" className="mt-3 rounded-lg bg-[var(--color-sage)]/60 px-3 py-2 text-sm text-[var(--color-olive-deep)]">
+          {flash === "shared"
+            ? `Shared — ${brand} can see it now${(access?.passed ?? 0) >= (access?.min_responses ?? 5) ? " and has been notified" : "; they'll be notified once 5 responses have passed"}.`
+            : flash === "unshared"
+              ? `Stopped sharing — ${brand} won't see it again until the survey closes.`
+              : "That didn't save — try again."}
+        </p>
+      )}
+    </section>
   );
 }

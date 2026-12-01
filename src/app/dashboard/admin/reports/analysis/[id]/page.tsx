@@ -63,7 +63,7 @@ export default async function AnalysisReportPage({
             {report.figures.report ? ` (${CLOSE_REASON_LABELS[report.figures.report.cover.close_reason] ?? report.figures.report.cover.close_reason})` : ""}
             {report.report_version && report.report_version > 1 ? `, version ${report.report_version}` : ""}, from the anonymised
             responses (passed only) and the campaign, brand and event details. Every number is counted in code; the AI
-            wrote the words around them. Check it reads right before publishing it to the brand.
+            generated the words around them. Check it reads right before publishing it to the brand.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={`/dashboard/admin/reports/analysis/${report.id}/inputs?file=csv`} className="btn btn-ghost text-sm">
@@ -84,17 +84,17 @@ export default async function AnalysisReportPage({
       {writing && !stalled && (
         <div className="no-print rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm" role="status">
           <AutoRefresh />
-          <p className="font-semibold">Writing the report…</p>
+          <p className="font-semibold">Generating the report…</p>
           <p className="mt-0.5">
-            The figures are saved and shown below. The written analysis usually takes a minute or two — this page
+            The figures are saved and shown below. The generated analysis usually takes a minute or two — this page
             fills in by itself, and every admin gets a notification and an email with a link when it&apos;s ready.
           </p>
         </div>
       )}
       {stalled && (
         <p className="no-print rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]" role="alert">
-          The written analysis didn&apos;t finish. The figures below are saved — create the report again to retry the
-          write-up.
+          The analysis didn&apos;t finish generating. The figures below are saved — create the report again to retry
+          generating it.
         </p>
       )}
 
@@ -111,7 +111,7 @@ export default async function AnalysisReportPage({
             {report.dropped_columns.length > 0
               ? `Removed as personal before analysis: ${report.dropped_columns.join(", ")}. `
               : ""}
-            {report.model ? `Written with ${report.model} from the figures above; every number is computed from the file.` : ""}
+            {report.model ? `Generated with ${report.model} from the figures above; every number is computed from the file.` : ""}
           </>
         }
       />
@@ -133,7 +133,7 @@ export default async function AnalysisReportPage({
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm">
             <p>
               Published to {report.campaigns?.brands?.brand_name ?? "the brand"} on{" "}
-              {formatDateTime(report.shared_with_brand_at)}. They see the write-up and charts — not your instructions
+              {formatDateTime(report.shared_with_brand_at)}. They see the generated report and charts — not your instructions
               or the file name.
             </p>
             <form action={shareAnalysisReport}>
@@ -144,7 +144,7 @@ export default async function AnalysisReportPage({
           </div>
         ) : writing && !stalled ? (
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
-            You can publish it once the written analysis is ready.
+            You can publish it once the generated analysis is ready.
           </p>
         ) : !report.campaigns ? (
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
@@ -159,7 +159,7 @@ export default async function AnalysisReportPage({
             <input type="hidden" name="id" value={report.id} />
             <input type="hidden" name="share" value="1" />
             <p className="text-sm text-[var(--color-ink-soft)]">
-              Read it through first. Publishing shows the write-up, charts and quotes to{" "}
+              Read it through first. Publishing shows the generated report, charts and quotes to{" "}
               {report.campaigns.brands?.brand_name ?? "the brand"} on their campaign, with a Word download, and emails them.
             </p>
             <ConfirmSubmitButton
@@ -167,7 +167,7 @@ export default async function AnalysisReportPage({
               className="btn btn-primary text-sm"
               title={`Publish “${report.title}” to ${report.campaigns.brands?.brand_name ?? "the brand"}?`}
               points={[
-                "The brand sees the write-up, charts and the anonymous quotes in it — never your instructions, the file name or who answered.",
+                "The brand sees the generated report, charts and the anonymous quotes in it — never your instructions, the file name or who answered.",
                 "They're emailed and can download it as a Word document.",
                 "You can unpublish it later.",
               ]}

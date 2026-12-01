@@ -67,8 +67,8 @@ export function NewReportForm({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[var(--color-ink-soft)]">
           {aiReady
-            ? "Figures are worked out here; only those figures and a sample of written answers go to OpenAI for the write-up."
-            : "OpenAI isn't connected yet (OPENAI_API_KEY), so reports will have the figures and charts but no write-up."}
+            ? "Figures are worked out here; only those figures and a sample of written answers go to OpenAI to generate the report."
+            : "OpenAI isn't connected yet (OPENAI_API_KEY), so reports will have the figures and charts but no generated analysis."}
         </p>
         <Submit aiReady={aiReady} />
       </div>

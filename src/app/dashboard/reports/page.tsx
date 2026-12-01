@@ -5,6 +5,7 @@ import { EmptyState, MetricTile, PageHeader } from "@/components/dashboard/ui";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { campaignTitle } from "@/lib/campaign-requests";
 import type { LiveCampaignSurvey } from "@/components/campaigns/LiveCampaignPanel";
+import { brandDataAvailability, brandSurveyDataStatus, type BrandSurveyDataStatus } from "@/lib/brand-survey-data";
 
 export const metadata = { title: "Reporting & analysis" };
 
@@ -70,8 +71,11 @@ export default async function BrandReportsPage() {
         const surveys = (data ?? []) as LiveCampaignSurvey[];
         return Promise.all(
           surveys.map(async (s) => {
-            const { data: r } = await supabase.rpc("brand_survey_results", { p_template_id: s.id });
-            return { campaign: c, survey: s, results: (r ?? null) as ResultsSummary | null };
+            const [{ data: r }, access] = await Promise.all([
+              supabase.rpc("brand_survey_results", { p_template_id: s.id }),
+              brandSurveyDataStatus(supabase, s.id),
+            ]);
+            return { campaign: c, survey: s, results: (r ?? null) as ResultsSummary | null, access };
           }),
         );
       }),
@@ -85,7 +89,7 @@ export default async function BrandReportsPage() {
     <div>
       <PageHeader
         title="Reporting & analysis"
-        subtitle="Written reports and survey results for your campaigns — totals and charts only, never names or individual answers."
+        subtitle="Generated reports, survey results and anonymised survey data for your campaigns — never names or contact details."
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
@@ -98,7 +102,7 @@ export default async function BrandReportsPage() {
           the thing "reporting" means beyond totals (QA 10 Nov: brands couldn't
           find it). */}
       <section id="written-reports" className="card mb-6 scroll-mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">Written survey reports</h2>
+        <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">Generated survey reports</h2>
         {reports.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             None published yet. Your survey report — what your audience told you, with findings, charts, quotes and
@@ -145,9 +149,10 @@ export default async function BrandReportsPage() {
         />
       ) : (
         <div className="card divide-y divide-black/10">
-          {rows.map(({ campaign, survey, results }) => {
+          {rows.map(({ campaign, survey, results, access }) => {
             const counted = results?.counted ?? 0;
-            const enough = results ? counted >= results.min_responses : false;
+            const open = Boolean(access?.available);
+            const downloads = open && access && access.passed >= access.min_responses;
             return (
               <div key={survey.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">
@@ -161,12 +166,30 @@ export default async function BrandReportsPage() {
                   <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                     {counted} response{counted === 1 ? "" : "s"}
                     {results?.last_response_at ? ` · latest ${formatDateTime(results.last_response_at)}` : ""}
-                    {results && !enough ? ` · results unlock at ${results.min_responses}` : ""}
+                    {access ? ` · ${brandDataAvailability(access as BrandSurveyDataStatus)}` : ""}
                   </p>
                 </div>
-                <Link href={`/dashboard/survey-results/${survey.id}`} className="btn btn-ghost text-sm">
-                  View results
-                </Link>
+                {open ? (
+                  <span className="flex flex-wrap gap-2">
+                    <Link href={`/dashboard/survey-results/${survey.id}`} className="btn btn-ghost text-sm">
+                      Results
+                    </Link>
+                    {downloads && (
+                      <>
+                        <a href={`/dashboard/survey-results/${survey.id}/export?file=responses`} className="btn btn-ghost text-sm">
+                          CSV
+                        </a>
+                        <a href={`/dashboard/survey-results/${survey.id}/export?file=summary`} className="btn btn-ghost text-sm">
+                          Summary
+                        </a>
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <span className="chip text-xs" title="Results and downloads open when the survey closes">
+                    🔒 Opens when the survey closes
+                  </span>
+                )}
               </div>
             );
           })}

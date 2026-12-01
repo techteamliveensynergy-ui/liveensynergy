@@ -161,7 +161,7 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
             outcome: narrative ? "the report is ready to read" : "only the figures could be saved",
             detail: narrative
               ? `It covers ${figures.rows.toLocaleString("en-GB")} responses. Read it through before publishing it to the brand.`
-              : (error ?? "The write-up didn't complete."),
+              : (error ?? "The report didn't finish generating."),
           },
         },
         { client: supabase },
