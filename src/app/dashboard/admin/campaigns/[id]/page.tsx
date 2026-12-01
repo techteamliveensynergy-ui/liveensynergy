@@ -17,6 +17,7 @@ import { CAMPAIGN_STATUS_LABELS, campaignStage, closeReasonLabel } from "@/lib/c
 import { CampaignStatusActions } from "../CampaignStatusActions";
 import { CampaignOpeningActions } from "../CampaignOpeningActions";
 import { campaignTitle } from "@/lib/campaign-requests";
+import { CampaignActivityLog } from "./CampaignActivityLog";
 
 export const metadata = { title: "Campaign · Admin" };
 
@@ -451,6 +452,8 @@ export default async function AdminCampaignPage({
           </ul>
         )}
       </section>
+
+      <CampaignActivityLog campaignId={campaign.id} />
 
       <CampaignStatusLegend />
     </div>

@@ -9,7 +9,7 @@ import {
   type PaymentMode,
 } from "@/lib/payment-credentials";
 import { verifyStripeSignature } from "@/lib/stripe-webhook";
-import { retrieveStripeInvoice } from "@/lib/invoicing";
+import { retrieveStripeInvoice, stripePaymentIds } from "@/lib/invoicing";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { notifyCampaignOpened } from "@/lib/campaign-payment";
 import { formatGbp } from "@/lib/billing";
@@ -171,6 +171,15 @@ async function onInvoicePaid(supabase: SupabaseClient, mode: PaymentMode, stripe
     throw new Unprocessable(
       `Paid ${(inv.amount_paid / 100).toFixed(2)} but ${ours.reference} is ${Number(ours.amount_gbp).toFixed(2)} — not marked paid; check it by hand.`,
     );
+  }
+
+  // Keep Stripe's payment identifiers on the invoice before marking it paid, so
+  // the campaign activity log's "invoice paid" entry carries them (0134). A
+  // failure here mustn't stop the payment being recorded.
+  const ids = stripePaymentIds(inv);
+  if (ids.stripe_payment_intent_id || ids.stripe_charge_id) {
+    const { error: idsError } = await supabase.from("invoices").update(ids).eq("id", ours.id);
+    if (idsError) console.error("[stripe webhook] payment ids not saved", idsError.message);
   }
 
   // A TEST payment must never open a campaign while the platform takes real

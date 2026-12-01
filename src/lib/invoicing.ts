@@ -356,7 +356,20 @@ export async function resendStripeInvoice(
 }
 
 export async function retrieveStripeInvoice(key: string, stripeInvoiceId: string) {
-  return stripeRequest<StripeInvoice>(key, "GET", `/v1/invoices/${stripeInvoiceId}`);
+  // The charge is expanded for the campaign activity log (0134): its id and how
+  // it was paid (card, bank transfer…) are kept on the invoice.
+  return stripeRequest<StripeInvoice>(key, "GET", `/v1/invoices/${stripeInvoiceId}`, { expand: ["charge"] });
+}
+
+/** Stripe payment identifiers of a paid invoice, for invoices.stripe_payment_intent_id etc. (0134). */
+export function stripePaymentIds(inv: StripeInvoice) {
+  const pi = inv.payment_intent;
+  const ch = inv.charge;
+  return {
+    stripe_payment_intent_id: typeof pi === "string" ? pi : (pi?.id ?? null),
+    stripe_charge_id: typeof ch === "string" ? ch : (ch?.id ?? null),
+    payment_method_type: typeof ch === "object" && ch ? (ch.payment_method_details?.type ?? null) : null,
+  };
 }
 
 /**

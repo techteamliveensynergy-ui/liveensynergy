@@ -380,16 +380,22 @@ export default async function AdminCampaignsPage({
                       {c.preferred_location ? ` · ${c.preferred_location}` : ""}
                       {c.preferred_timeline ? ` · ${c.preferred_timeline}` : ""}
                     </p>
-                    {invoiceFor(c.id) && (
-                      <p className="mt-1 text-xs">
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-xs">
+                      {invoiceFor(c.id) && (
                         <Link
                           href={`/dashboard/admin/invoices/${invoiceFor(c.id)!.id}`}
                           className="font-semibold text-[var(--color-brand-dark)] underline"
                         >
                           Invoice {invoiceFor(c.id)!.reference} →
                         </Link>
-                      </p>
-                    )}
+                      )}
+                      <Link
+                        href={`/dashboard/admin/campaigns/${c.id}#activity`}
+                        className="font-semibold text-[var(--color-brand-dark)] underline"
+                      >
+                        Activity log →
+                      </Link>
+                    </p>
                     <div className="mt-3">
                       <CampaignChecklist
                         facts={{
