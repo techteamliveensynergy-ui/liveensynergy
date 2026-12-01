@@ -19,6 +19,7 @@ import { requireAdmin } from "@/lib/profile";
 import { isValidEmail, validateVatNumber } from "@/lib/billing";
 import { formatDateTime, ukLocalInputToIso } from "@/lib/format";
 import { sendAdminPasswordResetEmail } from "@/lib/password-reset";
+import { syncAuthBan } from "@/lib/account-hold";
 import { radiusFromForm, venueFromForm } from "@/lib/venue";
 
 export interface AdminState {
@@ -112,6 +113,10 @@ export async function toggleUserActive(formData: FormData) {
     })
     .eq("id", userId);
 
+  // Supabase Auth's own ban as the backstop (sign-in refused, session not
+  // refreshed); removed on restore.
+  await syncAuthBan(userId, next ? { active: true } : { active: false, until: null });
+
   await supabase.rpc("log_admin_action", {
     p_action: next ? "user.restored" : "user.blocked",
     p_target_type: "profile",
@@ -165,6 +170,7 @@ export async function suspendUser(_prev: AdminAccessState, formData: FormData): 
     .update({ is_active: false, blocked_at: new Date().toISOString(), blocked_reason: reason, suspended_until: until })
     .eq("id", userId);
   if (error) return { error: `Couldn't suspend: ${error.message}` };
+  await syncAuthBan(userId, { active: false, until });
 
   await supabase.rpc("log_admin_action", {
     p_action: "user.suspended",

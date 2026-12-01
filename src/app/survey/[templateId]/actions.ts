@@ -22,6 +22,7 @@ import type { SurveyRewardOutcome } from "@/lib/survey-reward";
 import { EMAIL_NOT_VERIFIED_MESSAGE, isEmailNotVerifiedError } from "@/lib/survey-verify";
 import { sendVerificationEmail } from "@/lib/email-verification";
 import { sendSignInLinkEmail } from "@/lib/password-reset";
+import { accountHoldByEmail, holdMessage } from "@/lib/account-hold";
 import { rewardOutcomeFor } from "@/lib/survey-reward-lookup";
 import { ROLE_LABELS } from "@/lib/constants";
 
@@ -811,6 +812,10 @@ export async function emailSurveySignInLink(
   if (gateError || !(gateData as { allowed: boolean }).allowed) {
     return { error: "Too many attempts. Please wait a few minutes and try again." };
   }
+
+  // On hold (blocked / suspended): no sign-in link — say so.
+  const hold = await accountHoldByEmail(email);
+  if (hold.onHold) return { error: holdMessage(hold.until) };
 
   // Our own branded email — never Supabase's. The link signs them in and
   // returns them to this survey.
