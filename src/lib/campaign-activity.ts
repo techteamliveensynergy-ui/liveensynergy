@@ -86,12 +86,69 @@ export const activityCategory = (action: string) => CATEGORY[action.split(".")[0
 const str = (v: unknown) => (v === null || v === undefined || v === "" ? null : String(v));
 const gbp = (v: unknown) => (v === null || v === undefined || v === "" ? null : `£${Number(v).toFixed(2)}`);
 
-/** Who, for display: "Name <email> · role", or why there is no one. */
-export function activityActor(r: Pick<CampaignActivityRow, "actor_name" | "actor_email" | "actor_role">): string {
-  if (r.actor_role === "system") return "System (automatic / Stripe)";
-  if (r.actor_role === "not recorded" || (!r.actor_name && !r.actor_email)) return "Not recorded";
-  const who = [r.actor_name, r.actor_email && `<${r.actor_email}>`].filter(Boolean).join(" ");
-  return r.actor_role ? `${who} · ${r.actor_role}` : who;
+export interface ResolvedActor {
+  name: string | null;
+  email: string | null;
+  /** admin | brand | artist | … | system | not recorded */
+  role: string;
+  /** For display: "Name <email> · role", "Admin — name not recorded", … */
+  label: string;
+}
+
+const ROLE_ONLY: Record<string, string> = { admin: "Admin", brand: "Brand", artist: "Artist" };
+
+/**
+ * Who did a step. Live rows carry the actor frozen by the trigger. Rows
+ * reconstructed by 0134's backfill often have no stored person; where how the
+ * app works makes the *role* certain, say so ("Admin — name not recorded")
+ * rather than guess a name (client, 1 Dec):
+ *   - converted from request: only admins convert; and the campaign created by
+ *     that conversion, and an invoice drafted in the same action (≤ 2 min);
+ *   - survey created / published: the survey builder is admin-only;
+ *   - order form changes requested: only the brand can;
+ *   - Stripe webhooks / invoices paid via Stripe: the system.
+ * Anything else stays "Not recorded" — e.g. an old event suggestion could have
+ * been made by a brand or an artist under the old model.
+ */
+export function resolveActor(r: CampaignActivityRow, all: CampaignActivityRow[]): ResolvedActor {
+  if (r.actor_role === "system") return { name: null, email: null, role: "system", label: "System (automatic / Stripe)" };
+  if (r.actor_name || r.actor_email) {
+    const who = [r.actor_name, r.actor_email && `<${r.actor_email}>`].filter(Boolean).join(" ");
+    return { name: r.actor_name, email: r.actor_email, role: r.actor_role ?? "", label: r.actor_role ? `${who} · ${r.actor_role}` : who };
+  }
+  const roleOnly = (role: string): ResolvedActor => ({
+    name: null,
+    email: null,
+    role,
+    label: `${ROLE_ONLY[role] ?? role} — name not recorded`,
+  });
+  if (r.backfilled) {
+    const converted = all.some((x) => x.action === "campaign.converted_from_request");
+    const createdAt = all.find((x) => x.action === "campaign.created")?.occurred_at;
+    const nearCreation =
+      createdAt !== undefined && Math.abs(new Date(r.occurred_at).getTime() - new Date(createdAt).getTime()) <= 2 * 60_000;
+    switch (r.action) {
+      case "stripe.webhook":
+        return { name: null, email: null, role: "system", label: "System (automatic / Stripe)" };
+      case "invoice.paid":
+        if (r.detail?.paid_source === "stripe") return { name: null, email: null, role: "system", label: "System (automatic / Stripe)" };
+        break;
+      case "campaign.converted_from_request":
+        return roleOnly("admin");
+      case "campaign.created":
+        if (converted) return roleOnly("admin");
+        break;
+      case "invoice.drafted":
+        if (converted && nearCreation) return roleOnly("admin");
+        break;
+      case "survey.created":
+      case "survey.published":
+        return roleOnly("admin");
+      case "order_form.changes_requested":
+        return roleOnly("brand");
+    }
+  }
+  return { name: null, email: null, role: "not recorded", label: "Not recorded" };
 }
 
 /** One-line summary of the detail, for the page and the CSV "Details" column. */
@@ -168,6 +225,7 @@ export function campaignActivityCsv(rows: CampaignActivityRow[]): string {
   const lines = [CSV_HEADER.map(csvCell).join(",")];
   for (const r of rows) {
     const d = r.detail ?? {};
+    const who = resolveActor(r, rows);
     const reason = [d.reason, d.note, d.admin_note].filter(Boolean).join(" · ");
     lines.push(
       [
@@ -187,9 +245,9 @@ export function campaignActivityCsv(rows: CampaignActivityRow[]): string {
         str(d.stripe_credit_note_id),
         str(d.stripe_event_id),
         reason || null,
-        r.actor_role === "system" ? "System" : r.actor_name,
-        r.actor_email,
-        r.actor_role,
+        who.role === "system" ? "System" : (who.name ?? (who.role === "not recorded" ? "Not recorded" : "Name not recorded")),
+        who.email,
+        who.role,
         activitySummary(r),
         r.backfilled ? "Reconstructed from stored data" : "Recorded live",
         r.id,
