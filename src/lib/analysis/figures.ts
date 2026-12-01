@@ -159,8 +159,25 @@ export interface ColumnFigures {
   max?: number;
   /** number: sample standard deviation (reports from Dec 2026 on; used to test a before/after change). */
   sd?: number;
-  /** text: a sample of answers, for the model to read. */
+  /** text: a sample of answers, for the model to read. choice / multi: the
+   *  typed "Other — please specify" answers, which are counted as one "Other". */
   samples?: string[];
+  /** How to read the chart, when it isn't obvious (a ranking question). */
+  note?: string;
+}
+
+/**
+ * What the survey itself says a column is (the automatic report knows every
+ * question's type). Without it the type is guessed from the answers, which
+ * used to read a multi-select where few people ticked two options as single
+ * choice — "A", "A; B" and "B; A" became separate answers.
+ */
+export interface ColumnHint {
+  type: "choice" | "multi" | "number" | "text" | "ranking";
+  /** The "Other — please specify" label, so typed answers fold into it. */
+  otherLabel?: string;
+  /** A rating's "Not applicable" label: left out of the average. */
+  naLabel?: string;
 }
 
 export interface AnalysisFigures {
@@ -175,7 +192,7 @@ export interface AnalysisFigures {
 
 const round = (n: number, dp = 1) => Math.round(n * 10 ** dp) / 10 ** dp;
 
-export function summariseCsv(text: string): AnalysisFigures {
+export function summariseCsv(text: string, hints: Record<string, ColumnHint> = {}): AnalysisFigures {
   const table = parseCsv(text);
   if (table.length < 2) throw new Error("The file needs a header row and at least one response.");
   const [header, ...rows] = table;
@@ -208,6 +225,11 @@ export function summariseCsv(text: string): AnalysisFigures {
       dropped.push(name);
       return;
     }
+    const hint = hints[name];
+    if (hint) {
+      columns.push(figuresFor(`c${columns.length + 1}`, name, values, hint.type === "text", hint));
+      return;
+    }
     const inferred = inferColumnType(name, values);
     if (inferred === "id") {
       // Identifiers / timestamps say nothing about opinions: listed as
@@ -229,10 +251,69 @@ function tally(values: string[], total: number) {
     .map(([label, count]) => ({ label, count, pct: round((count / total) * 100) }));
 }
 
-function figuresFor(id: string, name: string, values: string[], forceText = false): ColumnFigures {
+/** "Other: Pepsi" → "Other", keeping "Pepsi" as a sample. */
+const OTHER_TYPED = /^(Other\b[^:;]*?):\s+(.+)$/i;
+
+function foldOther(parts: string[], otherLabel?: string) {
+  const typed: string[] = [];
+  const folded = parts.map((p) => {
+    if (otherLabel && p.startsWith(`${otherLabel}: `)) {
+      typed.push(p.slice(otherLabel.length + 2));
+      return otherLabel;
+    }
+    const m = !otherLabel ? p.match(OTHER_TYPED) : null;
+    if (m) {
+      typed.push(m[2]);
+      return m[1];
+    }
+    return p;
+  });
+  return { folded, typed: typed.slice(0, 40).map((v) => (v.length > 200 ? `${v.slice(0, 197)}…` : v)) };
+}
+
+/** A ranking ("A > B > C"): how often each option came first, plus its average position. */
+function rankingFigures(id: string, name: string, values: string[]): ColumnFigures {
+  const pos = new Map<string, { sum: number; n: number; first: number }>();
+  for (const v of values) {
+    v.split(" > ")
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .forEach((opt, i) => {
+        const a = pos.get(opt) ?? { sum: 0, n: 0, first: 0 };
+        a.sum += i + 1;
+        a.n++;
+        if (i === 0) a.first++;
+        pos.set(opt, a);
+      });
+  }
+  const rows = [...pos.entries()]
+    .map(([label, a]) => ({ label, avg: round(a.sum / a.n, 2), first: a.first }))
+    .sort((a, b) => a.avg - b.avg);
+  return {
+    id,
+    name,
+    kind: "choice",
+    answered: values.length,
+    counts: rows.map((r) => ({ label: r.label, count: r.first, pct: round((r.first / values.length) * 100) })),
+    note: `Ranking question: bars show how often each option was ranked first, best average position at the top (${rows
+      .map((r) => `${r.label} ${r.avg}`)
+      .join(", ")}).`,
+  };
+}
+
+function figuresFor(id: string, name: string, values: string[], forceText = false, hint?: ColumnHint): ColumnFigures {
+  // Our export writes a ranking as "A > B > C".
+  const ranking = hint ? hint.type === "ranking" : values.filter((v) => v.includes(" > ")).length >= values.length * 0.5;
+  // Long option names can make a ranking or multi-select look like free text
+  // to the guess; the "A > B" / "A; B" shape wins over that guess.
+  if (ranking && hint?.type !== "text") return rankingFigures(id, name, values);
+  // A rating's "Not applicable" isn't a point on the scale.
+  if (hint?.naLabel && hint.type === "number") values = values.filter((v) => v !== hint.naLabel);
+  if (values.length === 0) return { id, name, kind: hint?.type === "text" ? "text" : "choice", answered: 0, counts: [] };
   const answered = values.length;
   const nums = values.map((v) => Number(v.replace(/[£$,%]/g, ""))).filter((n) => Number.isFinite(n));
-  if (!forceText && nums.length >= answered * 0.9) {
+  const numeric = hint ? hint.type === "number" && nums.length > 0 : nums.length >= answered * 0.9;
+  if (!forceText && numeric) {
     const sorted = [...nums].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     const distinct = new Set(sorted);
@@ -242,7 +323,7 @@ function figuresFor(id: string, name: string, values: string[], forceText = fals
       id,
       name,
       kind: "number",
-      answered,
+      answered: sorted.length,
       mean: round(mean, 2),
       sd: round(sd, 3),
       median: sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2,
@@ -251,17 +332,29 @@ function figuresFor(id: string, name: string, values: string[], forceText = fals
       // A rating scale: show the spread too.
       counts:
         distinct.size <= 11
-          ? tally(nums.map(String), answered).sort((a, b) => Number(a.label) - Number(b.label))
+          ? tally(nums.map(String), sorted.length).sort((a, b) => Number(a.label) - Number(b.label))
           : undefined,
     };
   }
 
-  // Multiple choice from our export joins picks with "; ".
-  const multi = values.filter((v) => v.includes("; ")).length >= answered * 0.2;
-  const parts = multi ? values.flatMap((v) => v.split("; ").map((p) => p.trim()).filter(Boolean)) : values;
+  // Multiple choice from our export joins picks with "; ". The survey says
+  // which questions those are; without that, a column counts as multi-select
+  // when a few answers (not one in five) hold several picks.
+  const withSeveral = values.filter((v) => v.includes("; ")).length;
+  const multi = hint ? hint.type === "multi" : withSeveral >= Math.max(2, answered * 0.05);
+  const raw = multi ? values.flatMap((v) => v.split("; ").map((p) => p.trim()).filter(Boolean)) : values;
+  const { folded: parts, typed } = foldOther(raw, hint?.otherLabel);
   const distinct = new Set(parts).size;
-  if (!forceText && distinct <= Math.max(15, answered * 0.3) && distinct <= 40) {
-    return { id, name, kind: multi ? "multi" : "choice", answered, counts: tally(parts, answered).slice(0, 20) };
+  const isChoice = hint ? hint.type === "choice" || hint.type === "multi" : distinct <= Math.max(15, answered * 0.3) && distinct <= 40;
+  if ((!forceText || (multi && !hint)) && isChoice) {
+    return {
+      id,
+      name,
+      kind: multi ? "multi" : "choice",
+      answered,
+      counts: tally(parts, answered).slice(0, hint ? 40 : 20),
+      ...(typed.length ? { samples: typed } : {}),
+    };
   }
 
   // Free text: a spread-out sample, each answer clipped.

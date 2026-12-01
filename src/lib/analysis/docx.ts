@@ -230,6 +230,7 @@ function figureBlock(c: ColumnFigures): (Paragraph | Table)[] {
       spacing: { after: 80 },
     }),
   ];
+  if (c.note) out.push(new Paragraph({ children: [new TextRun({ text: c.note, italics: true, size: 18 })], spacing: { after: 80 } }));
   if (c.kind === "number") {
     out.push(
       new Paragraph({
@@ -253,6 +254,13 @@ function figureBlock(c: ColumnFigures): (Paragraph | Table)[] {
               }),
           ),
         ],
+      }),
+    );
+  }
+  if (c.kind !== "text" && c.samples?.length) {
+    out.push(
+      new Paragraph({
+        children: [new TextRun({ text: `Typed under “Other”: ${c.samples.slice(0, 6).map((x) => `“${x}”`).join(", ")}`, italics: true, size: 18 })],
       }),
     );
   }

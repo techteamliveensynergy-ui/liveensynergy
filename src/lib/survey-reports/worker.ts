@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { summariseCsv, type AnalysisFigures } from "@/lib/analysis/figures";
 import { analysisModel, AnalysisError, isAnalysisConfigured, type AnalysisNarrative } from "@/lib/analysis/narrative";
 import { CLOSE_REASON_LABELS, MIN_GROUP, REPORT_FORMAT, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
-import { loadAllExportRows, loadExportQuestions, responsesHeader, responsesRow, type ExportQuestion, type ExportRow } from "@/lib/survey-export";
+import { exportColumnHints, loadAllExportRows, loadExportQuestions, responsesHeader, responsesRow, type ExportQuestion, type ExportRow } from "@/lib/survey-export";
 import { notifyAdmins } from "@/lib/notifications";
 import { buildReportContext } from "./context";
 import { buildComparison } from "./comparison";
@@ -80,7 +80,7 @@ async function preEventFigures(service: SupabaseClient, campaignId: string) {
   if (!pre) return null;
   const [questions, { passed }] = await Promise.all([loadExportQuestions(service, pre.id), passedRows(service, pre.id)]);
   if (passed.length === 0) return null;
-  return { title: pre.title, figures: summariseCsv(csvOf(questions, passed)) };
+  return { title: pre.title, figures: summariseCsv(csvOf(questions, passed), exportColumnHints(questions)) };
 }
 
 async function finishJob(service: SupabaseClient, jobId: string, patch: Record<string, unknown>) {
@@ -134,7 +134,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
 
   // Input 1: the anonymised CSV — the same file as the admin download, passed only.
   const csv = csvOf(questions, passed);
-  const figures: AnalysisFigures = summariseCsv(csv);
+  const figures: AnalysisFigures = summariseCsv(csv, exportColumnHints(questions));
   const demographic = figures.columns.filter((c) => DEMOGRAPHIC_HEADERS.has(c.name.toLowerCase())).map((c) => c.id);
 
   // Before/after for a post-event survey.

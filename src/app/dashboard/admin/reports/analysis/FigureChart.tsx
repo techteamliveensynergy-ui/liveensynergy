@@ -24,6 +24,8 @@ export function FigureChart({ column, compact = false }: { column: ColumnFigures
         ) : null}
       </p>
 
+      {column.note && <p className="mt-1 text-xs text-[var(--color-ink-soft)]">{column.note}</p>}
+
       {column.kind === "number" && (
         <dl className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
           {(
@@ -69,6 +71,17 @@ export function FigureChart({ column, compact = false }: { column: ColumnFigures
             </li>
           ))}
         </ul>
+      )}
+
+      {column.kind !== "text" && column.samples && column.samples.length > 0 && (
+        <p className="mt-2 text-xs text-[var(--color-ink-soft)]">
+          Typed under “Other”:{" "}
+          {column.samples
+            .slice(0, compact ? 3 : 6)
+            .map((s) => `“${s}”`)
+            .join(", ")}
+          {column.samples.length > (compact ? 3 : 6) ? "…" : ""}
+        </p>
       )}
 
       {column.kind === "text" && column.samples && (

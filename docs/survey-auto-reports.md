@@ -30,6 +30,18 @@ A section the survey asked nothing about reads **"Not measured in this
 survey."** The AI may only quote figures the code worked out and quotes from
 the sampled written answers; charts can only point at computed figures.
 
+### Question types are read from the survey, not guessed (Dec 2026)
+
+The report's per-question figures come from `summariseCsv(csv, exportColumnHints(questions))`
+(`src/lib/survey-export.ts`): a multi-select is always split into its options
+(before, one where fewer than 1 in 5 ticked two options was read as single
+choice, so "A", "A; B" and "B; A" were separate answers), a typed "Other: …"
+folds into one "Other" bar with the typed text kept as samples, a ranking is
+read as positions (how often first + average position), and a rating's "Not
+applicable" stays out of its average. An uploaded file (playground) has no
+types, so the same shapes are detected from the answers. Reports made before
+this keep their old figures until "Generate report now" is pressed.
+
 ### No live operational figures in the generated text (Dec 2026)
 
 Codes are redeemed on third-party ticketing apps, so the platform has **no
