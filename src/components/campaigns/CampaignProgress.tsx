@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
-import { campaignSteps, currentStep } from "@/lib/campaign-progress";
+import { campaignSteps, currentStep, type CampaignProgressInput } from "@/lib/campaign-progress";
 import type { Campaign } from "@/lib/types";
 
 export interface CampaignEventRow {
@@ -27,11 +27,16 @@ export function CampaignProgress({
   events,
   surveyPublished,
   invoice,
+  orderForm,
+  invoiceIssued = false,
 }: {
   campaign: Campaign;
   events: CampaignEventRow[];
   surveyPublished: boolean;
   invoice: CampaignProgressInvoice | undefined;
+  /** The campaign's order form (0054) — the first step until it's approved. */
+  orderForm?: { id: string; status: NonNullable<CampaignProgressInput["orderFormStatus"]> } | null;
+  invoiceIssued?: boolean;
 }) {
   const settled = events.find((e) => e.status === "confirmed" || e.status === "completed") ?? null;
 
@@ -50,7 +55,16 @@ export function CampaignProgress({
   }
 
   const openProposals = events.filter((e) => e.status === "in_progress").length;
-  const steps = campaignSteps({ status: c.status, settled, openProposals, surveyPublished, opensAt: c.opens_at, paymentWaived: !!c.payment_waived_at });
+  const steps = campaignSteps({
+    status: c.status,
+    settled,
+    openProposals,
+    surveyPublished,
+    opensAt: c.opens_at,
+    paymentWaived: !!c.payment_waived_at,
+    orderFormStatus: orderForm === undefined ? undefined : (orderForm?.status ?? null),
+    invoiceIssued,
+  });
   const current = currentStep(steps);
 
   return (
@@ -77,6 +91,11 @@ export function CampaignProgress({
           <>
             <span className="font-semibold">Next: </span>
             {current.detail}{" "}
+            {current.key === "order_form" && orderForm?.status === "sent" && (
+              <Link href={`/order-forms/${orderForm.id}`} className="font-semibold text-[var(--color-brand-dark)] underline">
+                Review the order form →
+              </Link>
+            )}
             {current.key === "payment" &&
               (invoice ? (
                 <Link
@@ -100,7 +119,7 @@ export function CampaignProgress({
             <span className="font-semibold">Your campaign is live.</span>{" "}
           </>
         )}
-        {settled && current?.key !== "payment" && current?.key !== "match" && (
+        {settled && current?.key !== "order_form" && current?.key !== "payment" && current?.key !== "match" && (
           <Link href={`/dashboard/sponsored/${settled.id}`} className="font-semibold text-[var(--color-brand-dark)] underline">
             Open {settled.name} →
           </Link>

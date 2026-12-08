@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { campaignStage, type CampaignStage } from "@/lib/campaign-stage";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import type { CampaignStatus } from "@/lib/types";
 
 /**
@@ -11,13 +12,25 @@ import type { CampaignStatus } from "@/lib/types";
  */
 export async function campaignStagesFor(
   supabase: SupabaseClient,
-  campaigns: { id: string; status: CampaignStatus; opens_at: string | null }[],
+  campaigns: { id: string; status: CampaignStatus; opens_at: string | null; payment_waived_at?: string | null }[],
   viewer: "admin" | "brand",
 ): Promise<Map<string, CampaignStage>> {
   const ids = campaigns.map((c) => c.id);
   if (ids.length === 0) return new Map();
   // Only an open campaign's stage depends on these facts.
   const open = campaigns.filter((c) => c.status === "in_progress");
+
+  // An unpaid campaign is "Awaiting Campaign Order Form" until its order form
+  // is approved (client, 8 Dec) — so its forms and issued invoices are needed.
+  const unpaid = campaigns.filter((c) => c.status === "awaiting_payment").map((c) => c.id);
+  const [{ data: formRows }, { data: invoiceRows }] = unpaid.length
+    ? await Promise.all([
+        supabase.from("campaign_order_forms").select("campaign_id, status").in("campaign_id", unpaid),
+        supabase.from("invoices").select("campaign_id, status").in("campaign_id", unpaid).neq("status", "draft"),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const forms = (formRows ?? []) as { campaign_id: string; status: string }[];
+  const bills = (invoiceRows ?? []) as { campaign_id: string; status: string }[];
 
   const [{ data: eventRows }, published] = await Promise.all([
     supabase
@@ -56,6 +69,11 @@ export async function campaignStagesFor(
           openProposals: mine.filter((e) => e.status === "in_progress").length,
           surveyPublished: published.has(c.id),
           opensAt: c.opens_at,
+          paymentWaived: !!c.payment_waived_at,
+          ...orderFormFacts(
+            forms.filter((f) => f.campaign_id === c.id),
+            bills.filter((b) => b.campaign_id === c.id),
+          ),
         }),
       ];
     }),

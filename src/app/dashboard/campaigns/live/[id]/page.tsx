@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -99,6 +100,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
   const surveys = (surveyData ?? []) as LiveCampaignSurvey[];
   const request = requestData;
   const openInvoice = invoices.find((i) => i.status === "sent" || i.status === "overdue");
+  const formFacts = orderFormFacts(orderForms, invoices);
+  const currentForm = orderForms.find((f) => f.status === "approved") ?? orderForms[0] ?? null;
   // Withdrawn proposals are history, not something the brand needs to act on.
   const visibleEvents = events.filter((e) => e.status !== "withdrawn");
 
@@ -120,6 +123,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
               openProposals: events.filter((e) => e.status === "in_progress").length,
               surveyPublished: surveys.some((s) => s.status === "published"),
               opensAt: c.opens_at,
+              paymentWaived: !!c.payment_waived_at,
+              ...formFacts,
             })}
           />
         </div>
@@ -144,6 +149,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
             events={events}
             surveyPublished={surveys.some((s) => s.status === "published")}
             invoice={openInvoice}
+            orderForm={currentForm ? { id: currentForm.id, status: currentForm.status } : null}
+            invoiceIssued={formFacts.invoiceIssued}
           />
         </div>
       </section>

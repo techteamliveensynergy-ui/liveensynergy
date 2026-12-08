@@ -12,7 +12,7 @@ import type { CampaignStatus } from "./types";
  * own, and the "current" step is simply the first one not yet done.
  */
 
-export type CampaignStepKey = "payment" | "match" | "codes" | "survey" | "open" | "live";
+export type CampaignStepKey = "order_form" | "payment" | "match" | "codes" | "survey" | "open" | "live";
 
 export interface CampaignStep {
   key: CampaignStepKey;
@@ -36,6 +36,36 @@ export interface CampaignProgressInput {
   /** campaigns.payment_waived_at (0049): the admin waived the invoice, so
    *  "paid" would be untrue — the step reads "Payment waived". */
   paymentWaived?: boolean;
+  /** The Campaign Order Form's status (0054): null = none yet. Leave it out
+   *  where it isn't loaded — the checklist then starts at the invoice. */
+  orderFormStatus?: "draft" | "sent" | "changes_requested" | "approved" | null;
+  /** An invoice has gone to the brand (sent / overdue / paid) — a campaign
+   *  from before order forms existed is past that step without one. */
+  invoiceIssued?: boolean;
+}
+
+/**
+ * Still waiting on the Campaign Order Form (client, 8 Dec): the invoice is
+ * created only once the brand approves it, so until then the campaign is
+ * "Awaiting Campaign Order Form", not "Awaiting payment". Null when the caller
+ * didn't load the order form.
+ */
+export function awaitingOrderForm(c: CampaignProgressInput): boolean | null {
+  if (c.orderFormStatus === undefined) return null;
+  if (c.status !== "awaiting_payment" || c.paymentWaived) return false;
+  return c.orderFormStatus !== "approved" && !c.invoiceIssued;
+}
+
+/** The two order-form facts above, from a campaign's order forms and invoices. */
+export function orderFormFacts(
+  forms: { status: string }[],
+  invoices: { status: string }[],
+): Pick<CampaignProgressInput, "orderFormStatus" | "invoiceIssued"> {
+  const status = forms.some((f) => f.status === "approved") ? "approved" : (forms[0]?.status ?? null);
+  return {
+    orderFormStatus: status as CampaignProgressInput["orderFormStatus"],
+    invoiceIssued: invoices.some((i) => i.status === "sent" || i.status === "overdue" || i.status === "paid"),
+  };
 }
 
 /** Registration and the survey are open to the audience right now. */
@@ -47,7 +77,21 @@ export function campaignSteps(c: CampaignProgressInput): CampaignStep[] {
   const paid = c.status !== "awaiting_payment";
   const matched = c.settled != null;
   const codes = !!c.settled?.reward_codes_confirmed_at;
+  const formPending = awaitingOrderForm(c);
   const steps: CampaignStep[] = [
+    ...(formPending == null
+      ? []
+      : [
+          {
+            key: "order_form" as const,
+            label: "Order form approved",
+            done: !formPending,
+            detail:
+              c.orderFormStatus === "sent"
+                ? "Review and approve your Campaign Order Form — your invoice follows as soon as you approve it."
+                : "Our team is preparing your Campaign Order Form. You'll review and approve it here; the invoice follows.",
+          },
+        ]),
     {
       key: "payment",
       label: c.paymentWaived ? "Payment waived" : "Invoice paid",

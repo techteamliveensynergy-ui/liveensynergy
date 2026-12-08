@@ -16,6 +16,7 @@ import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
 import { ProfileLinks } from "@/components/dashboard/ProfileLinks";
 /** Brand-facing words for where a campaign is (the badge says the stage). */
 const CAMPAIGN_STAGE_NEXT: Record<CampaignStageKey, string> = {
+  awaiting_order_form: "Our team is sending your Campaign Order Form to approve — the invoice follows.",
   awaiting_payment: "Opens to artists once its invoice is paid.",
   needs_matching: "Our team is lining up the right artist or event.",
   awaiting_artist: "The artist is setting up the discount codes.",

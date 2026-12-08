@@ -32,7 +32,7 @@ import { requireAdmin } from "@/lib/profile";
 import { formatDateTime, ukLocalInputToIso } from "@/lib/format";
 import { normaliseUrl } from "@/lib/urls";
 import { isBillingComplete, type BillingFields } from "@/lib/billing";
-import { draftCampaignInvoice, redraftCampaignInvoice } from "@/lib/billing-server";
+import { redraftCampaignInvoice } from "@/lib/billing-server";
 import { notifyCampaignOpened } from "@/lib/campaign-payment";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaign-stage";
 import { campaignLabel } from "@/lib/campaign-requests";
@@ -786,23 +786,18 @@ export async function createCampaignFromAdmin(
   const { data: created, error } = await supabase
     .from("campaigns")
     // Starts hidden from artists: it opens when its invoice is paid, or an
-    // admin waives payment (0048/0049). Failing closed is deliberate — if the
-    // invoice couldn't be drafted the campaign simply waits, visibly, for the
-    // Draft invoice button rather than going live unbilled.
+    // admin waives payment (0048/0049). The invoice follows the brand's
+    // approval of the Campaign Order Form, so the campaign waits until then.
     .insert({ ...p, brand_id: brandId, ...money, status: "awaiting_payment" })
     .select("id, reference, campaign_name")
     .single();
   if (error) return { error: error.message };
 
-  // Draft the invoice for an admin to review and send. A failure here must not
-  // fail the campaign (it exists now); it is logged, and the campaign list
-  // shows "No invoice" with a Draft invoice button — see draftCampaignInvoice.
-  const drafted = await draftCampaignInvoice(supabase, created.id);
-  if (!drafted.ok) {
-    console.error("[campaign] invoice draft failed", created.reference, drafted.error);
-  } else {
-    // Tell the brand now if we can't invoice them yet, rather than discovering
-    // it when an admin tries to send.
+  // No invoice yet (client, 8 Dec): it's created from the Campaign Order Form
+  // once the brand approves it (approveOrderForm), so the brand never sees
+  // "awaiting payment" before they've agreed the terms. Tell the brand now if
+  // their billing details are incomplete, rather than at approval time.
+  {
     const { data: billing } = await supabase
       .from("brands")
       .select(

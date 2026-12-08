@@ -70,7 +70,12 @@ export function campaignChecklist(f: CampaignChecklistFacts): ChecklistItem[] {
   } else if (f.invoice?.status === "draft") {
     items.push({ key: "payment", state: "awaited", text: `Invoice ${f.invoice.reference} drafted — awaiting you to send it` });
   } else if (unpaid) {
-    items.push({ key: "payment", state: "awaited", text: "No invoice yet — awaiting you" });
+    // The invoice is created when the brand approves the order form (client, 8 Dec).
+    items.push(
+      f.orderForm?.status === "approved"
+        ? { key: "payment", state: "awaited", text: "Order form approved but no invoice — press Draft invoice" }
+        : { key: "payment", state: "awaited", text: "Invoice is created and sent when the brand approves the order form" },
+    );
   } else {
     items.push({ key: "payment", state: "done", text: "Open to artists (no payment due)" });
   }
