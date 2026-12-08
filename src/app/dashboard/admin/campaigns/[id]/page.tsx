@@ -1,4 +1,5 @@
 import { sponsorshipStatus } from "@/lib/event-safety";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { AgreementStatus } from "@/components/campaigns/AgreementStatus";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -182,6 +183,8 @@ export default async function AdminCampaignPage({
     openProposals: sponsorships.filter((s) => s.status === "in_progress").length,
     surveyPublished: templates.some((t) => t.status === "published"),
     opensAt: campaign.opens_at,
+    paymentWaived: !!campaign.payment_waived_at,
+    ...orderFormFacts(orderForm ? [orderForm] : [], invoice ? [invoice] : []),
   });
   const brand = campaign.brands;
   const title = campaignTitle(campaign, `${brand?.brand_name ?? "Brand"} campaign`);

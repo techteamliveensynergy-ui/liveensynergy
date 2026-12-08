@@ -133,7 +133,12 @@ export default async function AdminPage() {
   );
 
 
-  const awaitingPayment = campaigns.filter((c) => c.status === "awaiting_payment");
+  // Unpaid campaigns, split by whether the order form is approved yet — the
+  // invoice only exists after that (client, 8 Dec).
+  const awaitingOrderForm = campaigns.filter((c) => allStages.get(c.id)?.key === "awaiting_order_form");
+  const awaitingPayment = campaigns.filter(
+    (c) => c.status === "awaiting_payment" && allStages.get(c.id)?.key !== "awaiting_order_form",
+  );
   const liveDeals = sponsored.filter((e) => e.status === "confirmed");
   const liveCampaignIds = new Set(liveDeals.map((e) => e.campaign_id).filter(Boolean));
   const surveyTotals = ((surveyStatRows.data ?? []) as {
@@ -191,9 +196,15 @@ export default async function AdminPage() {
       status: "waiting" as const,
     },
     {
+      label: "Awaiting order form",
+      count: awaitingOrderForm.length,
+      href: "/dashboard/admin/campaigns?stage=awaiting_order_form",
+      status: "needs_us" as const,
+    },
+    {
       label: "Awaiting payment",
       count: awaitingPayment.length,
-      href: "/dashboard/admin/campaigns?status=awaiting_payment",
+      href: "/dashboard/admin/campaigns?stage=awaiting_payment",
       status: "waiting" as const,
     },
     {

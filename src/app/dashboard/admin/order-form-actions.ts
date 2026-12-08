@@ -6,11 +6,10 @@ import { requireAdmin } from "@/lib/profile";
 import { notify } from "@/lib/notifications";
 import { uploadImage, uploadPrivateFile } from "@/lib/storage";
 import { normaliseUrl } from "@/lib/urls";
-import { draftCampaignInvoice } from "@/lib/billing-server";
+import { applyOrderFormTermsToInvoice } from "@/lib/billing-server";
 import { formatGbp } from "@/lib/billing";
 import { INVOICE } from "@/lib/constants";
 import { missingForSend, vatFor, type SurveyType } from "@/lib/order-forms";
-import type { InvoiceLine } from "@/lib/types";
 
 export interface OrderFormState {
   error?: string;
@@ -297,50 +296,24 @@ async function syncCampaignBilling(
     if (error) return `Couldn't update the campaign budget: ${error.message}`;
   }
 
-  let { data: draft } = await supabase
+  // The invoice itself is created when the brand approves the order form
+  // (client, 8 Dec) — approveOrderForm(). Before that there is normally no
+  // invoice; if an older campaign already has a draft, keep it in step.
+  const { data: draft } = await supabase
     .from("invoices")
     .select("id")
     .eq("campaign_id", campaign.id)
     .eq("kind", "campaign_package")
     .eq("status", "draft")
     .maybeSingle<{ id: string }>();
-  if (!draft) {
-    const drafted = await draftCampaignInvoice(supabase, campaign.id);
-    if (!drafted.ok) return `Couldn't draft the invoice: ${drafted.error}`;
-    if (drafted.invoiceId) draft = { id: drafted.invoiceId };
-  }
   if (!draft) return null;
-
-  let packageName = campaign.campaign_packages?.name ?? null;
-  if (packageId && packageId !== campaign.campaign_package_id) {
-    const { data: pkg } = await supabase
-      .from("campaign_packages")
-      .select("name")
-      .eq("id", packageId)
-      .maybeSingle<{ name: string }>();
-    packageName = pkg?.name ?? null;
-  }
-  const line: InvoiceLine = {
-    kind: "package",
-    description: `${packageName ? `Partnership package: ${packageName}` : "Partnership campaign"} (${campaign.reference})`,
-    net_gbp: fee,
-    vat_rate: vat === 0 ? 0 : INVOICE.vatRate,
-    vat_gbp: vat,
-    total_gbp: total,
-  };
-  const { error } = await supabase
-    .from("invoices")
-    .update({
-      lines: [line],
-      subtotal_gbp: fee,
-      vat_gbp: vat,
-      amount_gbp: total,
-      due_date: paymentDate,
-    })
-    .eq("id", draft.id)
-    .eq("status", "draft");
-  if (error) return `Couldn't update the draft invoice: ${error.message}`;
-  return null;
+  return applyOrderFormTermsToInvoice(supabase, draft.id, {
+    campaignReference: campaign.reference,
+    packageId,
+    fee,
+    vat,
+    paymentDate,
+  });
 }
 
 /** Pulls a sent form back to draft so it can be reworked before the brand approves. */

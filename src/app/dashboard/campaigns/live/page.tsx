@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/dashboard/ui";
@@ -172,6 +173,9 @@ export default async function CampaignsLivePage() {
             const mine = events.filter((e) => e.campaign_id === c.id);
             const forms = orderForms.filter((f) => f.campaign_id === c.id);
             const bills = invoices.filter((i) => i.campaign_id === c.id);
+            // Brands only see sent order forms, so a draft reads as "none yet".
+            const formFacts = orderFormFacts(forms, bills);
+            const currentForm = forms.find((f) => f.status === "approved") ?? forms[0] ?? null;
             return (
               <section
                 key={c.id}
@@ -195,6 +199,8 @@ export default async function CampaignsLivePage() {
                           openProposals: mine.filter((e) => e.status === "in_progress").length,
                           surveyPublished: surveyPublished.get(c.id) ?? false,
                           opensAt: c.opens_at,
+                          paymentWaived: !!c.payment_waived_at,
+                          ...formFacts,
                         })}
                       />
                     </div>
@@ -273,6 +279,8 @@ export default async function CampaignsLivePage() {
                       events={mine}
                       surveyPublished={surveyPublished.get(c.id) ?? false}
                       invoice={bills.find((i) => i.status === "sent" || i.status === "overdue")}
+                      orderForm={currentForm ? { id: currentForm.id, status: currentForm.status } : null}
+                      invoiceIssued={formFacts.invoiceIssued}
                     />
                   </div>
                 </div>

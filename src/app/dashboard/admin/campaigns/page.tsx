@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { PendingSubmit } from "@/components/ui/PendingSubmit";
 import { ORDER_FORM_STATUS_LABELS, type OrderFormStatus } from "@/lib/order-forms";
 import { requireRole } from "@/lib/profile";
@@ -207,6 +208,11 @@ export default async function AdminCampaignsPage({
           openProposals: mine.filter((s) => s.status === "in_progress").length,
           surveyPublished: publishedSurvey.has(c.id),
           opensAt: c.opens_at,
+          paymentWaived: !!c.payment_waived_at,
+          ...orderFormFacts(
+            orderFormFor(c.id) ? [orderFormFor(c.id)!] : [],
+            invoiceFor(c.id) ? [invoiceFor(c.id)!] : [],
+          ),
         }),
       ];
     }),
