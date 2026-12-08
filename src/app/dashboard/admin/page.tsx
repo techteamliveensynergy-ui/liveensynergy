@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FULFILMENT_FILTER, needsFulfilmentForm } from "@/lib/fulfilment-queue";
 import { AttentionCard, AttentionLegend } from "@/components/dashboard/AttentionCard";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -126,9 +127,7 @@ export default async function AdminPage() {
   const openEnquiries = enquiries.filter((e) => !e.handled_at);
 
   const readyIds = new Set(((readyForms ?? []) as { sponsored_event_id: string }[]).map((r) => r.sponsored_event_id));
-  const formsToSetUp = sponsored.filter(
-    (e) => e.status === "in_progress" && e.artist_profile_id && !readyIds.has(e.id),
-  );
+  const formsToSetUp = sponsored.filter((e) => needsFulfilmentForm(e, readyIds));
   const verifiedUnrewarded = participations.filter(
     (p) => p.status === "attendance_verified",
   );
@@ -165,9 +164,9 @@ export default async function AdminPage() {
     {
       label: "Fulfilment forms to set up",
       count: formsToSetUp.length,
-      href: formsToSetUp[0]
-        ? `/dashboard/admin/events/sponsored/${formsToSetUp[0].id}#fulfilment`
-        : "/dashboard/admin/events?tab=sponsored",
+      // The whole list, not the first one (client, 8 Dec: the tile opened one
+      // campaign's form with no way to reach the other events' forms).
+      href: `/dashboard/admin/events?tab=sponsored&status=${FULFILMENT_FILTER}`,
       status: "needs_us" as const,
     },
     {

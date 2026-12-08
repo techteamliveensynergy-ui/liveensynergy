@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import type { EventListing, SponsoredEvent } from "@/lib/types";
 import { setListingStatus } from "../actions";
 import { formatEventDateTime } from "@/lib/event-time";
+import { FULFILMENT_FILTER, needsFulfilmentForm } from "@/lib/fulfilment-queue";
 
 export const metadata = { title: "Events · Admin" };
 
@@ -30,7 +31,7 @@ export default async function AdminEventsPage({
   const tab: Tab = sp.tab === "listings" ? "listings" : "sponsored";
   const supabase = await createClient();
 
-  const [{ data: listingRows }, { data: sponsoredRows }, { data: partRows }] =
+  const [{ data: listingRows }, { data: sponsoredRows }, { data: partRows }, { data: readyRows }] =
     await Promise.all([
       supabase.from("event_listings").select("*").order("created_at", { ascending: false }),
       supabase
@@ -38,7 +39,10 @@ export default async function AdminEventsPage({
         .select("*, brands(brand_name)")
         .order("created_at", { ascending: false }),
       supabase.from("participations").select("sponsored_event_id, status"),
+      // Fulfilment forms the team has marked ready (0104) — the rest still need setting up.
+      supabase.from("sponsored_event_fulfilment").select("sponsored_event_id").not("ready_at", "is", null),
     ]);
+  const readyIds = new Set(((readyRows ?? []) as { sponsored_event_id: string }[]).map((r) => r.sponsored_event_id));
 
   let listings = (listingRows ?? []) as EventListing[];
   let sponsored = (sponsoredRows ?? []) as (SponsoredEvent & {
@@ -90,7 +94,9 @@ export default async function AdminEventsPage({
   if (sp.status) {
     listings = listings.filter((l) => l.status === sp.status);
     // Awaiting = still being agreed; a withdrawn sibling isn't awaiting anyone.
-    if (sp.status === "awaiting_brand") {
+    if (sp.status === FULFILMENT_FILTER) {
+      sponsored = sponsored.filter((e) => needsFulfilmentForm(e, readyIds));
+    } else if (sp.status === "awaiting_brand") {
       sponsored = sponsored.filter((e) => e.status === "in_progress" && !e.brand_agreed);
     } else if (sp.status === "awaiting_artist") {
       sponsored = sponsored.filter((e) => e.status === "in_progress" && !e.artist_agreed);
@@ -123,6 +129,7 @@ export default async function AdminEventsPage({
           { value: "awaiting_artist", label: "Awaiting artist" },
           { value: "awaiting_brand", label: "Awaiting brand" },
           { value: "in_progress", label: "Being agreed" },
+          { value: FULFILMENT_FILTER, label: "Fulfilment form to set up" },
           { value: "confirmed", label: "Confirmed (upcoming)" },
           { value: "completed", label: "Completed / date passed" },
         ]
@@ -197,7 +204,7 @@ export default async function AdminEventsPage({
             {sponsored.map((e) => (
               <Link
                 key={e.id}
-                href={`/dashboard/admin/events/sponsored/${e.id}`}
+                href={`/dashboard/admin/events/sponsored/${e.id}${needsFulfilmentForm(e, readyIds) ? "#fulfilment" : ""}`}
                 className="flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-[var(--color-mist)]"
               >
                 <div className="min-w-0 flex-1">
@@ -214,6 +221,11 @@ export default async function AdminEventsPage({
                     {e.status === "in_progress" && !e.brand_agreed && (
                       <span className="rounded-full bg-[var(--color-gold)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-ink)]">
                         Awaiting brand
+                      </span>
+                    )}
+                    {needsFulfilmentForm(e, readyIds) && (
+                      <span className="rounded-full bg-[var(--color-sage)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-olive-deep)]">
+                        Fulfilment form to set up
                       </span>
                     )}
                     {e.status === "in_progress" && !e.artist_agreed && (
