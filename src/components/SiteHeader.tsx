@@ -14,6 +14,7 @@ const NAV = [
   { href: "/events", label: "Events" },
 ];
 const MORE_MOBILE = [
+  { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
