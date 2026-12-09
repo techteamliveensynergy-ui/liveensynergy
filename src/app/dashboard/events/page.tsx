@@ -12,7 +12,7 @@ export const metadata = { title: "My events" };
 
 const LISTING_NOTICES: Record<string, string> = {
   deleted: "Event deleted.",
-  archived: "Event archived — it's hidden from sponsors and kept under Archived below.",
+  archived: "Event archived — it's hidden from brand partners and kept under Archived below.",
   restored: "Event restored to your list.",
 };
 
@@ -187,7 +187,7 @@ export default async function EventsPage({
                               className="btn btn-ghost text-sm"
                               title={`Archive “${l.name}”?`}
                               points={[
-                                "It's hidden from sponsors and from your list (you'll find it under Archived).",
+                                "It's hidden from brand partners and from your list (you'll find it under Archived).",
                                 "Its partnership history is kept — that's why it can't be deleted.",
                               ]}
                               confirmLabel="Archive it"

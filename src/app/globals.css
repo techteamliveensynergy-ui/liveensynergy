@@ -515,6 +515,96 @@ h4,
 /* Rendered legal documents (/terms/<party>, src/lib/legal-doc.ts). Unlayered on
    purpose: the HTML comes from Markdown, so there are no utilities to beat,
    and the unlayered base h2/h3 font rule would otherwise win. */
+/* Blog articles (0141): long-form reading on the dark site. */
+.blog-prose {
+  color: var(--color-les-muted);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.blog-prose > * + * {
+  margin-top: 1.1em;
+}
+.blog-prose h2,
+.blog-prose h3,
+.blog-prose h4 {
+  color: var(--color-les-cream);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.25;
+  scroll-margin-top: 6rem;
+}
+.blog-prose h2 {
+  font-size: 28px;
+  margin-top: 2em;
+}
+.blog-prose h3 {
+  font-size: 21px;
+  margin-top: 1.6em;
+}
+.blog-prose strong {
+  color: var(--color-les-cream);
+}
+.blog-prose a {
+  color: var(--color-les-lime);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.blog-prose ul,
+.blog-prose ol {
+  padding-left: 1.4em;
+}
+.blog-prose ul {
+  list-style: disc;
+}
+.blog-prose ol {
+  list-style: decimal;
+}
+.blog-prose li + li {
+  margin-top: 0.4em;
+}
+.blog-prose blockquote {
+  border-left: 3px solid var(--color-les-lime);
+  padding-left: 1em;
+  color: var(--color-les-cream);
+  font-style: italic;
+}
+.blog-prose img {
+  border-radius: 1rem;
+  margin: 1.6em 0;
+  width: 100%;
+}
+.blog-prose code {
+  background: var(--color-les-panel);
+  border-radius: 0.3rem;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+.blog-prose pre {
+  background: var(--color-les-panel);
+  border: 1px solid var(--color-les-line);
+  border-radius: 0.8rem;
+  padding: 1em;
+  overflow-x: auto;
+}
+.blog-prose pre code {
+  background: none;
+  padding: 0;
+}
+.blog-prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.blog-prose th,
+.blog-prose td {
+  border: 1px solid var(--color-les-line);
+  padding: 0.5em 0.8em;
+}
+.blog-prose hr {
+  border-color: var(--color-les-line);
+  margin: 2.4em 0;
+}
+
 .legal-prose {
   color: var(--color-ink-soft);
   font-size: 15px;

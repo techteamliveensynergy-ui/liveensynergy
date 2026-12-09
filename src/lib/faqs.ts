@@ -6,7 +6,7 @@
 export const FAQS: { q: string; a: string }[] = [
   {
     q: "How does Live·En·Synergy work?",
-    a: "Brands choose a campaign package and tell us who they want to reach. Our team sets up the campaign and its research survey and matches it to suitable live events. Audience members at those events answer the survey and check in at the venue, and responses that pass our quality check earn a sponsor-funded discount code. The brand gets the insights and a campaign performance report.",
+    a: "Brands choose a campaign package and tell us who they want to reach. Our team sets up the campaign and its research survey and matches it to suitable live events. Audience members at those events answer the survey and check in at the venue, and responses that pass our quality check earn a partner-funded discount code. The brand gets the insights and a campaign performance report.",
   },
   {
     q: "How much does a campaign cost?",
@@ -14,7 +14,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do audiences get rewarded?",
-    a: "When you join a sponsored event, you answer the sponsor's short survey. Every response goes through an automatic quality check, and responses that pass receive a discount code. Some responses are reviewed by our team first, which can take a little longer.",
+    a: "When you join a partnered event, you answer the brand partner's short survey. Every response goes through an automatic quality check, and responses that pass receive a discount code. Some responses are reviewed by our team first, which can take a little longer.",
   },
   {
     q: "How is attendance verified?",
@@ -26,7 +26,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What do artists and organisers get?",
-    a: "Sponsorship for events you list with us. When a brand campaign fits your event, we match it to you, and you deliver the agreed branding in return.",
+    a: "Brand partnerships for events you list with us. When a brand campaign fits your event, we match it to you, and you deliver the agreed branding in return.",
   },
   {
     q: "Are my personal details safe?",
