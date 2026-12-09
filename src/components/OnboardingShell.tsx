@@ -39,7 +39,7 @@ export function OnboardingShell({
 }: OnboardingShellProps) {
   const firstName = name?.trim().split(/\s+/)[0];
   return (
-    <div className="min-h-screen bg-[var(--color-mist)]">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)]">
       <header className="border-b border-black/10 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-3">
           <Logo />

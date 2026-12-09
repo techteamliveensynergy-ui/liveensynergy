@@ -25,6 +25,7 @@ export interface PlaceDetails {
   lat: number;
   lng: number;
   city: string | null;
+  postcode: string | null;
   country: string | null;
 }
 
@@ -118,6 +119,7 @@ export async function placeDetails(placeId: string, sessionToken?: string): Prom
     lng,
     // UK addresses put the town in postal_town, not locality.
     city: part("postal_town", "locality", "administrative_area_level_2"),
+    postcode: part("postal_code"),
     country: part("country"),
   };
 }

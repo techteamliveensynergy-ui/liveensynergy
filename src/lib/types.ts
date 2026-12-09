@@ -424,6 +424,8 @@ export interface EventListing {
   status: ListingStatus;
   /** Archived by its owner (0114): hidden from their list, kept for history. */
   archived_at?: string | null;
+  /** Venue postcode (0139). */
+  postcode?: string | null;
   /** Venue as coordinates, for in-app check-in (0126). Picked with Google Places. */
   venue_address?: string | null;
   venue_place_id?: string | null;
@@ -455,6 +457,9 @@ export interface SponsoredEvent {
   venue_lng?: number | null;
   /** In-app check-in works within this distance of the venue (0126, default 2 miles). */
   checkin_radius_m?: number;
+  /** The brand declined this proposal (0139); status is then withdrawn. */
+  brand_declined_at?: string | null;
+  brand_decline_reason?: string | null;
   artist_display_name: string | null;
   budget_gbp: number | null;
   remaining_budget_gbp: number | null;

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/profile";
 import { notify } from "@/lib/notifications";
 import { uploadImage, uploadPrivateFile } from "@/lib/storage";
-import { normaliseUrl } from "@/lib/urls";
+import { normaliseUrl, type NormalisedUrl } from "@/lib/urls";
 import { applyOrderFormTermsToInvoice } from "@/lib/billing-server";
 import { formatGbp } from "@/lib/billing";
 import { INVOICE } from "@/lib/constants";
@@ -155,10 +155,21 @@ export async function saveOrderForm(
     attachment = { attachment_path: null, attachment_name: null, attachment_size: null };
   }
   const surveyType = str(formData.get("survey_type"));
-  const surveyLink = normaliseUrl(formData.get("draft_survey_link"), "The pre-event survey link");
+  // A survey picked from the campaign's own surveys arrives as a site path
+  // (/dashboard/admin/surveys/<id>/preview) — kept as is; the brand's copy
+  // turns it into a preview they can open (ownSurveyIdFromLink).
+  const ownSurveyPath = (v: FormDataEntryValue | null) => {
+    const raw = String(v ?? "").trim();
+    return /^\/dashboard\/admin\/surveys\/[0-9a-f-]{36}\/preview$/i.test(raw) ? ({ url: raw } as NormalisedUrl) : null;
+  };
+  const surveyLink =
+    ownSurveyPath(formData.get("draft_survey_link")) ??
+    normaliseUrl(formData.get("draft_survey_link"), "The pre-event survey link");
   if (surveyLink.error) return { error: surveyLink.error };
   // Post-event survey (Testing notes 7 Nov) — needs 0117.
-  const postLink = normaliseUrl(formData.get("post_survey_link"), "The post-event survey link");
+  const postLink =
+    ownSurveyPath(formData.get("post_survey_link")) ??
+    normaliseUrl(formData.get("post_survey_link"), "The post-event survey link");
   if (postLink.error) return { error: postLink.error };
   const eventLink = normaliseUrl(formData.get("event_link"), "The event link");
   if (eventLink.error) return { error: eventLink.error };

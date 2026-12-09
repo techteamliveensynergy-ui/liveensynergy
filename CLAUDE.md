@@ -241,6 +241,7 @@ code edit.
 | `set_partner_marketing_all()`, `participations_inherit_partner_marketing` (0119) | The partner newsletter & promotions tick is **one choice for all brands** (`audience_members.partner_marketing_all`). The RPC sets it and ticks/unticks every event of the caller, so `brand_subscriptions` and `consent_records` keep their per-event/per-brand shape (their triggers do the work — don't call it with `les.consent_source` set: `marketing_sync_subscription()` reads that as "an unsubscribe already ran"). New registrations inherit it unless the brand was explicitly unsubscribed; `marketing_unsubscribe(scope all)` clears it. The tick shows on My events only while off; turning it off lives in the profile. |
 | `log_campaign_activity()` + the `campaign_activity_*` triggers (0134) | **Campaign activity log**: every campaign milestone (order form, invoice/payment incl. Stripe payment intent/charge ids, each suggested event's suggest/agree/confirm/withdraw/cancel, codes confirmed, fulfilment form, surveys, status changes) is written to append-only, admin-read-only `campaign_activity` by triggers, with the actor's name/email/role frozen. Nothing in the app writes it — a new milestone means a new trigger branch in a migration. Read by `src/lib/campaign-activity.ts` for the admin campaign page's **Activity log** and its CSV. |
 | `brand_survey_data_status()`, `brand_survey_questions()`, `brand_survey_export_rows()`, `log_brand_survey_download()`, `survey_export_rows_core()` (0138) | **Brand access to its own survey data**: results per question + anonymised CSV/summary (`/dashboard/survey-results/[id]` + `/export`, `src/lib/brand-survey-data.ts`) open only once the survey closes (`survey_close_reason_now()`) or an admin shares it early (`survey_templates.brand_shared_at`, admin results page "Brand access"), from 5 passed responses. The brand file has no Person ID, quality fields or attention-check/hidden answers. `survey_export_rows_core()` has no grants — every export goes through a checked wrapper; a new export path needs its own wrapper, never a grant on the core. `brand.survey_data_ready` is sent once (`brand_notified_at`, `src/lib/brand-survey-notify.ts`). |
+| `brand_decline_proposal()` (0139) | A brand declines an event the team proposed (`DeclineProposal`, `declineProposal()` in `src/app/dashboard/sponsored/actions.ts`): the brand can't write `sponsored_events.status` (0061 guard), so this definer function withdraws its own `in_progress` proposal with a required reason (`brand_declined_at` / `brand_decline_reason`, shown to admins on the campaign page) and frees the listing. A confirmed partnership is never declined — it's cancelled through the team (`request_event_cancellation()`, 0114). |
 | `phone_in_use()` | Answers "is this number taken?" without revealing whose. Scoped to `audience_members` only (0023) — one person, one audience account; artists and brands may reuse a number. |
 | `admin_auth_activity()` | Hands admins the `auth.users.last_sign_in_at` mapping RLS hides. |
 | `submit_survey_response()` | Validates every answer against its question's own options/config, then writes the response + all its answers in one call — Supabase-js can't wrap that in a client transaction. No respondent insert policy exists on `survey_responses`/`survey_answers` at all, since a `with check` can't restrict which columns an inserting client sets (it would let the raw SDK write a fabricated `quality_status`). |
@@ -415,8 +416,15 @@ written with the shared tokens reads light-on-dark without changes. Don't use
 `bg-white` or `border-black/…` on public pages — use the `les` panel/line
 tokens. Site building blocks: `.les-poster`, `.les-eyebrow`,
 `.les-wedge-down/up`, `.les-lift`, `<Marquee>`, `<FinalCta>`
-(`src/components/site/`). The dashboard, auth, onboarding and surveys never
-sit inside `.les-site`.
+(`src/components/site/`). Since the dark redesign (27 Nov, finished 9 Dec) the
+signed-in and account pages use it too: the dashboard, onboarding
+(`OnboardingShell`), the order form and its survey preview, the public survey
+page, `/attend` and `/auth/blocked` wrap their root in `les-site les-dash
+les-print-light` (auth sign-in/up use `AuthShell`, `les-site les-auth`). Survey
+cards keep their own light, brand-styled look inside `.survey-scope` (buttons,
+chips and fields restored there). `.les-print-light` resets the tokens to the
+light palette **in print only**, so a printed order form or report comes out on
+white — add it to any new dark page root that can be printed.
 
 `docs/STYLE_GUIDE.md` describes a different, unrelated project's ("The Raising
 Club") theme and file layout — none of it matches this repo. Treat

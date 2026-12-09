@@ -58,6 +58,7 @@ export function ListingForm({
     };
     set("venue_name", p.name, true);
     set("city", p.city);
+    set("postcode", p.postcode);
     set("country", p.country);
   }
 
@@ -185,13 +186,23 @@ export function ListingForm({
             defaultValue={d?.venue_name ?? ""}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Field label="City" htmlFor="city">
             <input
               id="city"
               name="city"
               className="input"
               defaultValue={d?.city ?? ""}
+            />
+          </Field>
+          <Field label="Postcode" htmlFor="postcode">
+            <input
+              id="postcode"
+              name="postcode"
+              className="input"
+              autoComplete="postal-code"
+              maxLength={12}
+              defaultValue={d?.postcode ?? ""}
             />
           </Field>
           <Field label="Country" htmlFor="country">

@@ -1062,3 +1062,58 @@ export async function requestEventCancellation(
   revalidatePath(`/dashboard/sponsored/${eventId}`);
   return { message: "Sent. The team will look at it and get back to you — nothing changes until they do." };
 }
+
+export interface DeclineProposalState {
+  error?: string;
+}
+
+/**
+ * The brand declines an event the team proposed for its campaign (Testing
+ * notes 6 Dec, 0139). brand_decline_proposal() checks it's the brand's own
+ * proposal, still being agreed, and that a reason was given; it withdraws the
+ * proposal and frees the listing. The team is told (with the reason) so they
+ * can suggest another; the artist only if they could see the proposal.
+ */
+export async function declineProposal(_prev: DeclineProposalState, formData: FormData): Promise<DeclineProposalState> {
+  const { supabase } = await requireUser();
+  const id = str(formData.get("event_id"));
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!id) return { error: "Something went wrong — reload the page and try again." };
+  if (!reason) return { error: "Please tell us why you're declining this event." };
+
+  const { data, error } = await supabase.rpc("brand_decline_proposal", { p_event_id: id, p_reason: reason });
+  if (error) return { error: error.message };
+  const r = data as {
+    reference: string;
+    event_name: string;
+    campaign_id: string | null;
+    campaign_reference: string | null;
+    brand_name: string | null;
+    artist_profile_id: string | null;
+  };
+
+  await notifyAdmins({
+    eventKey: "admin.brand_declined_event",
+    link: r.campaign_id ? `/dashboard/admin/campaigns/${r.campaign_id}` : `/dashboard/admin/events/sponsored/${id}`,
+    variables: {
+      brand_name: r.brand_name ?? "The brand",
+      event_name: r.event_name,
+      reference: r.reference,
+      campaign_reference: r.campaign_reference ?? "their campaign",
+      reason,
+    },
+  });
+  if (r.artist_profile_id) {
+    await notify({
+      eventKey: "sponsorship.brand_declined",
+      recipientProfileId: r.artist_profile_id,
+      link: "/dashboard/sponsored",
+      variables: { event_name: r.event_name, reference: r.reference },
+    });
+  }
+
+  revalidatePath("/dashboard/sponsored");
+  revalidatePath(`/dashboard/sponsored/${id}`);
+  revalidatePath("/dashboard/campaigns", "layout");
+  redirect(`/dashboard/sponsored/${id}?declined=1`);
+}

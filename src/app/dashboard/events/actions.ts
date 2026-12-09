@@ -60,6 +60,8 @@ function listingPayload(formData: FormData) {
       timezone: str(formData.get("timezone")) ?? DEFAULT_TIMEZONE,
       venue_name: str(formData.get("venue_name")),
       city: str(formData.get("city")),
+      // Venue postcode (Testing notes 6 Dec, 0139) — upper-cased, single spaces.
+      postcode: str(formData.get("postcode"))?.toUpperCase().replace(/\s+/g, " ").slice(0, 12) ?? null,
       country: str(formData.get("country")),
       category: str(formData.get("category")),
       capacity: num(formData.get("capacity")),

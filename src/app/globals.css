@@ -409,12 +409,50 @@ h4,
 }
 
 
+/* Dark-themed pages print on white (Testing notes 6 Dec: the order form, the
+   survey and onboarding moved to the dark theme; a printed order form or
+   report must not come out as a black page). Resets the shared tokens to the
+   light palette — .card / .bg-white / .chip read them — only for print. */
+@media print {
+  /* Two classes, so it beats .les-site / .les-dash further down. */
+  .les-site.les-print-light {
+    --color-ink: #2c2422;
+    --color-ink-soft: #6f6360;
+    --color-mist: #ffffff;
+    --color-lavender: #edebf2;
+    --color-purple-deep: #8b76c2;
+    --color-brand: #c96f1f;
+    --color-brand-dark: #c96f1f;
+    --color-sage: #dee2c6;
+    --color-mint: #ecf3f2;
+    --color-pink: #ffecf1;
+    --color-olive: #c0cf72;
+    --color-gold: #f6e092;
+    --color-olive-deep: #4f6b15;
+    --color-accent: #a02c4a;
+    --color-purple: #baaae1;
+    --color-les-panel: #ffffff;
+    --color-les-cream: #2c2422;
+    --color-les-muted: #504644;
+    --color-les-lime: #4f6b15;
+    --color-les-line: rgba(44, 36, 34, 0.15);
+    background: #ffffff !important;
+    color: #504644 !important;
+    color-scheme: light;
+  }
+  .les-site.les-print-light .bg-\[var\(--color-les-ink\)\] {
+    background: #ffffff !important;
+  }
+}
+
 /* Public site theme (#82) ------------------------------------------------- */
 /* Applied by the marketing layout and the home page. Re-points the shared
    tokens so every existing public page reads light-on-dark without being
    rewritten: "ink" (headings/strong text) becomes cream, "mist" panels
-   become the dark panel, the CTA colour becomes lime. The dashboard, auth,
-   onboarding and surveys never sit inside .les-site and keep their look. */
+   become the dark panel, the CTA colour becomes lime. Since the dark redesign
+   (27 Nov) the dashboard, auth, onboarding, order forms and the survey page
+   use it too (with .les-dash); survey cards keep their own light styling
+   (.survey-scope). */
 .les-site {
   --color-ink: var(--color-les-cream);
   --color-ink-soft: var(--color-les-muted);
@@ -682,6 +720,25 @@ h4,
 .les-dash .survey-scope .btn-primary {
   background: #ed9a4e;
   color: #ffffff;
+}
+/* Secondary buttons and chips on a light survey card (the "Back" between
+   questions, "Send it again"): the dark theme's cream text would vanish. */
+.les-dash .survey-scope .btn-ghost {
+  background: transparent;
+  color: #2c2422;
+  border-color: rgba(44, 36, 34, 0.2);
+}
+.les-dash .survey-scope .btn-ghost:hover:not(:disabled) {
+  border-color: #ed9a4e;
+  color: #c96f1f;
+}
+.les-dash .survey-scope .btn-white {
+  background: #ffffff;
+  color: #2c2422;
+}
+.les-dash .survey-scope .chip {
+  color: #2c2422;
+  border-color: rgba(44, 36, 34, 0.15);
 }
 .les-dash .survey-scope .input,
 .les-dash .survey-scope .textarea,

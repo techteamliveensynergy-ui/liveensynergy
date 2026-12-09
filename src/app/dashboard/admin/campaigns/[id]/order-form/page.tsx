@@ -13,7 +13,7 @@ import {
   vatFor,
   type CampaignOrderForm,
 } from "@/lib/order-forms";
-import { OrderFormEditor, type ListingOption } from "./OrderFormEditor";
+import { OrderFormEditor, type ListingOption, type SurveyOption } from "./OrderFormEditor";
 import { withdrawOrderForm } from "../../../order-form-actions";
 
 export const metadata = { title: "Order form · Admin" };
@@ -56,7 +56,7 @@ export default async function AdminOrderFormPage({
   await requireRole(["admin"]);
   const supabase = await createClient();
 
-  const [{ data: campaign }, { data: formRow }, { data: listingRows }, { data: packages }, { data: invoice }] =
+  const [{ data: campaign }, { data: formRow }, { data: listingRows }, { data: packages }, { data: invoice }, { data: surveyRows }] =
     await Promise.all([
       supabase
         .from("campaigns")
@@ -80,6 +80,13 @@ export default async function AdminOrderFormPage({
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle<{ id: string; reference: string; status: string }>(),
+      // This campaign's surveys, to pick for the form's survey links.
+      supabase
+        .from("survey_templates")
+        .select("id, title, kind, status")
+        .eq("campaign_id", id)
+        .neq("status", "archived")
+        .order("created_at", { ascending: true }),
     ]);
   if (!campaign) notFound();
 
@@ -222,6 +229,7 @@ export default async function AdminOrderFormPage({
             price_gbp: p.price_gbp != null ? Number(p.price_gbp) : null,
           }))}
           invoiceIssued={!!invoice && invoice.status !== "draft"}
+          surveys={(surveyRows ?? []) as SurveyOption[]}
         />
       )}
     </div>
