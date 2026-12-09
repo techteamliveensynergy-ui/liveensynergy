@@ -19,6 +19,8 @@ interface Search {
   tab?: Tab;
   status?: string;
   q?: string;
+  /** Listings of one artist (from the admin Artists page). */
+  owner?: string;
 }
 
 export default async function AdminEventsPage({
@@ -55,7 +57,9 @@ export default async function AdminEventsPage({
 
   // Artist (or pre-merge organiser) names, so admin can search a deal by who
   // is performing — the 9 Oct standup's "filter by artist name".
-  const artistIds = Array.from(new Set(sponsored.map((e) => e.artist_profile_id).filter(Boolean))) as string[];
+  const artistIds = Array.from(
+    new Set([...sponsored.map((e) => e.artist_profile_id), ...listings.map((l) => l.owner_profile_id)].filter(Boolean)),
+  ) as string[];
   const [{ data: artistRows }, { data: organiserRows }] = artistIds.length
     ? await Promise.all([
         supabase.from("artists").select("profile_id, artist_name, stage_name").in("profile_id", artistIds),
@@ -76,6 +80,8 @@ export default async function AdminEventsPage({
   const datePassed = (e: { status: string; event_date: string | null }) =>
     e.status === "confirmed" && !!e.event_date && e.event_date < today;
 
+  if (sp.owner) listings = listings.filter((l) => l.owner_profile_id === sp.owner);
+  const ownerName = sp.owner ? artistName.get(sp.owner) ?? null : null;
   const q = sp.q?.toLowerCase().trim();
   if (q) {
     listings = listings.filter(
@@ -194,6 +200,15 @@ export default async function AdminEventsPage({
         ))}
       </div>
 
+      {tab === "listings" && sp.owner && (
+        <p className="mb-4 text-sm">
+          Showing {ownerName ? <strong>{ownerName}</strong> : "one artist"}&apos;s listings ·{" "}
+          <Link href="/dashboard/admin/events?tab=listings" className="font-semibold text-[var(--color-brand-dark)] underline">
+            Show all
+          </Link>
+        </p>
+      )}
+
       {tab === "sponsored" ? (
         sponsored.length === 0 ? (
           <div className="card p-10 text-center text-sm text-[var(--color-ink-soft)]">
@@ -276,14 +291,17 @@ export default async function AdminEventsPage({
             <div key={l.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-[var(--color-ink)]">
+                  {/* Opens the listing's details (Testing notes 6 Dec: they weren't clickable). */}
+                  <Link href={`/dashboard/events/${l.id}/view`} className="font-semibold text-[var(--color-ink)] underline">
                     {l.name}
-                  </span>
+                  </Link>
                   <StatusBadge status={l.status} />
                 </div>
                 <p className="mt-0.5 text-sm text-[var(--color-ink-soft)]">
                   Ref {l.reference}
+                  {artistName.get(l.owner_profile_id) ? ` · ${artistName.get(l.owner_profile_id)}` : ""}
                   {l.city ? ` · ${l.city}` : ""}
+                  {l.postcode ? ` ${l.postcode}` : ""}
                   {l.event_date ? ` · ${formatEventDateTime({ date: l.event_date, time: l.start_time, timeZone: l.timezone })}` : ""}
                   {l.budget_range ? ` · ${l.budget_range}` : ""}
                 </p>

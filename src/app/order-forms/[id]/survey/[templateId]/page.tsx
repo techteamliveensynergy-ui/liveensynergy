@@ -36,8 +36,8 @@ export default async function OrderFormSurveyPreview({
   const { template, questions } = preview;
 
   return (
-    <div className="min-h-screen bg-[var(--color-mist)]">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-white/90 px-6 py-3 backdrop-blur">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)]">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-[var(--color-mist)]/90 px-6 py-3 backdrop-blur">
         <div className="flex items-center gap-4">
           <Link href="/">
             <Logo />

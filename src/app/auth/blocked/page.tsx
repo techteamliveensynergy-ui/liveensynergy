@@ -14,7 +14,7 @@ export default async function BlockedPage({ searchParams }: { searchParams: Prom
   const untilMs = untilParam ? Date.parse(untilParam) : NaN;
   const until = Number.isFinite(untilMs) && untilMs > Date.now() ? new Date(untilMs).toISOString() : null;
   return (
-    <div className="grid min-h-screen place-items-center bg-[var(--color-mist)] p-6">
+    <div className="les-site les-dash les-print-light grid min-h-screen place-items-center bg-[var(--color-mist)] p-6">
       <div className="w-full max-w-md text-center">
         <div className="mb-8 flex justify-center">
           <Logo />

@@ -1,4 +1,6 @@
 import { EventBanner } from "@/components/EventBanner";
+import { DeclineProposal } from "./DeclineProposal";
+import { campaignTitle } from "@/lib/campaign-requests";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
@@ -117,11 +119,16 @@ export default async function SponsoredEventPage({
       event.campaign_id
         ? supabase
             .from("campaigns")
-            .select("package_participant_count, status")
+            .select("package_participant_count, status, reference, campaign_name, target_name, category, category_other")
             .eq("id", event.campaign_id)
             .maybeSingle<{
               package_participant_count: number | null;
               status: string;
+              reference: string;
+              campaign_name: string | null;
+              target_name: string | null;
+              category: string | null;
+              category_other: string | null;
             }>()
         : Promise.resolve({ data: null }),
       supabase
@@ -409,11 +416,14 @@ export default async function SponsoredEventPage({
 
       <PageHeader
         title={event.name}
-        subtitle={
-          actName
-            ? `Partnership ref ${event.reference} · with ${actName}`
-            : `Partnership ref ${event.reference}`
-        }
+        subtitle={[
+          `Partnership ref ${event.reference}`,
+          actName ? `with ${actName}` : null,
+          // Which of the brand's campaigns this is for (Testing notes 6 Dec).
+          campaignRow ? `for ${campaignTitle(campaignRow, `campaign ${campaignRow.reference}`)} (${campaignRow.reference})` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         action={
           cancelled ? (
             <span className="chip bg-[var(--color-pink)] text-[var(--color-accent)]">Cancelled</span>
@@ -726,7 +736,9 @@ export default async function SponsoredEventPage({
             commitments live in the fulfilment form above. */}
         {locked && (
           <p className="mt-2 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
-            {event.status === "withdrawn"
+            {event.status === "withdrawn" && event.brand_declined_at
+              ? `${isBrand ? "You" : "The brand"} declined this event on ${formatDateTime(event.brand_declined_at)}${isBrand && event.brand_decline_reason ? ` — “${event.brand_decline_reason}”` : ""}. Our team will suggest another.`
+              : event.status === "withdrawn"
               ? "This proposal was withdrawn — the partner confirmed a different event for the same campaign."
               : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live·En·Synergy team."}
           </p>
@@ -818,6 +830,7 @@ export default async function SponsoredEventPage({
                 )}
               </form>
             )}
+            {!locked && isBrand && !cancelled && <DeclineProposal eventId={event.id} eventName={event.name} />}
             <form action={contactSupport}>
               <input type="hidden" name="id" value={event.id} />
               <input type="hidden" name="event_name" value={event.name} />

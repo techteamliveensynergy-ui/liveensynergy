@@ -10,7 +10,7 @@ export const metadata = { title: "Confirm attendance" };
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-[var(--color-mist)] p-6">
+    <div className="les-site les-dash les-print-light grid min-h-screen place-items-center bg-[var(--color-mist)] p-6">
       <div className="w-full max-w-md text-center">
         <div className="mb-8 flex justify-center">
           <Logo />

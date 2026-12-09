@@ -8,7 +8,7 @@ import { ErrorBanner } from "@/components/onboarding/parts";
 import { formatGbp } from "@/lib/billing";
 import { displayUrl } from "@/lib/urls";
 import { INVOICE } from "@/lib/constants";
-import { SURVEY_TYPE_LABELS, vatFor, type CampaignOrderForm, type SurveyType } from "@/lib/order-forms";
+import { SURVEY_TYPE_LABELS, ownSurveyIdFromLink, vatFor, type CampaignOrderForm, type SurveyType } from "@/lib/order-forms";
 import { saveOrderForm, type OrderFormState } from "../../../order-form-actions";
 
 export interface ListingOption {
@@ -55,6 +55,7 @@ export function OrderFormEditor({
   listings,
   packages,
   invoiceIssued,
+  surveys = [],
 }: {
   campaignId: string;
   campaignReference: string;
@@ -62,6 +63,8 @@ export function OrderFormEditor({
   listings: ListingOption[];
   packages: { id: string; name: string; price_gbp: number | null }[];
   invoiceIssued: boolean;
+  /** This campaign's surveys — pick one instead of pasting a link (Testing notes 6 Dec). */
+  surveys?: SurveyOption[];
 }) {
   const [state, formAction] = useActionState<OrderFormState, FormData>(saveOrderForm, {});
 
@@ -276,16 +279,21 @@ export function OrderFormEditor({
             <textarea id="research_questions" name="research_questions" rows={4} className="textarea" defaultValue={v(initial.research_questions)} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Pre-event survey link"
-              htmlFor="draft_survey_link"
-              hint="Paste the survey's preview link from the survey builder — the brand gets a preview they can open. Any other link is shown as it is."
-            >
-              <input id="draft_survey_link" name="draft_survey_link" className="input" defaultValue={displayUrl(initial.draft_survey_link)} />
-            </Field>
-            <Field label="Post-event survey link" htmlFor="post_survey_link" hint="Optional — the same, for the survey after the event.">
-              <input id="post_survey_link" name="post_survey_link" className="input" defaultValue={displayUrl(initial.post_survey_link ?? null)} />
-            </Field>
+            <SurveyLinkField
+              name="draft_survey_link"
+              label="Pre-event survey"
+              initialLink={initial.draft_survey_link ?? null}
+              surveys={surveys}
+              preferKind="pre_event"
+            />
+            <SurveyLinkField
+              name="post_survey_link"
+              label="Post-event survey"
+              initialLink={initial.post_survey_link ?? null}
+              surveys={surveys}
+              preferKind="post_event"
+              optional
+            />
           </div>
         </div>
       </FormSection>
@@ -422,5 +430,75 @@ export function OrderFormEditor({
 
       <Buttons disabledSend={false} />
     </form>
+  );
+}
+
+export interface SurveyOption {
+  id: string;
+  title: string;
+  kind: "pre_event" | "post_event";
+  status: string;
+}
+
+const SURVEY_PATH = (id: string) => `/dashboard/admin/surveys/${id}/preview`;
+
+/**
+ * Pick one of this campaign's surveys (built in Surveys, linked to the
+ * campaign) — the brand then gets a preview it can open (ownSurveyIdFromLink).
+ * "Other link" keeps the old paste box for anything else (Testing notes 6 Dec:
+ * "how to get survey link to put in COF?").
+ */
+function SurveyLinkField({
+  name,
+  label,
+  initialLink,
+  surveys,
+  preferKind,
+  optional = false,
+}: {
+  name: string;
+  label: string;
+  initialLink: string | null;
+  surveys: SurveyOption[];
+  preferKind: SurveyOption["kind"];
+  optional?: boolean;
+}) {
+  const initialId = ownSurveyIdFromLink(initialLink);
+  const known = initialId ? surveys.find((s) => s.id === initialId) : undefined;
+  const [choice, setChoice] = useState<string>(known ? known.id : initialLink ? "__other" : "");
+  const [other, setOther] = useState(known ? "" : displayUrl(initialLink));
+  const sorted = [...surveys].sort((a, b) => (a.kind === preferKind ? -1 : 0) - (b.kind === preferKind ? -1 : 0));
+  const value = choice === "__other" ? other : choice ? SURVEY_PATH(choice) : "";
+  return (
+    <Field
+      label={label}
+      htmlFor={`${name}_choice`}
+      hint={
+        surveys.length
+          ? `Choose this campaign's survey — the brand gets a preview they can open.${optional ? " Optional." : ""}`
+          : "No survey is linked to this campaign yet. Build it in Surveys and link it to this campaign, then pick it here — or paste another link."
+      }
+    >
+      <input type="hidden" name={name} value={value} />
+      <select id={`${name}_choice`} className="select" value={choice} onChange={(e) => setChoice(e.target.value)}>
+        <option value="">{optional ? "None" : "Choose a survey…"}</option>
+        {sorted.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.title} · {s.kind === "pre_event" ? "pre-event" : "post-event"}
+            {s.status !== "published" ? ` (${s.status})` : ""}
+          </option>
+        ))}
+        <option value="__other">Other link…</option>
+      </select>
+      {choice === "__other" && (
+        <input
+          aria-label={`${label} link`}
+          className="input mt-2"
+          placeholder="Paste a link"
+          value={other}
+          onChange={(e) => setOther(e.target.value)}
+        />
+      )}
+    </Field>
   );
 }

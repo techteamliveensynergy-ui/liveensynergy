@@ -21,7 +21,7 @@ export const metadata = { title: "Survey" };
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[var(--color-mist)] px-4 py-10">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)] px-4 py-10">
       <div className="mx-auto w-full max-w-5xl">
         <div className="mb-8 flex justify-center">
           <Link href="/">

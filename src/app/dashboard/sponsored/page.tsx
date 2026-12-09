@@ -1,4 +1,5 @@
 import { sponsorshipStatus } from "@/lib/event-safety";
+import { campaignTitle } from "@/lib/campaign-requests";
 import Link from "next/link";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -39,6 +40,27 @@ export default async function SponsoredPage() {
     : query.eq("artist_profile_id", profile.id)
   ).order("created_at", { ascending: false });
   const events = (data ?? []) as SponsoredEvent[];
+
+  // Which campaign each proposal is for (Testing notes 6 Dec: a brand with two
+  // live campaigns couldn't tell). The brand reads its own campaigns.
+  const campaignIds = [...new Set(events.map((e) => e.campaign_id).filter((x): x is string => !!x))];
+  const { data: campaignRows } =
+    isBrand && campaignIds.length
+      ? await supabase
+          .from("campaigns")
+          .select("id, reference, campaign_name, target_name, category, category_other")
+          .in("id", campaignIds)
+      : { data: [] };
+  const campaignLabel = new Map(
+    ((campaignRows ?? []) as {
+      id: string;
+      reference: string;
+      campaign_name: string | null;
+      target_name: string | null;
+      category: string | null;
+      category_other: string | null;
+    }[]).map((c) => [c.id, `${campaignTitle(c, `Campaign ${c.reference}`)} (${c.reference})`]),
+  );
 
   // Split by status rather than showing one undifferentiated list — a live deal
   // and one still being negotiated need completely different attention, and
@@ -90,6 +112,7 @@ export default async function SponsoredPage() {
                 : "Nothing confirmed yet — once you and the brand both agree terms, the deal moves here."
             }
             events={confirmed}
+            campaignLabel={campaignLabel}
           />
 
           {inProgress.length > 0 && (
@@ -98,6 +121,7 @@ export default async function SponsoredPage() {
               description="Terms are still open and editable until both parties have agreed."
               count={inProgress.length}
               events={inProgress}
+              campaignLabel={campaignLabel}
             />
           )}
 
@@ -107,6 +131,7 @@ export default async function SponsoredPage() {
               description="Wrapped up and kept for your records."
               count={completed.length}
               events={completed}
+              campaignLabel={campaignLabel}
             />
           )}
         </div>
@@ -121,11 +146,13 @@ function Section({
   count,
   events,
   emptyNote,
+  campaignLabel,
 }: {
   title: string;
   description: string;
   count: number;
   events: SponsoredEvent[];
+  campaignLabel: Map<string, string>;
   /** Shown instead of the list when the section is empty. */
   emptyNote?: string;
 }) {
@@ -148,7 +175,7 @@ function Section({
       ) : (
         <div className="space-y-3">
           {events.map((e) => (
-            <SponsoredCard key={e.id} event={e} />
+            <SponsoredCard key={e.id} event={e} campaign={e.campaign_id ? campaignLabel.get(e.campaign_id) : undefined} />
           ))}
         </div>
       )}
@@ -156,7 +183,7 @@ function Section({
   );
 }
 
-function SponsoredCard({ event: e }: { event: SponsoredEvent }) {
+function SponsoredCard({ event: e, campaign }: { event: SponsoredEvent; campaign?: string }) {
   return (
     <Link
       href={`/dashboard/sponsored/${e.id}`}
@@ -175,6 +202,11 @@ function SponsoredCard({ event: e }: { event: SponsoredEvent }) {
             .filter(Boolean)
             .join(" · ") || "No date set"}
         </p>
+        {campaign && (
+          <p className="mt-1 text-sm">
+            <span className="text-[var(--color-ink-soft)]">For campaign:</span> <span className="font-semibold">{campaign}</span>
+          </p>
+        )}
         <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
           Partnership ref {e.reference}
           {e.artist_display_name ? ` · with ${e.artist_display_name}` : ""}

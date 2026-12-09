@@ -42,6 +42,8 @@ interface SponsorshipRow {
   brand_agreed: boolean;
   artist_agreed: boolean;
   cancelled_at?: string | null;
+  brand_declined_at?: string | null;
+  brand_decline_reason?: string | null;
 }
 
 const money = (n: number | null | undefined) =>
@@ -97,7 +99,7 @@ export default async function AdminCampaignPage({
         .maybeSingle<{ id: string; reference: string; status: string; due_date: string | null }>(),
       supabase
         .from("sponsored_events")
-        .select("id, reference, name, status, event_date, artist_display_name, reward_codes_confirmed_at, brand_agreed, artist_agreed, cancelled_at")
+        .select("id, reference, name, status, event_date, artist_display_name, reward_codes_confirmed_at, brand_agreed, artist_agreed, cancelled_at, brand_declined_at, brand_decline_reason")
         .eq("campaign_id", id)
         .order("created_at", { ascending: true }),
       supabase
@@ -446,6 +448,12 @@ export default async function AdminCampaignPage({
                   {s.status === "in_progress" && (
                     <span className="mt-1 block">
                       <AgreementStatus brandAgreed={s.brand_agreed} artistAgreed={s.artist_agreed} size="sm" />
+                    </span>
+                  )}
+                  {s.brand_declined_at && (
+                    <span className="mt-1 block text-xs text-[var(--color-accent)]">
+                      Declined by the brand {formatDate(s.brand_declined_at)}
+                      {s.brand_decline_reason ? ` — “${s.brand_decline_reason}”` : ""}
                     </span>
                   )}
                 </span>

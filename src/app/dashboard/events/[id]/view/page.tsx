@@ -41,7 +41,7 @@ export default async function EventViewPage({
           : { href: "/dashboard", label: "← Back to overview" };
   const image = eventImage(l.image_url, l.category);
   const when = formatEventDateTime({ date: l.event_date, time: l.start_time, timeZone: l.timezone }, { weekday: true });
-  const where = [l.venue_name, l.city, l.country].filter(Boolean).join(", ");
+  const where = [l.venue_name, l.city, l.postcode, l.country].filter(Boolean).join(", ");
 
   return (
     <div>
