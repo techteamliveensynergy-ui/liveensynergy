@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { publicOrigin } from "@/lib/public-origin";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import "./globals.css";
 
 /*
@@ -74,12 +76,15 @@ const playfairDisplay = localFont({
 });
 
 export const metadata: Metadata = {
+  // Absolute URLs for canonical links and Open Graph (L5: the origin users browse).
+  metadataBase: new URL(publicOrigin()),
   title: {
-    default: "Live·En·Synergy — Performance-based partnership for live events",
-    template: "%s · Live·En·Synergy",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Live·En·Synergy transforms partnership into a performance-based engagement model where brands, artists and audiences all win.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, locale: "en_GB", type: "website", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({

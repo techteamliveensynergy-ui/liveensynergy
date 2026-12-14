@@ -9,7 +9,7 @@ export function LiveEventCards({ events }: { events: PublicLiveEvent[] }) {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((e) => {
-        const image = eventImage(e.banner_url, e.category);
+        const image = eventImage(e.banner_url, e.category, e.name);
         const when = formatEventDateTime({ date: e.event_date, time: e.start_time, timeZone: e.timezone });
         return (
           <Link

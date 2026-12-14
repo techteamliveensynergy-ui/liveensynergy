@@ -5,12 +5,14 @@ import { LiveEventCards } from "@/components/site/LiveEventCards";
 import { Marquee } from "@/components/site/Marquee";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { SiteFaqList } from "@/components/site/SiteFaqList";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "For audiences",
+export const metadata = pageMetadata({
+  path: "/audience",
+  title: "Discover Events & Audience Benefits | Live En Synergy",
   description:
-    "Take part in short brand research campaigns linked to the live events you love. Tell brands what you really think and unlock campaign offers such as ticket discounts.",
-};
+    "Discover live event campaigns, take part in interactive surveys and explore opportunities to receive ticket discounts and other event-related benefits.",
+});
 
 /**
  * "For audiences" (Figma "Audiences" page, Nov 2026). The mock-up's sample
@@ -67,12 +69,12 @@ export default async function AudiencePage() {
         <div className="relative z-10 mx-auto grid max-w-[1200px] items-center gap-14 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <p className="les-eyebrow mb-6">For curious crowds</p>
-            <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(64px, 12vw, 168px)", lineHeight: 0.85 }}>
-              Your
+            <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(48px, 10vw, 140px)", lineHeight: 0.88 }}>
+              Discover events.
               <br />
-              opinion
+              Take part.
               <br />
-              <span className="text-[var(--color-les-lime)]">matters.</span>
+              <span className="text-[var(--color-les-lime)]">Enjoy more.</span>
             </h1>
             <p className="mt-8 max-w-[520px] text-lg leading-relaxed text-[var(--color-les-muted)]">
               Take part in short brand research campaigns linked to the live events you love. Tell brands what you really

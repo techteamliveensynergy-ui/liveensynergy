@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Marquee } from "@/components/site/Marquee";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { SiteFaqList } from "@/components/site/SiteFaqList";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "For artists & organisers",
+export const metadata = pageMetadata({
+  path: "/artists",
+  title: "Artist & Event Organiser Partnerships | Live En Synergy",
   description:
-    "Share brand-funded research campaigns with your community and give your audience ticket discounts for taking part. Live En Synergy manages the research and the brand.",
-};
+    "Partner with Live En Synergy to bring brand-funded audience engagement campaigns and event incentives to your live events and audiences.",
+});
 
 /**
  * "For artists & organisers" (Figma "Artist & Organisers" page, Nov 2026).
@@ -101,10 +103,12 @@ export default function ArtistsPage() {
             <span className="h-[2px] w-8 bg-[var(--color-les-lime)]" />
             <p className="les-eyebrow">Artists & organisers</p>
           </div>
-          <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(64px, 14vw, 200px)", lineHeight: 0.85 }}>
-            Create
+          <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(44px, 9vw, 136px)", lineHeight: 0.88 }}>
+            Bring more
             <br />
-            more <span className="text-[var(--color-les-lime)]">value.</span>
+            opportunities
+            <br />
+            to your <span className="text-[var(--color-les-lime)]">live events.</span>
           </h1>
           <div className="mt-12 grid gap-8 border-t border-[var(--color-les-line)] pt-10 lg:grid-cols-[1fr_1.2fr_auto] lg:items-end">
             <p className="les-poster text-[26px] text-[var(--color-les-cream)]">

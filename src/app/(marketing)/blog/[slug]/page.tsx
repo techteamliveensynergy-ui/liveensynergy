@@ -58,8 +58,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     datePublished: post.published_at,
     dateModified: post.updated_at,
     image: post.cover_image_url ?? undefined,
-    author: { "@type": post.author_name ? "Person" : "Organization", name: post.author_name || "Live·En·Synergy" },
-    publisher: { "@type": "Organization", name: "Live·En·Synergy" },
+    author: { "@type": post.author_name ? "Person" : "Organization", name: post.author_name || "Live En Synergy" },
+    publisher: { "@type": "Organization", name: "Live En Synergy" },
     keywords: post.tags.join(", ") || undefined,
   };
 

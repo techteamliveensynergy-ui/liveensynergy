@@ -5,12 +5,14 @@ import { PackageCards } from "@/components/site/PackageCards";
 import { placeholderForCategory } from "@/lib/event-images";
 import { Marquee } from "@/components/site/Marquee";
 import { FinalCta } from "@/components/site/FinalCta";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "For brands",
+export const metadata = pageMetadata({
+  path: "/brands",
+  title: "Brand Campaigns & Audience Insights | Live En Synergy",
   description:
-    "Research campaigns with live-event audiences: an LES-designed survey, promotion by participating artists and organisers, ticket discounts for participants and a campaign report for you.",
-};
+    "Connect with audiences through live events. Build brand awareness, conduct interactive research and gain valuable consumer insights with Live En Synergy.",
+});
 
 /**
  * "For brands" (Figma site design: #82, copy revised in the Nov 2026 Figma
@@ -72,13 +74,11 @@ export default async function BrandsPage() {
             <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">More than market research</p>
           </div>
           <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "clamp(52px, 9vw, 128px)" }}>
-            Your brand
+            Bring your brand
             <br />
-            can help
+            closer to
             <br />
-            power live
-            <br />
-            experiences.
+            your audience.
           </h1>
           <p className="mt-10 max-w-[640px] text-lg leading-relaxed text-[var(--color-les-ink)]">
             When a brand works with Live En Synergy, its campaign goes beyond audience insight, contributing to the
@@ -164,7 +164,7 @@ export default async function BrandsPage() {
               </div>
               <p className="les-poster text-xl text-[var(--color-les-ink)]">ABC / YOUR BRAND</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={surveyImage} alt="" className="h-[160px] w-full rounded-xl object-cover" />
+              <img src={surveyImage} alt="Branded interactive survey designed for audience research" className="h-[160px] w-full rounded-xl object-cover" />
               <p className="les-poster text-[28px] text-[var(--color-les-ink)]">Tell us what matters to you.</p>
               <p className="text-[15px] text-[var(--color-les-ink)]">What matters most when choosing a new product?</p>
               {["Quality and performance", "Value for money", "Brand values"].map((a, i) => (

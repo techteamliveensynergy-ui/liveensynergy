@@ -5,12 +5,14 @@ import { PackageCards } from "@/components/site/PackageCards";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { SiteFaqList } from "@/components/site/SiteFaqList";
 import { Marquee } from "@/components/site/Marquee";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Campaign packages",
+export const metadata = pageMetadata({
+  path: "/packages",
+  title: "Brand Campaign Packages & Pricing | Live En Synergy",
   description:
-    "Starter, Growth and Premium research campaign packages for brands: estimated participants, survey questions, live events and reporting compared.",
-};
+    "Explore Live En Synergy brand campaign packages. Choose a campaign designed to build awareness, engage audiences and generate useful research insights.",
+});
 
 /**
  * Campaign packages (Figma "Packages" page, Nov 2026). Prices and participant
@@ -84,9 +86,9 @@ export default async function PackagesPage() {
               <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Campaign packages</p>
             </div>
             <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "clamp(48px, 8vw, 112px)" }}>
-              Find the right package
+              Choose your
               <br />
-              for your brand.
+              campaign.
             </h1>
             <p className="mt-8 max-w-[620px] text-lg leading-relaxed text-[var(--color-les-ink)]">
               Whether you&apos;re looking to introduce your brand to live event audiences, gather consumer feedback or
@@ -133,6 +135,7 @@ export default async function PackagesPage() {
                   </span>
                   <span className="font-bold" style={{ color: PACKAGE_DETAILS[p.slug]?.accent }}>
                     {gbp(p.price_gbp!)}
+                    <span className="ml-1 text-[10px] font-normal text-[var(--color-les-muted)]">+ VAT</span>
                   </span>
                 </li>
               ))}

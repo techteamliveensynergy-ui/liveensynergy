@@ -40,7 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title,
     description,
-    openGraph: { title, description, images: image, type: "website" },
+    alternates: { canonical: `/events/${id}` },
+    openGraph: { title, description, images: image, type: "website", url: `/events/${id}` },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image },
   };
 }
@@ -72,7 +73,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
     { weekday: true },
   );
   const venue = venueLine(ev);
-  const art = eventImage(ev.banner_url, ev.category);
+  const art = eventImage(ev.banner_url, ev.category, ev.name);
   const offer = heroDiscount(ev.tiers);
   const ended = eventHasEnded(ev);
 
@@ -140,7 +141,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
             the listing's own artwork; skipped when it's the hero image again. */}
         {ev.event_image_url && ev.event_image_url !== ev.banner_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ev.event_image_url} alt="" className="mt-5 h-40 w-full rounded-2xl object-cover md:h-48" />
+          <img src={ev.event_image_url} alt={`Live event photo for ${ev.name}`} className="mt-5 h-40 w-full rounded-2xl object-cover md:h-48" />
         )}
       </Section>
 
