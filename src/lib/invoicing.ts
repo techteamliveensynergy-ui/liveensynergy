@@ -201,7 +201,7 @@ async function createFinalizeAndSend(
     pending_invoice_items_behavior: "exclude",
     metadata: { invoice_id: invoiceId, reference: input.reference },
     custom_fields: [{ name: "Our reference", value: input.reference }],
-    description: `Live·En·Synergy invoice ${input.reference}. Please quote this reference with your payment.`,
+    description: `Live En Synergy invoice ${input.reference}. Please quote this reference with your payment.`,
   }, `les_invoice_${attempt}`);
 
   // Remember the Stripe invoice at once, so the webhook can find it and a

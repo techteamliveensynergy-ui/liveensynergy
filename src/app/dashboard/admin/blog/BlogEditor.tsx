@@ -142,7 +142,7 @@ export function BlogEditor({ post, publishedAtLocal }: { post: BlogPost | null; 
         <Field label="Cover image description" htmlFor="cover_image_alt" hint="For screen readers and search engines, e.g. “Crowd at an outdoor festival stage”.">
           <input id="cover_image_alt" name="cover_image_alt" className="input" maxLength={200} defaultValue={post?.cover_image_alt ?? ""} />
         </Field>
-        <Field label="Author" htmlFor="author_name" hint="Leave blank to show “Live·En·Synergy”.">
+        <Field label="Author" htmlFor="author_name" hint="Leave blank to show “Live En Synergy”.">
           <input id="author_name" name="author_name" className="input" maxLength={100} defaultValue={post?.author_name ?? ""} />
         </Field>
         <Field label="Mostly for" htmlFor="audience" hint="Used for the filters on the blog page.">

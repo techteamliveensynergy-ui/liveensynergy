@@ -1,6 +1,6 @@
 /**
  * The Artist/Organiser Fulfilment Form (0104): promotional commitments and
- * special terms the Live·En·Synergy team fills in for each partnership. The
+ * special terms the Live En Synergy team fills in for each partnership. The
  * artist reads it once it's marked ready and gives a final consent, which is
  * also their agreement to the partnership.
  */

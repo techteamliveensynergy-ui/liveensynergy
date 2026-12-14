@@ -75,7 +75,7 @@ export default async function PublicSurveyPage({
       <Shell>
         <StatusCard
           title="Survey not available"
-          body="This link doesn't match a live Live·En·Synergy survey. Ask the organiser for the current link."
+          body="This link doesn't match a live Live En Synergy survey. Ask the organiser for the current link."
         />
       </Shell>
     );

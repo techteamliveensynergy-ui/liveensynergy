@@ -322,7 +322,7 @@ export default async function CampaignsLivePage() {
         <p className="mt-6 text-xs text-[var(--color-ink-soft)]">
           Open an invoice to pay it — online by card or bank transfer through our secure payment page
           (Stripe), or by bank transfer quoting the invoice reference. Card details never touch
-          Live·En·Synergy.
+          Live En Synergy.
         </p>
       )}
     </div>

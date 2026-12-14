@@ -116,7 +116,7 @@ export function PreviewSurveyForm({
         </h2>
         <p className="whitespace-pre-line text-[1.05em] leading-relaxed text-[var(--survey-body-color,var(--color-ink-soft))]">
           {thankYouMessage ??
-            "Your answers have been recorded. Join the Live·En·Synergy community to unlock rewards and exclusive offers."}
+            "Your answers have been recorded. Join the Live En Synergy community to unlock rewards and exclusive offers."}
         </p>
         <p className="rounded-lg bg-[var(--color-mist)] px-3 py-2 text-xs text-[var(--color-ink-soft)]">
           Preview mode — nothing was saved, and no reward or quality scoring ran.

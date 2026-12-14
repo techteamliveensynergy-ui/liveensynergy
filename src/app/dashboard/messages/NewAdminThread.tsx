@@ -42,7 +42,7 @@ export function NewAdminThread({ people }: { people: ContactOption[] }) {
                 Start a new chat
               </h2>
               <p className="mt-0.5 text-sm text-[var(--color-ink-soft)]">
-                They&apos;ll find it under &ldquo;With Live·En·Synergy
+                They&apos;ll find it under &ldquo;With Live En Synergy
                 team&rdquo;. Each chat is its own thread under its heading,
                 even if you already have one with them.
               </p>

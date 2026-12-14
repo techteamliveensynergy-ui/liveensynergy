@@ -86,7 +86,7 @@ function message(r: LocationCheckInResult, eventDate?: string | null): { title: 
     case "too_late":
       return {
         title: "Check-in has closed",
-        body: "Check-in closed at the end of the event day, and that has passed. If you attended and couldn't check in, message the Live·En·Synergy team.",
+        body: "Check-in closed at the end of the event day, and that has passed. If you attended and couldn't check in, message the Live En Synergy team.",
       };
     case "event_not_live":
       return { title: "This event isn't open for check-in", body: "Check My events for updates." };

@@ -153,7 +153,7 @@ export function PublicPageSection({
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="account_required" defaultChecked={copy?.account_required ?? false} />
-            A Live·En·Synergy account is needed to take part
+            A Live En Synergy account is needed to take part
           </label>
           <label className="block">
             <span className="field-label">Extra eligibility lines</span>

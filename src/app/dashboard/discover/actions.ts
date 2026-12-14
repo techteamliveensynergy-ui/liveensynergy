@@ -19,7 +19,7 @@ async function requireUser() {
 }
 
 /**
- * Brand raises interest in a listing with the Live·En·Synergy team, who
+ * Brand raises interest in a listing with the Live En Synergy team, who
  * relay it to the organiser (26 Aug: brands and artists/organisers no
  * longer message each other directly — admin is the required
  * intermediary, matching how campaign matching already works).

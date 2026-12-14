@@ -94,7 +94,7 @@ export const ROLE_PROFILE_SPECS: Partial<Record<Role, RoleProfileSpec>> = {
       },
       {
         title: "Internal / matching",
-        description: "Private to the brand and the Live·En·Synergy team.",
+        description: "Private to the brand and the Live En Synergy team.",
         fields: [
           {
             name: "mission_vision",

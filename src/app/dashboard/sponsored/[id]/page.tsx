@@ -496,7 +496,7 @@ export default async function SponsoredEventPage({
             ? "The fulfilment form isn't ready yet — the team will let you know."
             : reason === "closed"
               ? "This partnership is no longer open."
-              : "We couldn't record your consent. Please try again, or contact the Live·En·Synergy team."}
+              : "We couldn't record your consent. Please try again, or contact the Live En Synergy team."}
         </div>
       )}
       {notice === "checkin-failed" && (
@@ -507,13 +507,13 @@ export default async function SponsoredEventPage({
               ? "This event isn't confirmed, so nobody can be checked in yet."
               : reason === "not_registered"
                 ? "That registration can't be checked in."
-                : "We couldn't check that person in. Please try again, or contact the Live·En·Synergy team."}
+                : "We couldn't check that person in. Please try again, or contact the Live En Synergy team."}
         </div>
       )}
       {notice === "agree-failed" && (
         <div className="rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
           Something went wrong recording your agreement. Please try again, or
-          contact the Live·En·Synergy team.
+          contact the Live En Synergy team.
         </div>
       )}
 
@@ -740,7 +740,7 @@ export default async function SponsoredEventPage({
               ? `${isBrand ? "You" : "The brand"} declined this event on ${formatDateTime(event.brand_declined_at)}${isBrand && event.brand_decline_reason ? ` — “${event.brand_decline_reason}”` : ""}. Our team will suggest another.`
               : event.status === "withdrawn"
               ? "This proposal was withdrawn — the partner confirmed a different event for the same campaign."
-              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live·En·Synergy team."}
+              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live En Synergy team."}
           </p>
         )}
 
@@ -811,7 +811,7 @@ export default async function SponsoredEventPage({
                           <strong>This can&apos;t be undone</strong> — the terms
                           lock, and any other events suggested for this campaign
                           are withdrawn. Changing anything afterwards means
-                          contacting the Live·En·Synergy team.
+                          contacting the Live En Synergy team.
                         </>
                       ) : (
                         <>
@@ -835,7 +835,7 @@ export default async function SponsoredEventPage({
               <input type="hidden" name="id" value={event.id} />
               <input type="hidden" name="event_name" value={event.name} />
               <button type="submit" className="btn btn-ghost">
-                Contact Live·En·Synergy
+                Contact Live En Synergy
               </button>
             </form>
             {/* New tab, with the reference already filled in — following the

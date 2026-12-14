@@ -29,12 +29,12 @@ export default async function BlockedPage({ searchParams }: { searchParams: Prom
           <p className="mt-2 text-sm leading-relaxed text-[var(--color-ink-soft)]">
             {until ? (
               <>
-                Your access to Live·En·Synergy is suspended until{" "}
+                Your access to Live En Synergy is suspended until{" "}
                 <span className="font-semibold text-[var(--color-ink)]">{formatDateTime(until)}</span> (UK time), so
                 you&apos;ve been signed out. You&apos;ll be able to sign in again then.
               </>
             ) : (
-              <>Your access to Live·En·Synergy is on hold, so you&apos;ve been signed out.</>
+              <>Your access to Live En Synergy is on hold, so you&apos;ve been signed out.</>
             )}{" "}
             If you think this is a mistake, get in touch and our team will take another look.
           </p>

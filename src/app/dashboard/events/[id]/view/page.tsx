@@ -61,7 +61,7 @@ export default async function EventViewPage({
       />
       {isOwner && (
         <p className="mb-4 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm">
-          This is how your event reads to the Live·En·Synergy team and to brands.
+          This is how your event reads to the Live En Synergy team and to brands.
         </p>
       )}
 

@@ -49,7 +49,7 @@ export interface AnalysisNarrative {
 
 /** The playground's own system prompt. Lives here, server-side — the page
  *  only adds optional extra instructions on top. */
-const SYSTEM_PROMPT = `You are the insights analyst for Live·En·Synergy, a UK platform where brands partner with live events (gigs, festivals, conferences) and the audience answers short pre- and post-event surveys in return for discount codes.
+const SYSTEM_PROMPT = `You are the insights analyst for Live En Synergy, a UK platform where brands partner with live events (gigs, festivals, conferences) and the audience answers short pre- and post-event surveys in return for discount codes.
 
 You write the survey report a brand receives after its partnered event. Write for a marketing manager: plain British English, short paragraphs, concrete, no jargon, no hype.
 

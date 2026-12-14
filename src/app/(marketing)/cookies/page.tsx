@@ -15,13 +15,13 @@ export const metadata = { title: "Cookie Policy" };
 const COOKIES: { name: string; provider: string; purpose: string; lasts: string }[] = [
   {
     name: "sb-…-auth-token",
-    provider: "Live·En·Synergy (Supabase)",
+    provider: "Live En Synergy (Supabase)",
     purpose: "Keeps you signed in as you move between pages. May be split into numbered parts (…-auth-token.0, .1).",
     lasts: "Until you sign out, or your session expires",
   },
   {
     name: "les-seen",
-    provider: "Live·En·Synergy",
+    provider: "Live En Synergy",
     purpose: "Remembers that we've recently noted you as active, so we record it at most every few minutes.",
     lasts: "5 minutes",
   },

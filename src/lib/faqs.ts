@@ -5,7 +5,7 @@
  */
 export const FAQS: { q: string; a: string }[] = [
   {
-    q: "How does Live·En·Synergy work?",
+    q: "How does Live En Synergy work?",
     a: "Brands choose a campaign package and tell us who they want to reach. Our team sets up the campaign and its research survey and matches it to suitable live events. Audience members at those events answer the survey and check in at the venue, and responses that pass our quality check earn a partner-funded discount code. The brand gets the insights and a campaign performance report.",
   },
   {

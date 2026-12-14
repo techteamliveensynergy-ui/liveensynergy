@@ -372,7 +372,7 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
         <p className="mt-5 text-xs text-[var(--color-ink-soft)]">
           Need to change something?{" "}
           <Link href="/dashboard/messages?tab=support" className="underline">
-            Message the Live·En·Synergy team
+            Message the Live En Synergy team
           </Link>
         </p>
       </section>

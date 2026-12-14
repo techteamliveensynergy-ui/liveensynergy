@@ -9,7 +9,7 @@ import { brandReportSubtitle, loadBrandReport } from "./report-data";
 export const metadata = { title: "Survey report" };
 
 /**
- * A survey report the Live·En·Synergy team published to this brand (0115):
+ * A survey report the Live En Synergy team published to this brand (0115):
  * the write-up and charts, printable to PDF and downloadable as Word. Only
  * reports an admin has reviewed and published, with 5+ responses, reach here.
  */

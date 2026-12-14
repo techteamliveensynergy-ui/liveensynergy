@@ -486,7 +486,7 @@ export async function updateSponsoredEvent(formData: FormData) {
 }
 
 /**
- * "Contact Live·En·Synergy" from a sponsorship — the only route to changing a
+ * "Contact Live En Synergy" from a sponsorship — the only route to changing a
  * confirmed deal, since neither party can edit it unilaterally.
  */
 export async function contactSupport(formData: FormData) {
@@ -794,7 +794,7 @@ export async function requestEventChange(
   });
   if (instant && Date.now() > instant.getTime() - CHANGE_REQUEST_CUTOFF_MS) {
     return {
-      error: "This event is within 2 days — changes this close in need to go through Contact Live·En·Synergy instead.",
+      error: "This event is within 2 days — changes this close in need to go through Contact Live En Synergy instead.",
     };
   }
 

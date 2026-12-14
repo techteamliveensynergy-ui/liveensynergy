@@ -51,7 +51,7 @@ const redirectTo = () => process.env.EMAIL_REDIRECT_TO?.trim() || null;
 
 /** "Brand Name" <offers@mail.x> — quotes and angle brackets stripped from the name. */
 function fromHeader(brandName: string, address: string): string {
-  const name = brandName.replace(/["<>\r\n]/g, "").trim().slice(0, 70) || "Live·En·Synergy partner";
+  const name = brandName.replace(/["<>\r\n]/g, "").trim().slice(0, 70) || "Live En Synergy partner";
   return `"${name}" <${address}>`;
 }
 

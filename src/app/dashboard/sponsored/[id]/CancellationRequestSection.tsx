@@ -35,7 +35,7 @@ export function CancellationRequestSection({
     <div id="cancellation" className="card scroll-mt-6 p-6">
       <h2 className="text-lg font-semibold">Cancel this partnership</h2>
       <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-        Only the Live·En·Synergy team can cancel a partnership — it stops registrations and surveys,
+        Only the Live En Synergy team can cancel a partnership — it stops registrations and surveys,
         tells everyone who signed up, and sorts out any refund. If the event can&apos;t go ahead, ask
         here and tell us why.
       </p>

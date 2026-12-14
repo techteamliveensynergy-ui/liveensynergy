@@ -59,7 +59,7 @@ const RESULT_MESSAGES: Record<string, { title: string; body: string }> = {
   },
   too_late: {
     title: "Check-in has closed",
-    body: "Check-in closed at the end of the event day, and that has passed. If you attended and couldn't check in, message the Live·En·Synergy team from My events.",
+    body: "Check-in closed at the end of the event day, and that has passed. If you attended and couldn't check in, message the Live En Synergy team from My events.",
   },
   wrong_event: {
     title: "This code is for a different event",
@@ -68,11 +68,11 @@ const RESULT_MESSAGES: Record<string, { title: string; body: string }> = {
   // A database without 0126 still answers this; same advice.
   not_selected: {
     title: "Your registration can't be checked in yet",
-    body: "Ask the artist at the venue to check you in, or message the Live·En·Synergy team from My events.",
+    body: "Ask the artist at the venue to check you in, or message the Live En Synergy team from My events.",
   },
   not_registered: {
     title: "Your registration isn't active",
-    body: "This registration can't be checked in. Check My events for updates, or message the Live·En·Synergy team.",
+    body: "This registration can't be checked in. Check My events for updates, or message the Live En Synergy team.",
   },
   event_not_live: {
     title: "This event isn't open for check-in",
@@ -118,7 +118,7 @@ export default async function AttendPage({
         <StatusCard
           icon="❓"
           title="Check-in link not recognised"
-          body="This QR code or link doesn't match a Live·En·Synergy event. Ask the artist or organiser to double-check it."
+          body="This QR code or link doesn't match a Live En Synergy event. Ask the artist or organiser to double-check it."
         />
       </Shell>
     );
@@ -193,7 +193,7 @@ export default async function AttendPage({
         <StatusCard
           icon="⏳"
           title="This registration wasn't accepted"
-          body="This registration can't be checked in. If you think that's wrong, message the Live·En·Synergy team from My events."
+          body="This registration can't be checked in. If you think that's wrong, message the Live En Synergy team from My events."
         />
         <Link href="/dashboard/participations" className="btn btn-ghost mt-6 w-full">
           Go to my events

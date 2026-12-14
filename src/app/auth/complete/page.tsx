@@ -27,7 +27,7 @@ export default async function CompleteSignUpPage({
   return (
     <AuthShell
       title="One last step"
-      subtitle={`Welcome${profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""} — tell us how you'll use Live·En·Synergy.`}
+      subtitle={`Welcome${profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""} — tell us how you'll use Live En Synergy.`}
       footer={<>Signed in as {profile?.email ?? user.email}.</>}
     >
       <CompleteForm next={dest} initialRole={presetRole} lockRole={locked === "1" && presetRole === "audience"} />

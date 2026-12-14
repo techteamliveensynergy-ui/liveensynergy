@@ -11,7 +11,7 @@ export function PartnerMarketingCard({ defaultOn }: { defaultOn: boolean }) {
       <h2 className="font-semibold text-[var(--color-ink)]">Newsletters &amp; promotions</h2>
       <label className="flex items-center gap-2">
         <input type="checkbox" name="partner_marketing_all" defaultChecked={defaultOn} className="h-4 w-4" />
-        Sign me up for newsletters &amp; promotions from all Live·En·Synergy partner brands
+        Sign me up for newsletters &amp; promotions from all Live En Synergy partner brands
       </label>
       <p className="text-xs text-[var(--color-ink-soft)]">
         One choice for every brand whose events you join. Untick it to stop them all. Account emails — sign-in links,

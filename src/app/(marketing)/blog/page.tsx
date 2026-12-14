@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 export const metadata: Metadata = {
   title: "Blog — live event partnerships, research and rewards",
   description:
-    "Guides and insights on brand partnerships at live events, audience research, partnership ROI and getting rewarded for your opinion — from the Live·En·Synergy team.",
+    "Guides and insights on brand partnerships at live events, audience research, partnership ROI and getting rewarded for your opinion — from the Live En Synergy team.",
   alternates: { canonical: "/blog" },
 };
 
@@ -33,7 +33,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-[1200px] px-5 py-16 md:px-10 md:py-24">
-      <p className="les-eyebrow">The Live·En·Synergy blog</p>
+      <p className="les-eyebrow">The Live En Synergy blog</p>
       <h1 className="les-poster mt-3 text-5xl text-[var(--color-ink)] md:text-7xl">Insights &amp; guides</h1>
       <p className="mt-4 max-w-2xl text-lg">
         How brands, artists and audiences get more out of live events — partnerships, audience research, discount

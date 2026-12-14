@@ -137,7 +137,7 @@ function ThankYouScreen({
       {!rewardSaysIt && (
         <p className="whitespace-pre-line text-[1.05em] leading-relaxed text-[var(--survey-body-color,var(--color-ink-soft))]">
           {message ??
-            "Your answers have been recorded. Join the Live·En·Synergy community to unlock rewards and exclusive offers."}
+            "Your answers have been recorded. Join the Live En Synergy community to unlock rewards and exclusive offers."}
         </p>
       )}
 
@@ -531,7 +531,7 @@ export function PublicSurveyForm({
             <p className="text-sm text-[var(--color-ink-soft)]">
               {signingIn
                 ? "Sign in with the account you already have — we'll bring you straight back to the questions."
-                : "You need a Live·En·Synergy account to take this survey. It keeps your answers, your event and your discount code together."}
+                : "You need a Live En Synergy account to take this survey. It keeps your answers, your event and your discount code together."}
             </p>
           </div>
           <ErrorBanner error={accountState.error} />

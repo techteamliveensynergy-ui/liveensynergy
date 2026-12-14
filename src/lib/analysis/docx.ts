@@ -328,7 +328,7 @@ export async function reportDocx(report: {
   for (const c of report.figures.columns) children.push(...figureBlock(c));
 
   const doc = new Document({
-    creator: "Live·En·Synergy",
+    creator: "Live En Synergy",
     title: report.title,
     sections: [{ children }],
   });

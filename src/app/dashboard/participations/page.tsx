@@ -556,7 +556,7 @@ export default async function ParticipationsPage({
                         defaultChecked={p.newsletter_opt_in}
                         className="h-4 w-4"
                       />
-                      Sign me up for newsletters &amp; promotions from all Live·En·Synergy partner brands
+                      Sign me up for newsletters &amp; promotions from all Live En Synergy partner brands
                     </label>
                     <p className="text-xs text-[var(--color-ink-soft)]">
                       One choice for every brand whose events you join. Turn it off any time in your profile, or with

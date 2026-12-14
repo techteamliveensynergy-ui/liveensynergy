@@ -42,7 +42,7 @@ export const MIN_STEPS = 2;
 
 /** Why the person is getting this — fixed wording, printed in every footer. */
 export function whyReceived(brandName: string): string {
-  return `You're receiving this because you agreed to hear from ${brandName} when you registered for one of their events on Live·En·Synergy.`;
+  return `You're receiving this because you agreed to hear from ${brandName} when you registered for one of their events on Live En Synergy.`;
 }
 
 export function emptyContent(): CampaignContent {

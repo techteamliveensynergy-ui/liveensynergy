@@ -40,7 +40,7 @@ const GUIDES: Resource[] = [
   },
   {
     title: "Blog",
-    body: "Case studies and news from the Live·En·Synergy team.",
+    body: "Case studies and news from the Live En Synergy team.",
     pending: true,
   },
 ];
@@ -149,7 +149,7 @@ export default async function ResourcesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Repository"
-        subtitle="Guides and policies — everything about how Live·En·Synergy works, in one place."
+        subtitle="Guides and policies — everything about how Live En Synergy works, in one place."
       />
 
       {role === "brand" && (
@@ -215,7 +215,7 @@ export default async function ResourcesPage() {
           <h2 className="mb-1 font-display text-lg font-semibold text-[var(--color-ink)]">My files</h2>
           <p className="mb-3 text-sm text-[var(--color-ink-soft)]">
             Upload your bank details and any other documents the team needs — a bank letter or statement, an invoice, an
-            agreement. Only you and the Live·En·Synergy team can open them; brands never see them. Please upload bank
+            agreement. Only you and the Live En Synergy team can open them; brands never see them. Please upload bank
             details as a file, not typed in a message.
           </p>
           <div className="card space-y-4 p-5">

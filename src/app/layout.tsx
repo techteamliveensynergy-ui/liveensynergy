@@ -47,7 +47,7 @@ const bigShoulders = localFont({
   fallback: ["Impact", "Arial Narrow", "sans-serif"],
 });
 
-// The Live·En·Synergy wordmark (client, 27 Nov: "Live En Synergy font — Barrio").
+// The Live En Synergy wordmark (client, 27 Nov: "Live En Synergy font — Barrio").
 // Self-hosted like the others; used only for the logo and a few brand moments.
 const barrio = localFont({
   src: "../../node_modules/@fontsource/barrio/files/barrio-latin-400-normal.woff2",

@@ -108,7 +108,7 @@ export function ReportArticle({
       <article data-print-report className="space-y-6 bg-[var(--color-mist)]">
         <header>
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
-            Live·En·Synergy survey report
+            Live En Synergy survey report
           </p>
           <h1 className="mt-1 font-display text-3xl font-semibold text-[var(--color-ink)]">{report.title}</h1>
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">{subtitle}</p>

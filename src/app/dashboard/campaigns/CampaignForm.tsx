@@ -146,7 +146,7 @@ export function CampaignForm({
           </h2>
           <p className="mt-2 text-sm text-[var(--color-ink)]/80">
             Submit your campaign details and partnership goals. Our team at
-            Live·En·Synergy will analyse your brief, put together a package,
+            Live En Synergy will analyse your brief, put together a package,
             and pair you with the ideal artist or event to bring your vision
             to life — we'll be in touch within 3 days.
           </p>

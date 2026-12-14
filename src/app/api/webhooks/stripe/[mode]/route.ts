@@ -139,7 +139,7 @@ function invoiceLink(id: string): string {
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   return origin
     ? `${origin}/dashboard/campaigns/invoices/${id}`
-    : "your Live·En·Synergy dashboard, under Campaigns";
+    : "your Live En Synergy dashboard, under Campaigns";
 }
 
 function revalidateInvoice(id: string) {

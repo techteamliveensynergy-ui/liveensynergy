@@ -162,7 +162,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
                 , separately from the event&apos;s organiser, <strong className="text-[var(--color-ink)]">{ev.artist_name}</strong>
               </>
             ) : null}
-            . It&apos;s run by Live·En·Synergy.
+            . It&apos;s run by Live En Synergy.
           </p>
         )}
         <Facts>
@@ -262,7 +262,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
             page?.code_limit_note ?? "Codes are issued while they last, one per qualifying response.",
             "Responses are quality-checked before a code is issued.",
             // Answering always needs an account (0109) — whatever the page row says.
-            "You'll need a Live·En·Synergy account — you can create one (or sign in) as you start the survey.",
+            "You'll need a Live En Synergy account — you can create one (or sign in) as you start the survey.",
             ...(page?.eligibility_lines ?? []),
           ]}
         />
@@ -302,7 +302,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
         <p className="mt-2 text-xs text-white/70">
           Questions, a complaint, or a problem with your code?{" "}
           <Link href={contactHref(ev)} className="underline">
-            Contact Live·En·Synergy about this promotion
+            Contact Live En Synergy about this promotion
           </Link>
           .
         </p>

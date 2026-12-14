@@ -19,7 +19,7 @@ export function FulfilmentCards({ form }: { form: FulfilmentForm | null }) {
       <div id="fulfilment" className="card p-6">
         <h2 className="text-lg font-semibold">Fulfilment form</h2>
         <p className="mt-2 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
-          Your fulfilment form is being prepared by the Live·En·Synergy team. We&apos;ll let you know in the app and
+          Your fulfilment form is being prepared by the Live En Synergy team. We&apos;ll let you know in the app and
           by email as soon as it&apos;s ready to review.
         </p>
       </div>
@@ -33,7 +33,7 @@ export function FulfilmentCards({ form }: { form: FulfilmentForm | null }) {
           <div>
             <h2 className="text-lg font-semibold">Fulfilment form</h2>
             <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-              Filled in by the Live·En·Synergy team from what was agreed with the brand
+              Filled in by the Live En Synergy team from what was agreed with the brand
               {form.ready_at ? ` · sent ${formatDateTime(form.ready_at)}` : ""}. Contact the team if anything looks
               wrong.
             </p>
@@ -161,13 +161,13 @@ export function FulfilmentConsent({
             <>
               You&apos;re consenting to the fulfilment form for <strong>{eventName}</strong> as it stands. The
               partnership is already confirmed, so this only records your consent. Changing anything afterwards
-              means contacting the Live·En·Synergy team.
+              means contacting the Live En Synergy team.
             </>
           ) : brandAgreed && !artistAgreed ? (
             <>
               The brand has already agreed, so this confirms <strong>{eventName}</strong> immediately.{" "}
               <strong>This can&apos;t be undone</strong>. Changing anything afterwards means contacting the
-              Live·En·Synergy team.
+              Live En Synergy team.
             </>
           ) : (
             <>
