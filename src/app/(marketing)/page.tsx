@@ -98,7 +98,7 @@ export default async function HomePage() {
       "@type": "Organization",
       name: SITE_NAME,
       url: origin,
-      logo: `${origin}/icon.svg`,
+      logo: `${origin}/icon.png`,
       description: SITE_DESCRIPTION,
     },
     { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: origin },
