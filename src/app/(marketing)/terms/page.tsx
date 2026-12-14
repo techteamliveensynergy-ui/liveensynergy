@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LegalTabs } from "@/components/LegalTabs";
-import { ALL_PARTY_TERMS, TERMS_VERSION_LABEL, termsHref } from "@/lib/terms";
+import { ALL_PARTY_TERMS, termsVersionLabel, termsHref } from "@/lib/terms";
 
 export const metadata = {
   title: "Terms & Policies",
@@ -31,6 +31,9 @@ const POLICIES: { title: string; body: string; href: string | null; note?: strin
   },
 ];
 
+/** Re-render hourly so the version label follows the 1 January switch. */
+export const revalidate = 3600;
+
 const ACCENT: Record<string, string> = {
   brand: "var(--color-les-teal)",
   artist: "var(--color-les-coral)",
@@ -41,7 +44,7 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-5xl px-5 py-16 md:py-24">
       <LegalTabs active="/terms" />
-      <p className="les-eyebrow mt-6">{TERMS_VERSION_LABEL}</p>
+      <p className="les-eyebrow mt-6">{termsVersionLabel()}</p>
       <h1 className="mt-1 text-4xl text-[var(--color-ink)] md:text-5xl">Terms &amp; Policies</h1>
       <p className="mt-4 max-w-2xl text-[var(--color-ink-soft)]">
         Brands, artists &amp; event organisers, and audiences each agree to their own Terms of Service with Live En

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeRedirectPath } from "@/lib/urls";
 import { ROLE_LABELS, type Role } from "@/lib/constants";
-import { TERMS_VERSION } from "@/lib/terms";
+import { currentTermsVersion } from "@/lib/terms";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { needsGoogleCompletion } from "@/lib/google-auth";
 import { signupRoleOrNull } from "@/lib/google-signin";
@@ -89,7 +89,7 @@ export async function completeGoogleSignup(
   const acceptedAt = new Date().toISOString();
   const { data: updated, error: updateError } = await admin
     .from("profiles")
-    .update({ role, terms_accepted_at: acceptedAt, terms_version: TERMS_VERSION })
+    .update({ role, terms_accepted_at: acceptedAt, terms_version: currentTermsVersion() })
     .eq("id", user.id)
     .is("terms_accepted_at", null)
     .eq("onboarding_completed", false)
@@ -106,7 +106,7 @@ export async function completeGoogleSignup(
       ...(user.user_metadata ?? {}),
       role,
       terms_accepted_at: acceptedAt,
-      terms_version: TERMS_VERSION,
+      terms_version: currentTermsVersion(),
       ...(phoneLocal ? { phone_country_code: phoneCountryCode, phone: phoneLocal } : {}),
     },
   });

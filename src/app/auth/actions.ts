@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site-url";
 import { sendPasswordResetEmail, sendSignInLinkEmail, SURVEY_RETURN_RE } from "@/lib/password-reset";
 import { accountHoldByEmail, holdFromProfile, holdMessage } from "@/lib/account-hold";
 import { ROLE_LABELS, SIGNUP_ROLE_OPTIONS, type Role, type SignupRole } from "@/lib/constants";
-import { TERMS_VERSION } from "@/lib/terms";
+import { currentTermsVersion } from "@/lib/terms";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendVerificationEmail } from "@/lib/email-verification";
@@ -71,7 +71,7 @@ export async function signUp(
     full_name: fullName,
     role,
     terms_accepted_at: new Date().toISOString(),
-    terms_version: TERMS_VERSION,
+    terms_version: currentTermsVersion(),
     ...(pendingEventReference ? { pending_event_reference: pendingEventReference } : {}),
   };
 

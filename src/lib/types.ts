@@ -44,7 +44,7 @@ export interface Profile {
   onboarding_completed: boolean;
   /** When they ticked the role-specific terms box at sign-up (0021). */
   terms_accepted_at: string | null;
-  /** Which revision of the terms that was — see TERMS_VERSION. */
+  /** Which revision of the terms that was — see currentTermsVersion(). */
   terms_version: string | null;
   created_at: string;
   updated_at: string;

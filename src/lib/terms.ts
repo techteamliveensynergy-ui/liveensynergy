@@ -1,4 +1,5 @@
 import type { Role } from "./constants";
+import { newLegalInForce } from "./legal-versions";
 
 /**
  * Terms of Service, one agreement per party (3 Aug standup — a brand, an
@@ -14,12 +15,20 @@ import type { Role } from "./constants";
 /**
  * Bumped whenever the terms change. Stamped onto `profiles.terms_version` at
  * sign-up (and logged in consent_records), so it's possible to tell who agreed
- * to which revision. "2026-10-17" = Master Terms v1.1. Accounts that accepted
- * an earlier version keep their old stamp; asking them to re-accept is a
- * separate (client/legal) decision — see Audience Terms 22.4.
+ * to which revision. "2026-10-17" = Master Terms v1.1 as first published;
+ * "2027-01-01" = the 01 January 2027 update (src/lib/legal-versions.ts), which
+ * takes over on that date. Accounts that accepted an earlier version keep
+ * their old stamp; asking them to re-accept is a separate (client/legal)
+ * decision — see Audience Terms 22.4.
+ *
+ * Functions, not constants: a warm server instance must notice the date change.
  */
-export const TERMS_VERSION = "2026-10-17";
-export const TERMS_VERSION_LABEL = "Version 1.1 · 17 October 2026";
+export function currentTermsVersion(): string {
+  return newLegalInForce() ? "2027-01-01" : "2026-10-17";
+}
+export function termsVersionLabel(): string {
+  return newLegalInForce() ? "Version 1.1 · 01 January 2027" : "Version 1.1 · 17 October 2026";
+}
 
 export type PartyKey = "brand" | "artist" | "audience";
 
@@ -57,16 +66,19 @@ export const PARTY_TERMS: Record<PartyKey, PartyTerms> = {
     slug: "artists",
     party: "Artists & Event Organisers",
     title: "Artist & Event Organiser Terms of Service",
-    points: [
+    // A getter so the form's name follows the date switch at request time.
+    get points() {
+      return [
       // 6, 11.1
-      "Each campaign is set out in an Artist / Organiser Fulfilment Form: the event, the agreed promotion and the reward set-up. You confirm and carry out what it lists.",
+      `Each campaign is set out in an ${newLegalInForce() ? "Artist / Event" : "Artist / Organiser"} Fulfilment Form: the event, the agreed promotion and the reward set-up. You confirm and carry out what it lists.`,
       // 9, 10
       "You configure the agreed discount codes (or other reward) on your ticketing platform and keep event details accurate and up to date.",
       // 14.1, 14.3
       "Unless agreed otherwise, we pay you per valid participation for which a reward is issued — whether or not the code is later redeemed. Posting promotion alone isn't paid separately.",
       // 13.1, 19
       "Response numbers and ticket sales aren't guaranteed, and you don't receive individual survey answers.",
-    ],
+      ];
+    },
   },
   audience: {
     key: "audience",
