@@ -450,6 +450,8 @@ export async function toggleAgreement(formData: FormData) {
 
   revalidatePath(`/dashboard/sponsored/${id}`);
   revalidatePath("/dashboard/sponsored");
+  // The brand can accept from the dashboard's Proposed events panel (0144).
+  revalidatePath("/dashboard");
 }
 
 /**
@@ -1114,6 +1116,7 @@ export async function declineProposal(_prev: DeclineProposalState, formData: For
 
   revalidatePath("/dashboard/sponsored");
   revalidatePath(`/dashboard/sponsored/${id}`);
+  revalidatePath("/dashboard");
   revalidatePath("/dashboard/campaigns", "layout");
   redirect(`/dashboard/sponsored/${id}?declined=1`);
 }

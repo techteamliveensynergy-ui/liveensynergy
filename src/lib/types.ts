@@ -459,6 +459,8 @@ export interface SponsoredEvent {
   checkin_radius_m?: number;
   /** The brand declined this proposal (0139); status is then withdrawn. */
   brand_declined_at?: string | null;
+  /** Set while the brand has accepted another event for the same campaign (0144). */
+  brand_held_at?: string | null;
   brand_decline_reason?: string | null;
   artist_display_name: string | null;
   budget_gbp: number | null;
