@@ -8,6 +8,7 @@ import { ErrorBanner } from "@/components/onboarding/parts";
 import { formatGbp } from "@/lib/billing";
 import { displayUrl } from "@/lib/urls";
 import { INVOICE } from "@/lib/constants";
+import { CopySurveyLinkButton } from "@/components/surveys/CopySurveyLinkButton";
 import { SURVEY_TYPE_LABELS, ownSurveyIdFromLink, vatFor, type CampaignOrderForm, type SurveyType } from "@/lib/order-forms";
 import { saveOrderForm, type OrderFormState } from "../../../order-form-actions";
 
@@ -440,6 +441,8 @@ export interface SurveyOption {
   status: string;
   /** The survey's preview-link token (0143), once a link has been made. */
   previewToken?: string | null;
+  /** The real survey link, set only when it is published, public and pre-event. */
+  liveUrl?: string | null;
 }
 
 /**
@@ -494,6 +497,14 @@ function SurveyLinkField({
         ))}
         <option value="__other">Other link…</option>
       </select>
+      {choice && choice !== "__other" && (
+        <div className="mt-2">
+          <CopySurveyLinkButton
+            templateId={choice}
+            liveUrl={surveys.find((x) => x.id === choice)?.liveUrl ?? null}
+          />
+        </div>
+      )}
       {choice === "__other" && (
         <input
           aria-label={`${label} link`}
