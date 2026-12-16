@@ -88,7 +88,7 @@ export default async function ArtistPendingPage({
     <div className="space-y-6">
       <PageHeader
         title="Waiting on artists"
-        subtitle="Open sponsorships where an artist still has something to do — and why people on those events may not have their discount code yet."
+        subtitle="Open partnerships where an artist still has something to do — and why people on those events may not have their discount code yet."
       />
 
       {notice && NOTICES[notice] && (
@@ -154,7 +154,7 @@ export default async function ArtistPendingPage({
         <EmptyState
           icon="✅"
           title={filter ? "Nothing pending for this" : "Nothing waiting on artists"}
-          body="Every open sponsorship has what it needs from its artist."
+          body="Every open partnership has what it needs from its artist."
         />
       ) : (
         <ul className="space-y-3">

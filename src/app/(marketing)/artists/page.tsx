@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Marquee } from "@/components/site/Marquee";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { SiteFaqList } from "@/components/site/SiteFaqList";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "For artists & organisers",
+export const metadata = pageMetadata({
+  path: "/artists",
+  title: "Artist & Event Organiser Partnerships | Live En Synergy",
   description:
-    "Share brand-funded research campaigns with your community and give your audience ticket discounts for taking part. Live En Synergy manages the research and the brand.",
-};
+    "Partner with Live En Synergy to bring brand-funded audience engagement campaigns and event incentives to your live events and audiences.",
+});
 
 /**
  * "For artists & organisers" (Figma "Artist & Organisers" page, Nov 2026).
@@ -71,7 +73,7 @@ const THREE_SIDES = [
 
 const FAQS = [
   { q: "Do I need to find a brand myself?", a: "Not at all! You can simply approach Live En Synergy with details about your event and audience, and we can explore suitable brand opportunities and manage the brand relationship on your behalf. If you already have a potential brand partner in mind, or know a brand that may be interested in supporting your event, we’re equally happy to work with you to coordinate the campaign. All campaigns are subject to suitability and agreement between the relevant parties." },
-  { q: "Am I entering a direct sponsorship agreement with the brand?", a: "No. Under our standard model, your partnership is with Live En Synergy. We manage the campaign and all arrangements with the brand separately, while working directly with you to agree your event’s role and participation. This keeps the process straightforward, with clear arrangements for everyone involved." },
+  { q: "Am I entering a direct partnership agreement with the brand?", a: "No. Under our standard model, your partnership is with Live En Synergy. We manage the campaign and all arrangements with the brand separately, while working directly with you to agree your event’s role and participation. This keeps the process straightforward, with clear arrangements for everyone involved." },
   { q: "Who manages the survey?", a: "Live En Synergy manages and hosts the survey on our platform. We work closely with you to coordinate the campaign details, streamline the process and arrange the necessary event and ticketing details to ensure a smooth experience." },
   { q: "Can we use our existing ticketing platform?", a: "Absolutely! We’re happy to work with your existing ticketing platform. We’ll discuss your current setup with you and make sure it can support the agreed discount-code arrangements before confirming the campaign." },
   { q: "Will my event receive a direct payment?", a: "Every campaign is different, and the financial arrangements will depend on the agreed campaign structure. Where applicable, payments for ticket incentives or other agreed arrangements will be discussed with you in advance, so you know exactly what to expect before confirming your participation." },
@@ -101,10 +103,12 @@ export default function ArtistsPage() {
             <span className="h-[2px] w-8 bg-[var(--color-les-lime)]" />
             <p className="les-eyebrow">Artists & organisers</p>
           </div>
-          <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(64px, 14vw, 200px)", lineHeight: 0.85 }}>
-            Create
+          <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(44px, 9vw, 136px)", lineHeight: 0.88 }}>
+            Bring more
             <br />
-            more <span className="text-[var(--color-les-lime)]">value.</span>
+            opportunities
+            <br />
+            to your <span className="text-[var(--color-les-lime)]">live events.</span>
           </h1>
           <div className="mt-12 grid gap-8 border-t border-[var(--color-les-line)] pt-10 lg:grid-cols-[1fr_1.2fr_auto] lg:items-end">
             <p className="les-poster text-[26px] text-[var(--color-les-cream)]">

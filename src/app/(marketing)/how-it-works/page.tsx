@@ -2,12 +2,14 @@ import Link from "next/link";
 import { HELP_CATEGORIES, HELP_STEPS } from "@/lib/help-centre";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { HelpCentre } from "./HelpCentre";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "How it works",
+export const metadata = pageMetadata({
+  path: "/how-it-works",
+  title: "How Live En Synergy Works | From Engagement to Insights",
   description:
-    "How Live En Synergy connects brands, artists, event organisers and audiences through research-led campaigns — the journey step by step, and answers to every common question.",
-};
+    "Discover how Live En Synergy connects brands, artists and audiences through research campaigns, interactive surveys, event incentives and actionable insights.",
+});
 
 /**
  * How it works + help centre (Figma "How It Works" page, Nov 2026). Replaces
@@ -35,9 +37,11 @@ export default async function HowItWorksPage({ searchParams }: { searchParams: P
           <div>
             <p className="les-eyebrow mb-6">How it works</p>
             <h1 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(56px, 10vw, 140px)", lineHeight: 0.88 }}>
-              From objectives
+              One connected
               <br />
-              to <span className="text-[var(--color-les-lime)]">insight.</span>
+              experience.
+              <br />
+              <span className="text-[var(--color-les-lime)]">Shared value.</span>
             </h1>
             <p className="les-poster mt-8 text-[24px] text-[var(--color-les-cream)]">One connected journey. Meaningful impact.</p>
             <p className="mt-4 max-w-[540px] text-lg leading-relaxed text-[var(--color-les-muted)]">

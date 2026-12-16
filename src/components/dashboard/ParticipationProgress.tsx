@@ -115,7 +115,7 @@ export function ParticipationProgress({
     return (
       <p className="rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
         This registration wasn&apos;t accepted — thanks for your interest.
-        Questions? Message the Live·En·Synergy team.
+        Questions? Message the Live En Synergy team.
       </p>
     );
   }

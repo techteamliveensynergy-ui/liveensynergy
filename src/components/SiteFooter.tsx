@@ -17,6 +17,7 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
     heading: "Company",
     items: [
       { href: "/about", label: "About us" },
+      { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Contact" },
       { href: "/how-it-works#faqs", label: "FAQs" },
       { href: "/auth/sign-up", label: "Get started" },

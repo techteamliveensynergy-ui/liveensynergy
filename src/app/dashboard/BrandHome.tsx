@@ -196,7 +196,7 @@ export async function BrandHome({ profile }: { profile: Profile }) {
           {!brand
             ? "Finish your brand profile to start requesting partnership campaigns."
             : campaigns.length === 0 && requests.length === 0
-              ? "Request your first partnership campaign — the Live·En·Synergy team matches it with artists and events."
+              ? "Request your first partnership campaign — the Live En Synergy team matches it with artists and events."
               : `You have ${activeCampaigns} active campaign${activeCampaigns === 1 ? "" : "s"}${
                   requests.length > 0
                     ? ` and ${requests.length} request${requests.length === 1 ? "" : "s"} with our team`

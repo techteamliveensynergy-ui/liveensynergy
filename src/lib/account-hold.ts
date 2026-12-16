@@ -16,8 +16,8 @@ export type AccountHold = { onHold: false } | { onHold: true; until: string | nu
 
 export function holdMessage(until: string | null): string {
   return until
-    ? `Your account is on hold until ${formatDateTime(until)} (UK time). You'll be able to sign in again then. If you think this is a mistake, please contact the Live·En·Synergy team.`
-    : "Your account is on hold. Please contact the Live·En·Synergy team if you think this is a mistake.";
+    ? `Your account is on hold until ${formatDateTime(until)} (UK time). You'll be able to sign in again then. If you think this is a mistake, please contact the Live En Synergy team.`
+    : "Your account is on hold. Please contact the Live En Synergy team if you think this is a mistake.";
 }
 
 export function holdFromProfile(p: { is_active: boolean | null; suspended_until: string | null } | null): AccountHold {

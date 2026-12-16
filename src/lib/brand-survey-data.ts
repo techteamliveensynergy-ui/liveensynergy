@@ -39,7 +39,7 @@ export async function brandSurveyDataStatus(supabase: SupabaseClient, templateId
 /** Why the data is (or isn't yet) available, in the brand's words. */
 export function brandDataAvailability(s: BrandSurveyDataStatus): string {
   if (s.close_reason) return `Survey closed — ${CLOSE_REASON_LABELS[s.close_reason] ?? s.close_reason}.`;
-  if (s.shared_at) return "Shared early by the Live·En·Synergy team.";
+  if (s.shared_at) return "Shared early by the Live En Synergy team.";
   return s.kind === "pre_event"
     ? "Available once the survey closes — the day after your event."
     : "Available once the survey closes — when the campaign is completed.";

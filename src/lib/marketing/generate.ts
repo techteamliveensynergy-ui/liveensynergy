@@ -35,7 +35,7 @@ export function isGenerateConfigured(): boolean {
   return !!process.env.OPENAI_API_KEY?.trim();
 }
 
-const SYSTEM_PROMPT = `You write short promotional emails for Live·En·Synergy, a UK platform where brands partner with live events. The email goes, on behalf of one brand, to people who attended or registered for that brand's partnered events and agreed to hear from it.
+const SYSTEM_PROMPT = `You write short promotional emails for Live En Synergy, a UK platform where brands partner with live events. The email goes, on behalf of one brand, to people who attended or registered for that brand's partnered events and agreed to hear from it.
 
 Write in plain British English. Warm, specific, brief: a subject under 60 characters, a preview line under 90, a headline under 70, a body of 2–4 short sentences.
 

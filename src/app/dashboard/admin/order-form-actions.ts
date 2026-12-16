@@ -37,7 +37,7 @@ function orderFormLink(id: string): string {
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   return origin
     ? `${origin}/order-forms/${id}`
-    : "your Live·En·Synergy dashboard, under Campaigns";
+    : "your Live En Synergy dashboard, under Campaigns";
 }
 
 /**

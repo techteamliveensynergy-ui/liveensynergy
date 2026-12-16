@@ -39,7 +39,7 @@ export default async function AccessLinkPage({ params }: { params: Promise<{ tok
   const reset = link.type === "recovery";
   return (
     <AuthShell
-      title={reset ? "Reset your password" : "Sign in to Live·En·Synergy"}
+      title={reset ? "Reset your password" : "Sign in to Live En Synergy"}
       subtitle={
         reset
           ? "One more step: continue to choose a new password. You'll be signed in afterwards."

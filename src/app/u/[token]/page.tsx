@@ -47,7 +47,7 @@ export default async function UnsubscribePage({
         <h1 className="text-xl font-semibold">You&apos;re unsubscribed</h1>
         <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
           {done === "all"
-            ? "You won't receive partner newsletters or promotions from any brand on Live·En·Synergy."
+            ? "You won't receive partner newsletters or promotions from any brand on Live En Synergy."
             : `You won't receive newsletters or promotions from ${brand} any more.`}{" "}
           Account emails (sign-in links, your discount codes, event updates) still reach you.
         </p>
@@ -73,7 +73,7 @@ export default async function UnsubscribePage({
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             {state.status === "unsubscribed" || state.all_blocked
               ? `You're already unsubscribed from ${brand}. You can also stop emails from every partner brand.`
-              : `Stop newsletters and promotions from ${brand}, or from every partner brand on Live·En·Synergy.`}
+              : `Stop newsletters and promotions from ${brand}, or from every partner brand on Live En Synergy.`}
           </p>
           <form method="post" action={`/api/marketing/unsubscribe/${token}`} className="mt-5 space-y-2">
             {state.status !== "unsubscribed" && !state.all_blocked && (
@@ -100,7 +100,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-screen place-items-center bg-[var(--color-mist)] px-5 py-16">
       <div className="card w-full max-w-md p-8">
-        <p className="mb-4 font-display text-sm font-semibold text-[var(--color-ink-soft)]">Live·En·Synergy</p>
+        <p className="mb-4 font-display text-sm font-semibold text-[var(--color-ink-soft)]">Live En Synergy</p>
         {children}
       </div>
     </main>

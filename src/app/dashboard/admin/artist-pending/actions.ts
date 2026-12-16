@@ -12,7 +12,7 @@ const KINDS: readonly ArtistPendingKind[] = ["agreement", "fulfilment", "codes",
 
 /** What the reminder asks for, and where it sends the artist. */
 const ASK: Record<ArtistPendingKind, { what: string; anchor: string }> = {
-  agreement: { what: "agree to the sponsorship", anchor: "" },
+  agreement: { what: "agree to the partnership", anchor: "" },
   fulfilment: { what: "review and consent to the fulfilment form", anchor: "#fulfilment" },
   codes: { what: "confirm the discount codes", anchor: "#discount-codes" },
   codes_out: { what: "add more discount codes", anchor: "#discount-codes" },

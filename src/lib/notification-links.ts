@@ -57,7 +57,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/survey\//, "Back to the survey"],
 ];
 
-export const DEFAULT_ACTION_LABEL = "Open in Live·En·Synergy";
+export const DEFAULT_ACTION_LABEL = "Open in Live En Synergy";
 
 export function actionLabelFor(path: string): string {
   for (const [re, label] of LABELS) if (re.test(path)) return label;

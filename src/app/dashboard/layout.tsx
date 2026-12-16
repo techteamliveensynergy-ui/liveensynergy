@@ -43,7 +43,7 @@ export default async function DashboardLayout({
           <h1 className="mt-3 font-display text-xl font-bold text-[var(--color-ink)]">Account deactivated</h1>
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             Your account has been deactivated. If you think this is a mistake,
-            please contact the Live·En·Synergy team.
+            please contact the Live En Synergy team.
           </p>
           <form action="/auth/sign-out" method="post" className="mt-5">
             <button type="submit" className="btn btn-ghost">

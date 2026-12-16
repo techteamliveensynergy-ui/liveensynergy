@@ -202,7 +202,7 @@ export default async function MessagesPage({
    * Best available label for a party: yourself, the team, the act or brand,
    * their own name, or their role as a fallback.
    *
-   * Admins are always "Live·En·Synergy team" to everyone but themselves — a
+   * Admins are always "Live En Synergy team" to everyone but themselves — a
    * support thread is with the team, not with a named member of staff, and
    * that's how the rest of the product already words it.
    *
@@ -214,7 +214,7 @@ export default async function MessagesPage({
     if (!id) return "Someone";
     if (id === profile!.id) return "You";
     const party = parties.get(id);
-    if (party?.role === "admin") return "Live·En·Synergy team";
+    if (party?.role === "admin") return "Live En Synergy team";
     const workspace = workspaceName.get(id);
     if (workspace) return workspace;
     if (party?.full_name) return party.full_name;
@@ -358,13 +358,13 @@ export default async function MessagesPage({
         subtitle={
           isAdmin
             ? "Every user's thread with the team, plus the archived direct chats from before 26 Aug."
-            : "Your conversations with the Live·En·Synergy team — we relay anything between you and brands or artists."
+            : "Your conversations with the Live En Synergy team — we relay anything between you and brands or artists."
         }
       />
 
       {notice === "support" && (
         <p className="mb-5 rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
-          You&apos;re now in a thread with the Live·En·Synergy team. We respond
+          You&apos;re now in a thread with the Live En Synergy team. We respond
           within 48 hours.
         </p>
       )}
@@ -377,7 +377,7 @@ export default async function MessagesPage({
       {notice === "admin-thread" && (
         <p className="mb-5 rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
           Thread open. Send the first message below — it reaches them under
-          &ldquo;With Live·En·Synergy team&rdquo;.
+          &ldquo;With Live En Synergy team&rdquo;.
         </p>
       )}
 
@@ -387,7 +387,7 @@ export default async function MessagesPage({
         <div className="mb-5 flex flex-wrap gap-2">
           <TabLink
             href="/dashboard/messages"
-            label="With Live·En·Synergy team"
+            label="With Live En Synergy team"
             count={supportThreads.length}
             active={tab === "support"}
           />
@@ -478,7 +478,7 @@ export default async function MessagesPage({
                       {conv.brand_profile_id === profile!.id ||
                       conv.partner_profile_id === profile!.id
                         ? conv.kind === "support"
-                          ? "Live·En·Synergy team"
+                          ? "Live En Synergy team"
                           : conv.brand_profile_id === profile!.id
                             ? "You reached out"
                             : "Incoming enquiry"
@@ -695,7 +695,7 @@ function threadTitle(conv: ConversationRow) {
       ? `${conv.campaigns.campaign_name} (${conv.campaigns.reference})`
       : `Campaign ${conv.campaigns.reference}`;
   if (conv.event_listings) return conv.event_listings.name;
-  return conv.kind === "support" ? "Live·En·Synergy team" : "Direct message";
+  return conv.kind === "support" ? "Live En Synergy team" : "Direct message";
 }
 
 function TabLink({

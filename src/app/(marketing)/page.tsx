@@ -5,6 +5,15 @@ import { LiveEventCards } from "@/components/site/LiveEventCards";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicLiveEvents } from "@/lib/public-event";
 import { FAQS } from "@/lib/faqs";
+import { pageMetadata, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { publicOrigin } from "@/lib/public-origin";
+
+export const metadata = pageMetadata({
+  path: "/",
+  title: "Live En Synergy | Where Brands, Artists & Audiences Win Together",
+  description:
+    "Live En Synergy connects brands, artists and audiences through interactive research, audience engagement and brand-funded incentives linked to live events.",
+});
 
 /**
  * Home page in the public-site design (#82): lime hero, marquee, the three
@@ -81,8 +90,26 @@ export default async function HomePage() {
   const prices = ((pkgRows ?? []) as { price_gbp: number }[]).map((p) => Number(p.price_gbp));
   const fromPrice = prices.length ? Math.min(...prices) : null;
 
+  // Who we are, for search engines (brand-name results): Organization + WebSite.
+  const origin = publicOrigin();
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: origin,
+      logo: `${origin}/icon.png`,
+      description: SITE_DESCRIPTION,
+    },
+    { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: origin },
+  ];
+
   return (
     <div className="overflow-x-hidden">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
         {/* Hero */}
         <section className="les-wedge-down relative flex min-h-[85vh] flex-col justify-center overflow-hidden bg-[var(--color-les-lime)] px-5 pb-40 pt-20 md:px-10">
           <p
@@ -104,11 +131,11 @@ export default async function HomePage() {
               <br />
               artists &amp; audiences
               <br />
-              meet.
+              win together.
             </h1>
             <p className="mt-10 max-w-[600px] text-lg leading-relaxed text-[var(--color-les-ink)]">
               Brands reach real live-event audiences and learn what they think. Artists get partnered. Fans share their
-              view and get a discount code for it.
+              view and can unlock a ticket discount for eligible campaigns.
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <Link href="/brands" className="btn btn-dark h-[52px] px-8">
@@ -131,6 +158,38 @@ export default async function HomePage() {
         </section>
 
         <Marquee words={["Brands", "Artists", "Audiences", "Live events"]} />
+
+        {/* What Live En Synergy is — the readable intro from the indexing brief (14 Dec) */}
+        <section className="px-5 pt-24 md:px-10">
+          <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[5fr_7fr]">
+            <div>
+              <p className="les-eyebrow mb-4">About Live En Synergy</p>
+              <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(36px, 5vw, 64px)" }}>
+                Bringing brand insights, audience engagement and live events together.
+              </h2>
+            </div>
+            <div className="flex flex-col gap-5 text-[16px] leading-relaxed text-[var(--color-les-muted)]">
+              <p>
+                Live En Synergy is an audience engagement and brand insights platform that brings brands, artists, event
+                organisers and audiences together through interactive research campaigns linked to live events.
+              </p>
+              <p>
+                We help brands connect with audiences, understand consumer preferences and gather meaningful insights
+                through branded surveys and audience participation. In collaboration with artists and event organisers,
+                our platform creates opportunities for audiences to take part in engaging campaigns and receive
+                event-related incentives, such as ticket discounts.
+              </p>
+              <p>
+                From brand awareness and audience engagement to consumer research and actionable insights, Live En Synergy
+                creates a connected experience that delivers value for brands, supports live events and gives audiences
+                more reasons to participate.
+              </p>
+              <p className="text-[var(--color-les-cream)]">
+                Discover a new way to connect brands with the energy of live events through Live En Synergy.
+              </p>
+            </div>
+          </div>
+        </section>
 
         {/* Three sides */}
         <section className="px-5 py-24 md:px-10">

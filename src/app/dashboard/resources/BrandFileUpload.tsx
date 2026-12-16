@@ -44,7 +44,7 @@ export function BrandFileUpload({ hint }: { hint: string }) {
           <input type="radio" name="visibility" value="partners" defaultChecked /> Our team and your partner artists
         </label>
         <label className="inline-flex items-center gap-2">
-          <input type="radio" name="visibility" value="team" /> Only the Live·En·Synergy team
+          <input type="radio" name="visibility" value="team" /> Only the Live En Synergy team
         </label>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">

@@ -7,7 +7,7 @@ import { holdFromProfile } from "@/lib/account-hold";
 
 /**
  * Our own "reset your password" email (Testing notes 7 Nov: the Supabase email
- * didn't mention Live·En·Synergy and its link landed on localhost).
+ * didn't mention Live En Synergy and its link landed on localhost).
  *
  * The Admin API makes the recovery token without sending anything; the link
  * points straight at our /auth/callback with `token_hash` (which works on any

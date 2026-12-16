@@ -1,8 +1,35 @@
 import { LegalTabs } from "@/components/LegalTabs";
+import { LegalDocument } from "@/components/legal/LegalDocument";
+import { renderLegalDoc } from "@/lib/legal-doc";
+import { newLegalInForce } from "@/lib/legal-versions";
+import privacy2027 from "@/content/legal/privacy-2027";
 
 export const metadata = { title: "Privacy Policy" };
 
+/** Re-render hourly so the 01 January 2027 policy replaces this page without a redeploy. */
+export const revalidate = 3600;
+
+/**
+ * The client's full Privacy Policy (Version 1.1, 01 January 2027) is generated
+ * into src/content/legal/privacy-2027.ts and shown from that day; until then
+ * the earlier summary below stays (src/lib/legal-versions.ts).
+ */
 export default function PrivacyPage() {
+  if (!newLegalInForce()) return <PreviousPrivacyPage />;
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+      <LegalTabs active="/privacy" />
+      <LegalDocument
+        doc={renderLegalDoc(privacy2027)}
+        eyebrow="Privacy Policy"
+        title="Privacy Policy"
+        contactLine="Questions about this policy:"
+      />
+    </div>
+  );
+}
+
+function PreviousPrivacyPage() {
   return (
     <div>
       <div className="mx-auto max-w-3xl px-5 py-16 md:py-24">

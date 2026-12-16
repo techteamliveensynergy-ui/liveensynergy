@@ -79,7 +79,7 @@ export default async function DiscoverCampaignsPage({
 
       {q.registered === "1" && (
         <p className="mb-5 rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
-          ✓ Interest sent. The Live·En·Synergy team has been notified and will
+          ✓ Interest sent. The Live En Synergy team has been notified and will
           come back to you within 48 hours — you don&apos;t need to contact the
           brand yourself.
         </p>

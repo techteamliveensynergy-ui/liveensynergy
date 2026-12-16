@@ -23,7 +23,7 @@ export default async function EmailBrandingPage() {
     <div>
       <PageHeader
         title="Email branding"
-        subtitle="How every email from Live·En·Synergy looks. Each email's own wording is under Notification setup."
+        subtitle="How every email from Live En Synergy looks. Each email's own wording is under Notification setup."
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <BrandingForm branding={branding} />

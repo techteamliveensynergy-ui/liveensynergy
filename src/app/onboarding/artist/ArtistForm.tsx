@@ -46,7 +46,7 @@ export function ArtistForm({
 
       <FormSection
         title="Account info & profile"
-        description="This form covers both artists and event organisers — the two are one account type on Live·En·Synergy. Give your act's, company's or festival's name wherever it asks for an artist name."
+        description="This form covers both artists and event organisers — the two are one account type on Live En Synergy. Give your act's, company's or festival's name wherever it asks for an artist name."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field

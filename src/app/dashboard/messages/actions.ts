@@ -177,7 +177,7 @@ export async function recallMessage(
  * The admin console could only ever reply to a thread somebody else had
  * started, so there was no way to open a conversation with a user who hadn't
  * written in first (10 Aug standup). This reuses the support-thread shape, so
- * the user finds it under "With Live·En·Synergy team" exactly where they'd
+ * the user finds it under "With Live En Synergy team" exactly where they'd
  * expect a message from us — no new inbox, no new notification plumbing.
  */
 export async function startAdminThread(formData: FormData) {
@@ -229,7 +229,7 @@ export async function startAdminThread(formData: FormData) {
 }
 
 /**
- * Starts a chat with the Live·En·Synergy team under a heading. A user can have
+ * Starts a chat with the Live En Synergy team under a heading. A user can have
  * several, one per topic (0102); the same heading reopens that thread. An
  * optional first message is posted and the team is told.
  */

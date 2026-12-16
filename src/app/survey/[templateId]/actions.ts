@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notifications";
-import { TERMS_VERSION } from "@/lib/terms";
+import { currentTermsVersion } from "@/lib/terms";
 import { validateAnswers, type SurveyAnswerDraft } from "@/lib/surveys";
 import { SURVEY_HONEYPOT_FIELD, SURVEY_RATE_LIMITS } from "@/lib/survey-abuse-constants";
 import {
@@ -593,7 +593,7 @@ export async function startSurveyAccount(
       full_name: `${firstName} ${lastName}`.trim(),
       role: "audience",
       terms_accepted_at: new Date().toISOString(),
-      terms_version: TERMS_VERSION,
+      terms_version: currentTermsVersion(),
       survey_account: true,
       // Pre-fills audience onboarding later (src/app/onboarding/audience).
       phone_country_code: phoneCountryCode,

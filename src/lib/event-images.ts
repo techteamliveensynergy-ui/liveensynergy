@@ -56,12 +56,19 @@ export interface EventImage {
   isPlaceholder: boolean;
 }
 
-/** The image to render for an event, falling back by category. */
+/**
+ * The image to render for an event, falling back by category. Pass the event's
+ * name where the picture is public: the organiser's artwork then gets an
+ * event-specific alt text (indexing brief, 14 Dec) instead of an empty one.
+ */
 export function eventImage(
   imageUrl: string | null | undefined,
   category?: string | null,
+  eventName?: string | null,
 ): EventImage {
-  if (imageUrl) return { src: imageUrl, alt: "", isPlaceholder: false };
+  if (imageUrl) {
+    return { src: imageUrl, alt: eventName ? `Official promotional artwork for ${eventName}` : "", isPlaceholder: false };
+  }
   return {
     src: placeholderForCategory(category),
     alt: category ? `${category} event` : "Live event",

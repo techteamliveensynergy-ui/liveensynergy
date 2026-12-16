@@ -3,9 +3,15 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatEventDateTime } from "@/lib/event-time";
 import { eventImage } from "@/lib/event-images";
+import { pageMetadata } from "@/lib/seo";
 import { getPublicLiveEvents } from "@/lib/public-event";
 
-export const metadata = { title: "Events" };
+export const metadata = pageMetadata({
+  path: "/events",
+  title: "Explore Live Events & Campaigns | Live En Synergy",
+  description:
+    "Explore live events featured on Live En Synergy and discover opportunities to participate in interactive campaigns and access event-related benefits.",
+});
 
 /**
  * The public events page: only live research campaigns, through
@@ -46,6 +52,17 @@ export default async function EventsPage({
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-16 md:py-24">
+      <header className="mb-10">
+        <span className="chip">Events</span>
+        <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[var(--color-ink)] md:text-5xl">
+          Explore events with benefits.
+        </h1>
+        <p className="mt-3 max-w-2xl text-[var(--color-ink-soft)]">
+          Discover upcoming live events and take part in their research campaigns. Eligible participants can unlock
+          ticket discounts and other event-related benefits.
+        </p>
+      </header>
+
       {all.length > 0 && (
         <form method="get" role="search" className="mb-10 flex flex-wrap items-end gap-3" data-testid="events-search">
           <label className="min-w-[14rem] flex-1 text-sm">
@@ -95,11 +112,11 @@ export default async function EventsPage({
       {live.length > 0 && (
         <section className="mb-16">
           <span className="chip">Live now</span>
-          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[var(--color-ink)] md:text-4xl">
-            Take part, get a ticket discount
-          </h1>
+          <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] md:text-3xl">
+            Discover upcoming events
+          </h2>
           <p className="mt-3 max-w-2xl text-[var(--color-ink-soft)]">
-            Answer a short survey for one of these events and get a discount code for your ticket.
+            Answer a short survey for one of these events. Eligible responses unlock a discount code for your ticket.
           </p>
           {filtering && (
             <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
@@ -108,7 +125,7 @@ export default async function EventsPage({
           )}
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {live.map((e) => {
-              const image = eventImage(e.banner_url, e.category);
+              const image = eventImage(e.banner_url, e.category, e.name);
               const when = formatEventDateTime({ date: e.event_date, time: e.start_time, timeZone: e.timezone });
               return (
                 <Link
@@ -146,11 +163,7 @@ export default async function EventsPage({
 
       {all.length === 0 && (
         <>
-          <span className="chip">Live now</span>
-          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-[var(--color-ink)] md:text-4xl">
-            Events
-          </h1>
-          <div className="mt-8 rounded-3xl border border-[var(--color-les-line)] p-10 text-center text-[var(--color-ink-soft)]">
+          <div className="rounded-3xl border border-[var(--color-les-line)] p-10 text-center text-[var(--color-ink-soft)]">
             No events are open for sign-up right now — check back soon.
           </div>
         </>

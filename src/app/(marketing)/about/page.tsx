@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Marquee } from "@/components/site/Marquee";
 import { FinalCta } from "@/components/site/FinalCta";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "About us",
+export const metadata = pageMetadata({
+  path: "/about",
+  title: "About Live En Synergy | Connecting Brands & Live Events",
   description:
-    "Live En Synergy brings brand research, audience participation and ticket incentives together to create more reasons for people to go to live events.",
-};
+    "Discover Live En Synergy, a platform bringing brands, artists, event organisers and audiences together through research, engagement and live experiences.",
+});
 
 /**
  * About, in the public-site design (#82). Rewritten on the current model:
@@ -55,9 +57,11 @@ export default function AboutPage() {
             <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Our story</p>
           </div>
           <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "clamp(52px, 9vw, 120px)" }}>
-            Partnership,
+            Creating more value
             <br />
-            re-imagined.
+            around live
+            <br />
+            experiences.
           </h1>
           <div className="mt-10 max-w-[680px] space-y-5 text-lg leading-relaxed text-[var(--color-les-ink)]">
             <p>

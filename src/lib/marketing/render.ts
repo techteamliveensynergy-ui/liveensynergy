@@ -193,7 +193,7 @@ export function renderCampaignEmail(input: RenderInput): { html: string; text: s
     <p class="les-soft" style="margin:0 0 8px;font-family:${font};font-size:12px;line-height:18px;color:${p.soft};">${esc(whyReceived(t.brand_name))}</p>
     ${t.physical_address ? `<p class="les-soft" style="margin:0 0 8px;font-family:${font};font-size:12px;line-height:18px;color:${p.soft};">${esc(t.physical_address)}</p>` : ""}
     <p class="les-soft" style="margin:0;font-family:${font};font-size:12px;line-height:18px;color:${p.soft};">
-      Sent by Live·En·Synergy on behalf of ${esc(t.brand_name)}. <a href="${unsub}" style="color:${p.soft};text-decoration:underline;">Unsubscribe</a>
+      Sent by Live En Synergy on behalf of ${esc(t.brand_name)}. <a href="${unsub}" style="color:${p.soft};text-decoration:underline;">Unsubscribe</a>
     </p>
   </td></tr>`;
 

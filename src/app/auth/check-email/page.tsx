@@ -52,7 +52,7 @@ export default async function CheckEmailPage({
         </div>
 
         <ol className="space-y-2 text-sm text-[var(--color-ink-soft)]">
-          <li>1. Open the email from Live·En·Synergy (it can take a minute or two).</li>
+          <li>1. Open the email from Live En Synergy (it can take a minute or two).</li>
           <li>2. Click the confirmation link — ideally on this device and browser.</li>
           <li>3. Finish your profile, and you&apos;re in.</li>
         </ol>

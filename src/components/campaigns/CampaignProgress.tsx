@@ -128,7 +128,7 @@ export function CampaignProgress({
       <p className="mt-1.5 text-xs text-[var(--color-ink-soft)]">
         Questions?{" "}
         <Link href="/dashboard/messages?tab=support" className="underline">
-          Message the Live·En·Synergy team
+          Message the Live En Synergy team
         </Link>
       </p>
     </div>

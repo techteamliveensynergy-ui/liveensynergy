@@ -89,8 +89,8 @@ export default async function SponsoredPage() {
           title="No partnered events yet"
           body={
             isBrand
-              ? "Request a campaign and the Live·En·Synergy team matches it with artists. Proposed events appear here for you to agree."
-              : "When the Live·En·Synergy team proposes your event for a brand's campaign, it appears here to review and agree."
+              ? "Request a campaign and the Live En Synergy team matches it with artists. Proposed events appear here for you to agree."
+              : "When the Live En Synergy team proposes your event for a brand's campaign, it appears here to review and agree."
           }
           cta={
             isBrand
