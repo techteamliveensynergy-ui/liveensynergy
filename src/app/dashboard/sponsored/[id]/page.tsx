@@ -784,7 +784,13 @@ export default async function SponsoredEventPage({
                 />
               </div>
             )}
-            {!locked && (isBrand || myAgreed) && (
+            {!locked && isBrand && !myAgreed && event.brand_held_at && (
+              <p className="w-full rounded-xl bg-[var(--color-mist)] p-3 text-sm text-[var(--color-ink-soft)]">
+                You&apos;ve accepted another event for this campaign, so this one is on hold. It comes back here if that
+                one falls through.
+              </p>
+            )}
+            {!locked && (isBrand || myAgreed) && !(isBrand && !myAgreed && event.brand_held_at) && (
               <form action={toggleAgreement}>
                 <input type="hidden" name="id" value={event.id} />
                 {myAgreed ? (

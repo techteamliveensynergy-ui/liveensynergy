@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/format";
 import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
 
 import { ProfileLinks } from "@/components/dashboard/ProfileLinks";
+import { ProposedEventsPanel } from "./ProposedEventsPanel";
 /** Brand-facing words for where a campaign is (the badge says the stage). */
 const CAMPAIGN_STAGE_NEXT: Record<CampaignStageKey, string> = {
   awaiting_order_form: "Our team is sending your Campaign Order Form to approve — the invoice follows.",
@@ -106,6 +107,19 @@ export async function BrandHome({ profile }: { profile: Profile }) {
   ]);
   checkedInCount = checkedIn.count ?? 0;
 
+  // Who runs each proposed event, for the Proposed events panel.
+  const proposalArtistIds = [...new Set(sponsored.filter((x) => x.status === "in_progress" && x.artist_profile_id).map((x) => x.artist_profile_id as string))];
+  const artistNames = new Map<string, string>();
+  if (proposalArtistIds.length > 0) {
+    const { data: artistRows } = await supabase
+      .from("public_artist_profiles")
+      .select("profile_id, artist_name, stage_name")
+      .in("profile_id", proposalArtistIds);
+    for (const a of (artistRows ?? []) as { profile_id: string; artist_name: string | null; stage_name: string | null }[]) {
+      artistNames.set(a.profile_id, a.stage_name || a.artist_name || "");
+    }
+  }
+
   // What's next (QA 9 Nov: brands had no "what do I do now?"). What needs the
   // brand comes first; then where each campaign is with the team.
   const campaignName = (id: string | null | undefined) => {
@@ -134,13 +148,16 @@ export async function BrandHome({ profile }: { profile: Profile }) {
       needsYou: true,
     });
   }
-  for (const e of sponsored.filter((x) => x.status === "in_progress" && !x.brand_agreed && !x.cancelled_at)) {
+  // Proposed events have their own panel below (accept / decline, grouped by
+  // campaign); here a single line points to it.
+  const toDecide = sponsored.filter((x) => x.status === "in_progress" && !x.brand_agreed && !x.cancelled_at && !x.brand_held_at);
+  if (toDecide.length > 0) {
     nextItems.push({
-      key: `prop-${e.id}`,
-      text: `Review the proposed event: ${e.name}`,
-      detail: "The team has matched your campaign with this event — agree it to go ahead.",
-      href: `/dashboard/sponsored/${e.id}`,
-      cta: "Review",
+      key: "proposals",
+      text: `${toDecide.length} proposed event${toDecide.length === 1 ? "" : "s"} waiting for your decision`,
+      detail: "Accept the one you want for each campaign, or decline the ones you don't.",
+      href: "#proposed-events",
+      cta: "Decide",
       needsYou: true,
     });
   }
@@ -259,7 +276,11 @@ export async function BrandHome({ profile }: { profile: Profile }) {
                     </p>
                     {n.detail && <p className="text-xs text-[var(--color-ink-soft)]">{n.detail}</p>}
                   </div>
-                  <Link href={n.href} className={`btn shrink-0 text-sm ${n.needsYou ? "btn-primary" : "btn-ghost"}`}>
+                  <Link
+                    href={n.href}
+                    {...(n.href.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+                    className={`btn shrink-0 text-sm ${n.needsYou ? "btn-primary" : "btn-ghost"}`}
+                  >
                     {n.cta}
                   </Link>
                 </li>
@@ -268,6 +289,8 @@ export async function BrandHome({ profile }: { profile: Profile }) {
           )}
         </div>
       )}
+
+      {brand && <ProposedEventsPanel campaigns={campaigns} sponsored={sponsored} artistNames={artistNames} />}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         <div className="card p-6">
