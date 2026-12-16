@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { publicOrigin } from "@/lib/public-origin";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -91,8 +92,10 @@ export default async function EditSurveyPage({
     sponsoredEvent = evRows?.[0] ?? null;
   }
 
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "";
-  const publicUrl = `${base}/survey/${tpl.id}`;
+  // publicOrigin() — never empty or localhost, so the copied link always works for others.
+  const publicUrl = `${publicOrigin()}/survey/${tpl.id}`;
+  // The live page only serves a published, public, pre-event survey.
+  const liveLinkWorks = tpl.status === "published" && tpl.is_public && tpl.kind === "pre_event";
 
   return (
     <div>
@@ -169,16 +172,25 @@ export default async function EditSurveyPage({
         ) : null}
       </div>
 
-      {tpl.is_public && tpl.status === "published" && (
+      {liveLinkWorks ? (
         <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="text-sm">
-            <p className="font-medium text-[var(--color-ink)]">Public survey link</p>
+            <p className="font-medium text-[var(--color-ink)]">Live survey link</p>
             <p className="text-[var(--color-ink-soft)]">
-              Share this link anywhere — people create an account or sign in (email or Google) before they answer.
+              The real survey, now published. Share it anywhere — people create an account or sign in (email or Google)
+              before they answer.
             </p>
           </div>
           <CopyLinkButton url={publicUrl} />
         </div>
+      ) : (
+        <p className="mb-6 text-sm text-[var(--color-ink-soft)]">
+          {tpl.status !== "published"
+            ? "The live survey link appears here once the survey is published. Until then, use Preview to share a preview link."
+            : tpl.kind !== "pre_event"
+              ? "Post-event surveys are reached from the event, not by a public link."
+              : "This survey is published but not public, so it has no open link."}
+        </p>
       )}
 
       <details className="card mb-6 p-5">

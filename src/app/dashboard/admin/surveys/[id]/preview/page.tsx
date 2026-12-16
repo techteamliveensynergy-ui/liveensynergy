@@ -76,6 +76,16 @@ export default async function SurveyPreviewPage({
         {previewUrl ? <CopyLinkButton url={previewUrl} /> : <p className="text-sm text-[var(--color-ink-soft)]">Link unavailable (apply migration 0143).</p>}
       </div>
 
+      {tpl.status === "published" && tpl.is_public && tpl.kind === "pre_event" && (
+        <div className="card mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="text-sm">
+            <p className="font-medium text-[var(--color-ink)]">Live survey link</p>
+            <p className="text-[var(--color-ink-soft)]">The survey is published — this is the real link participants use.</p>
+          </div>
+          <CopyLinkButton url={`${publicOrigin()}/survey/${tpl.id}`} />
+        </div>
+      )}
+
       {hiddenCount > 0 && (
         <p className="mb-6 text-sm text-[var(--color-ink-soft)]">
           This survey also collects {hiddenCount} hidden field{hiddenCount === 1 ? "" : "s"} automatically
