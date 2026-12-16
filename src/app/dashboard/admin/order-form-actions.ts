@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/profile";
+import { publicOrigin } from "@/lib/public-origin";
 import { notify } from "@/lib/notifications";
 import { uploadImage, uploadPrivateFile } from "@/lib/storage";
 import { normaliseUrl, type NormalisedUrl } from "@/lib/urls";
@@ -155,20 +156,24 @@ export async function saveOrderForm(
     attachment = { attachment_path: null, attachment_name: null, attachment_size: null };
   }
   const surveyType = str(formData.get("survey_type"));
-  // A survey picked from the campaign's own surveys arrives as a site path
-  // (/dashboard/admin/surveys/<id>/preview) — kept as is; the brand's copy
-  // turns it into a preview they can open (ownSurveyIdFromLink).
-  const ownSurveyPath = (v: FormDataEntryValue | null) => {
-    const raw = String(v ?? "").trim();
-    return /^\/dashboard\/admin\/surveys\/[0-9a-f-]{36}\/preview$/i.test(raw) ? ({ url: raw } as NormalisedUrl) : null;
+  // A survey picked from the campaign's own surveys arrives as "survey:<id>".
+  // It becomes that survey's preview link (0143): an unguessable address that
+  // opens the survey as a participant sees it — draft or published, no sign-in,
+  // nothing saved, no way into the admin portal — which the admin can share
+  // with the brand or colleagues.
+  const ownSurveyPath = async (v: FormDataEntryValue | null) => {
+    const m = String(v ?? "").trim().match(/^survey:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if (!m) return null;
+    const { data: token } = await supabase.rpc("survey_preview_token", { p_template_id: m[1] });
+    return token ? ({ url: `${publicOrigin()}/survey-preview/${token}` } as NormalisedUrl) : ({ error: "That survey no longer exists — pick another." } as NormalisedUrl);
   };
   const surveyLink =
-    ownSurveyPath(formData.get("draft_survey_link")) ??
+    (await ownSurveyPath(formData.get("draft_survey_link"))) ??
     normaliseUrl(formData.get("draft_survey_link"), "The pre-event survey link");
   if (surveyLink.error) return { error: surveyLink.error };
   // Post-event survey (Testing notes 7 Nov) — needs 0117.
   const postLink =
-    ownSurveyPath(formData.get("post_survey_link")) ??
+    (await ownSurveyPath(formData.get("post_survey_link"))) ??
     normaliseUrl(formData.get("post_survey_link"), "The post-event survey link");
   if (postLink.error) return { error: postLink.error };
   const eventLink = normaliseUrl(formData.get("event_link"), "The event link");

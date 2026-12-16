@@ -438,9 +438,9 @@ export interface SurveyOption {
   title: string;
   kind: "pre_event" | "post_event";
   status: string;
+  /** The survey's preview-link token (0143), once a link has been made. */
+  previewToken?: string | null;
 }
-
-const SURVEY_PATH = (id: string) => `/dashboard/admin/surveys/${id}/preview`;
 
 /**
  * Pick one of this campaign's surveys (built in Surveys, linked to the
@@ -463,19 +463,23 @@ function SurveyLinkField({
   preferKind: SurveyOption["kind"];
   optional?: boolean;
 }) {
+  // The form's current link: a preview link (matches a survey's token) or an
+  // older admin-builder link (matches by id) — either preselects that survey.
   const initialId = ownSurveyIdFromLink(initialLink);
-  const known = initialId ? surveys.find((s) => s.id === initialId) : undefined;
+  const known =
+    surveys.find((s) => s.previewToken && initialLink?.includes(s.previewToken)) ??
+    (initialId ? surveys.find((s) => s.id === initialId) : undefined);
   const [choice, setChoice] = useState<string>(known ? known.id : initialLink ? "__other" : "");
   const [other, setOther] = useState(known ? "" : displayUrl(initialLink));
   const sorted = [...surveys].sort((a, b) => (a.kind === preferKind ? -1 : 0) - (b.kind === preferKind ? -1 : 0));
-  const value = choice === "__other" ? other : choice ? SURVEY_PATH(choice) : "";
+  const value = choice === "__other" ? other : choice ? `survey:${choice}` : "";
   return (
     <Field
       label={label}
       htmlFor={`${name}_choice`}
       hint={
         surveys.length
-          ? `Choose this campaign's survey — the brand gets a preview they can open.${optional ? " Optional." : ""}`
+          ? `Choose this campaign's survey — the brand gets a preview link they can open, even before it's published.${optional ? " Optional." : ""}`
           : "No survey is linked to this campaign yet. Build it in Surveys and link it to this campaign, then pick it here — or paste another link."
       }
     >

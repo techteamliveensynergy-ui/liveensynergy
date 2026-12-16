@@ -112,6 +112,15 @@ function Video({ url }: { url: string }) {
  */
 function surveyLinkNode(formId: string | undefined, link: string | null) {
   if (!link) return null;
+  // A preview link (0143) is shared as it is: it opens the survey itself, with no
+  // sign-in and no way into the admin portal.
+  if (/\/survey-preview\/[0-9a-f-]{36}/i.test(link)) {
+    return (
+      <a href={link} target="_blank" rel="noopener noreferrer" className="underline">
+        Open the survey preview ↗
+      </a>
+    );
+  }
   const own = ownSurveyIdFromLink(link);
   if (own && formId) {
     return (
