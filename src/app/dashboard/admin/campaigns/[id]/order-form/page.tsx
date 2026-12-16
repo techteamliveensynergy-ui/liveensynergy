@@ -90,6 +90,18 @@ export default async function AdminOrderFormPage({
     ]);
   if (!campaign) notFound();
 
+  // Each survey's preview link token (0143), so the editor can show which one the
+  // form already points at. Admin-readable only; absent until a link is made.
+  const surveyIds = (surveyRows ?? []).map((r) => r.id as string);
+  const { data: tokenRows } = surveyIds.length
+    ? await supabase.from("survey_preview_links").select("template_id, token").in("template_id", surveyIds)
+    : { data: [] as { template_id: string; token: string }[] };
+  const tokenFor = new Map((tokenRows ?? []).map((t) => [t.template_id, t.token]));
+  const surveyOptions: SurveyOption[] = (surveyRows ?? []).map((r) => ({
+    ...(r as SurveyOption),
+    previewToken: tokenFor.get(r.id as string) ?? null,
+  }));
+
   // Who runs each listing — artists by stage/artist name, legacy organisers
   // by event name, else the profile's own name.
   const owners = [...new Set((listingRows ?? []).map((l) => l.owner_profile_id as string))];
@@ -229,7 +241,7 @@ export default async function AdminOrderFormPage({
             price_gbp: p.price_gbp != null ? Number(p.price_gbp) : null,
           }))}
           invoiceIssued={!!invoice && invoice.status !== "draft"}
-          surveys={(surveyRows ?? []) as SurveyOption[]}
+          surveys={surveyOptions}
         />
       )}
     </div>
