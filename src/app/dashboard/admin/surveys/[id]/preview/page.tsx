@@ -103,7 +103,9 @@ export default async function SurveyPreviewPage({
         <div className="fixed inset-0 z-40 overflow-y-auto bg-[var(--color-mist)]">
           <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-[var(--color-mist)]/90 px-6 py-3 backdrop-blur">
             <p className="text-sm font-semibold">
-              Preview · {tpl.title}{" "}
+              <strong className="font-bold uppercase tracking-wide text-[var(--color-brand)]">This is a preview link</strong>
+              {" · "}
+              {tpl.title}{" "}
               <span className="font-normal text-[var(--color-ink-soft)]">— answers here are never saved</span>
             </p>
             <div className="flex items-center gap-2">
