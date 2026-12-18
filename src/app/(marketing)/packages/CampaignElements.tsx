@@ -34,7 +34,7 @@ export function CampaignElements({ items }: { items: { number: string; title: st
             <span className="pk-display block text-5xl" style={{ color: NUMBER_COLOURS[index % 3] }}>
               {item.number}
             </span>
-            <span className="pk-display mt-8 block text-3xl text-[var(--color-les-cream)]">{item.title}</span>
+            <span className="pk-display mt-8 block text-3xl leading-[1.05] text-[var(--color-les-cream)]">{item.title}</span>
             <span className="mt-4 block text-[15px] leading-6 text-[#7a8c7a]">{item.text}</span>
           </span>
         </button>

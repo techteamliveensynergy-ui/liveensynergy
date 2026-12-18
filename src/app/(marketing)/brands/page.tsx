@@ -2,8 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { placeholderForCategory } from "@/lib/event-images";
-import { Marquee } from "@/components/site/Marquee";
-import { FinalCta } from "@/components/site/FinalCta";
+import { getSitePackages, PACKAGE_DETAILS, gbp, type SitePackage } from "@/lib/site-packages";
 import { BrandJourney } from "./BrandJourney";
 import "./brands.css";
 import { pageMetadata } from "@/lib/seo";
@@ -16,33 +15,38 @@ export const metadata = pageMetadata({
 });
 
 /**
- * "For brands" (the Figma site design, #82). Prices and participant numbers
- * come from campaign_packages, so this page can't disagree with what a
- * brand is invoiced; the per-package extras the table doesn't hold
- * (question counts, single/multi event) are PACKAGE_EXTRAS below, taken from
- * the client's design — move them into the table if admins need to edit them.
+ * "For brands" — ported class-for-class from the client's Figma Make export
+ * (Figma/Figma/Brands Page/src - Brands Page/BrandsPage.tsx, Dec 2026): the
+ * design's own hex colours, sizes and spacing, scoped to this page. What stays
+ * ours: the site header/footer (layout), real links, and the package prices /
+ * participant counts, which come from campaign_packages (getSitePackages) so
+ * the page can't disagree with what a brand is invoiced.
  */
-type Pkg = {
-  slug: string;
-  name: string;
-  description: string | null;
-  participant_count: number | null;
-  price_gbp: number | null;
-  is_custom_price: boolean;
-  min_price_gbp: number | null;
-};
 
-const PACKAGE_EXTRAS: Record<string, { accent: string; questions: string; events: string }> = {
-  starter: { accent: "var(--color-les-lime)", questions: "16 pre-event survey questions", events: "One live event" },
-  growth: { accent: "var(--color-les-coral)", questions: "18 pre-event survey questions, 10 post-event", events: "One live event" },
-  premium: { accent: "var(--color-les-teal)", questions: "20 pre-event survey questions, 12 post-event", events: "Multiple live events" },
-};
+// The design's hex for each package accent (same values as the les tokens).
+const ACCENT_HEX: Record<string, string> = { starter: "#d4f040", growth: "#ff3c5a", premium: "#55d7bd" };
 
-const gbp = (n: number) => `£${Number(n).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
+/** The feature list in the wording of the Brands design (the Packages page has its own). */
+function brandsPageFeatures(p: SitePackage): string[] {
+  const d = PACKAGE_DETAILS[p.slug];
+  return [
+    p.participant_count ? `${p.participant_count} estimated participants` : null,
+    d ? `${d.preQuestions} pre-event survey questions${d.postQuestions ? `, ${d.postQuestions} post-event` : ""}` : null,
+    "Survey hosting and campaign management",
+    d?.events ?? null,
+    "Audience insights",
+    "Campaign report",
+  ].filter((f): f is string => !!f);
+}
+
+// 4 words × 6: the track slides by half its width, so the loop is seamless
+// (the design's 12 items left a gap at 1440px); 36s keeps the design's speed.
+const MARQUEE_WORDS = ["REACH", "ENGAGE", "UNDERSTAND", "SUPPORT"];
+const MARQUEE_ITEMS = Array.from({ length: 6 }, () => MARQUEE_WORDS).flat();
 
 const CAN_DO = [
   { title: "Reach", num: "01", body: "Connect your brand with relevant live-event audiences through participating artists and event organisers." },
-  { title: "Engage", num: "02", body: "Bring your brand into the audience experience through a thoughtfully designed survey featuring brand identity and campaign content" },
+  { title: "Engage", num: "02", body: "Bring your brand into the audience experience through a thoughtfully designed survey featuring\u00a0\u00a0brand identity and campaign content" },
   { title: "Understand", num: "03", body: "Discover what audiences think and value through anonymised survey responses and meaningful research insights." },
   { title: "Support", num: "04", body: "Help make live experiences more rewarding by funding audience incentives and supporting participating events." },
 ];
@@ -92,111 +96,123 @@ const DELIVERS: { title: string; icon: ReactNode; body: string }[] = [
 ];
 
 const PURPOSE = [
-  { color: "var(--color-les-teal)", title: "Brands Gain Insight", body: "Connect with relevant audiences and gain a better understanding of their awareness, preferences, opinions and perceptions through meaningful research." },
-  { color: "var(--color-les-lime)", title: "Audiences Gain Value", body: "Share your views, take part in engaging brand campaigns and enjoy access to event-ticket discounts or other approved benefits." },
-  { color: "var(--color-les-coral)", title: "Artists & Events Gain Support", body: "Bring new opportunities for audience engagement and provide valuable incentives, with any additional support agreed as part of the campaign arrangements." },
+  { color: "#55d7bd", title: "Brands Gain Insight", body: "Connect with relevant audiences and gain a better understanding of their awareness, preferences, opinions and perceptions through meaningful research." },
+  { color: "#d4f040", title: "Audiences Gain Value", body: "Share your views, take part in engaging brand campaigns and enjoy access to event-ticket discounts or other approved benefits." },
+  { color: "#ff3c5a", title: "Artists & Events Gain Support", body: "Bring new opportunities for audience engagement and provide valuable incentives, with any additional support agreed as part of the campaign arrangements." },
 ];
+
+const EYEBROW = "font-black text-[16px] tracking-[3.84px] leading-[16px]";
 
 export default async function BrandsPage() {
   const supabase = await createClient();
-  // Active packages are publicly readable; never select the margin.
-  const { data } = await supabase
-    .from("campaign_packages")
-    .select("slug, name, description, participant_count, price_gbp, is_custom_price, min_price_gbp")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-  const packages = (data ?? []) as Pkg[];
-  const fixed = packages.filter((p) => !p.is_custom_price && p.price_gbp != null);
-  const custom = packages.find((p) => p.is_custom_price);
+  const { fixed, custom } = await getSitePackages(supabase);
   const surveyImage = placeholderForCategory("music");
 
   return (
-    <div className="overflow-x-hidden">
-      {/* Hero */}
-      <section className="br-wedge-down relative flex min-h-[90vh] flex-col justify-center overflow-hidden bg-[var(--color-les-lime)] px-5 pb-[180px] pt-24 md:px-10 md:pt-[120px]">
+    <div className="les-design w-full overflow-x-hidden bg-[#080e09]">
+      {/* ── HERO ── */}
+      <section className="br-wedge-down relative flex min-h-[90vh] flex-col justify-center overflow-hidden bg-[#d4f040] px-10 pb-[180px] pt-[140px]">
         <p
           aria-hidden
-          className="les-poster pointer-events-none absolute left-[-2%] top-[10%] select-none whitespace-nowrap leading-none text-[var(--color-les-ink)]/[0.08]"
-          style={{ fontSize: "clamp(120px, 22vw, 320px)" }}
+          className="pointer-events-none absolute select-none font-poster font-black leading-none text-[#080e09]/8"
+          style={{ fontSize: "clamp(120px, 22vw, 320px)", top: "10%", left: "-2%", whiteSpace: "nowrap" }}
         >
           BRANDS
         </p>
         <div className="relative z-10 mx-auto w-full max-w-[1200px]">
-          <div className="mb-6 flex items-center gap-3">
-            <span aria-hidden className="h-[2px] w-8 shrink-0 bg-[var(--color-les-ink)]" />
-            <p className="br-eyebrow text-[var(--color-les-ink)]">More than market research</p>
+          <div className="mb-6 flex items-start gap-6">
+            <div className="flex items-center gap-3">
+              <div aria-hidden className="h-[2px] w-8 bg-[#080e09]" />
+              <p className={`${EYEBROW} uppercase text-[#080e09]`}>More than market research</p>
+            </div>
           </div>
-          <h1 className="leading-[0.92] text-[var(--color-les-ink)]" style={{ fontSize: "clamp(56px, 9vw, 128px)" }}>
+          <h1 className="font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "clamp(56px, 9vw, 128px)" }}>
             Your Brand
             <br />
             Can Help
             <br />
             <span className="relative inline-block">
               Power Live
-              <span aria-hidden className="absolute -bottom-2 left-0 right-0 h-[6px] rounded bg-[var(--color-les-ink)]/20" />
+              <span aria-hidden className="absolute -bottom-2 left-0 right-0 h-[6px] rounded bg-[#080e09]/20" />
             </span>
             <br />
             Experiences.
           </h1>
-          <p className="mt-10 max-w-[640px] text-[17px] leading-[1.6] text-[var(--color-les-ink)] md:text-[18px]">
-            When a brand works with Live En Synergy, its campaign goes beyond audience insight, contributing to the
-            live-event ecosystem and creating real engagement around participating events.
-          </p>
+          <div className="mt-10 flex max-w-[640px] flex-col gap-4">
+            <p className="text-[18px] font-normal leading-[1.6] text-[#080e09]">
+              When a brand works with Live En Synergy, its campaign goes beyond audience insight, contributing to the
+              live-event ecosystem and creating real engagement around participating events.
+            </p>
+          </div>
           <div className="mt-10 flex flex-wrap gap-4">
             <a
               href="#packages"
-              className="inline-flex h-[52px] items-center rounded-[8px] bg-[var(--color-les-ink)] px-8 text-[13px] font-bold text-[var(--color-les-lime)] transition-colors hover:bg-[#1a2e1b]"
+              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[13px] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
             >
-              EXPLORE PACKAGES&nbsp;&nbsp;→
+              EXPLORE PACKAGES →
             </a>
             <a
               href="#journey"
-              className="inline-flex h-[52px] items-center rounded-[8px] border border-[var(--color-les-ink)] px-8 text-[13px] font-bold text-[var(--color-les-ink)] transition-colors hover:bg-[var(--color-les-ink)]/10"
+              className="inline-flex h-[52px] items-center rounded-[8px] border border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
             >
               HOW IT WORKS
             </a>
           </div>
         </div>
-        <div aria-hidden className="absolute bottom-[15%] right-10 hidden h-[120px] w-[120px] items-center justify-center rounded-full border-2 border-[var(--color-les-ink)]/30 lg:flex">
-          <p className="les-poster text-center text-[13px] leading-tight text-[var(--color-les-ink)]">
-            FOR
-            <br />
-            BRANDS
-          </p>
+        <div aria-hidden className="absolute bottom-[15%] right-10 hidden flex-col items-end gap-2 lg:flex">
+          <div className="flex h-[120px] w-[120px] items-center justify-center rounded-full border-2 border-[#080e09]/30">
+            <p className="text-center font-poster text-[13px] font-black leading-tight text-[#080e09]">
+              FOR
+              <br />
+              BRANDS
+            </p>
+          </div>
         </div>
       </section>
 
-      <Marquee words={["Reach", "Engage", "Understand", "Support"]} />
+      {/* ── MARQUEE ── */}
+      <div aria-hidden className="overflow-hidden border-y border-[#2e4028] bg-[#080e09] py-4">
+        <div className="br-marquee-track flex gap-0 whitespace-nowrap" style={{ width: "max-content" }}>
+          {MARQUEE_ITEMS.map((item, i) => (
+            <span key={i} className="inline-flex items-center gap-6 px-6">
+              <span className="font-poster text-[48px] font-black leading-none text-[#2e4028]">{item}</span>
+              <span className="text-[32px] leading-none text-[#d4f040]">·</span>
+            </span>
+          ))}
+        </div>
+      </div>
 
-      {/* What your campaign can do */}
-      <section className="px-5 py-24 md:px-10">
+      {/* ── WHAT YOUR CAMPAIGN CAN DO ── */}
+      <section className="bg-[#080e09] px-10 py-24">
         <div className="mx-auto max-w-[1200px]">
           <div className="mb-16 flex items-baseline gap-4">
-            <p className="br-eyebrow text-[var(--color-les-lime)]">Your campaign can</p>
-            <div aria-hidden className="h-px flex-1 bg-[var(--color-les-line)]" />
+            <p className={`${EYEBROW} text-[#d4f040]`}>YOUR CAMPAIGN CAN</p>
+            <div aria-hidden className="h-[1px] flex-1 bg-[#2e4028]" />
           </div>
-          <div className="grid grid-cols-1 gap-px bg-[var(--color-les-line)] md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-px bg-[#2e4028] md:grid-cols-2 lg:grid-cols-4">
             {CAN_DO.map(({ title, num, body }) => (
               <article
                 key={title}
-                className="group relative isolate flex min-h-[340px] flex-col gap-5 overflow-hidden bg-[var(--color-les-ink)] p-8 transition-[transform,background-color,box-shadow] duration-300 hover:z-10 hover:-translate-y-2 hover:bg-[var(--color-les-panel)] hover:shadow-[0_24px_60px_rgba(0,0,0,0.45)] motion-reduce:hover:translate-y-0"
+                className="group relative isolate flex min-h-[340px] flex-col gap-5 overflow-hidden bg-[#080e09] p-8 transition-[transform,background-color,box-shadow] duration-300 hover:z-10 hover:-translate-y-2 hover:bg-[#101b11] hover:shadow-[0_24px_60px_rgba(0,0,0,0.45)] motion-reduce:hover:translate-y-0"
               >
-                <span aria-hidden className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-[var(--color-les-lime)] transition-transform duration-500 group-hover:scale-x-100" />
-                <span
+                <div aria-hidden className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-[#d4f040] transition-transform duration-500 group-hover:scale-x-100" />
+                <div
                   aria-hidden
-                  className="absolute -right-16 -top-16 size-44 rounded-full border border-[var(--color-les-lime)]/10 bg-[var(--color-les-lime)]/[0.02] transition-all duration-500 group-hover:scale-125 group-hover:border-[var(--color-les-lime)]/25 group-hover:bg-[var(--color-les-lime)]/[0.05]"
+                  className="absolute -right-16 -top-16 size-44 rounded-full border border-[#d4f040]/10 bg-[#d4f040]/[0.02] transition-all duration-500 group-hover:scale-125 group-hover:border-[#d4f040]/25 group-hover:bg-[#d4f040]/[0.05]"
                 />
-                <p
-                  aria-hidden
-                  className="les-poster relative text-[56px] leading-none tracking-[-0.04em] text-[var(--color-les-line)] transition-[color,transform] duration-300 group-hover:-translate-y-1 group-hover:text-[var(--color-les-lime)] lg:text-[64px]"
-                >
-                  {num}
-                </p>
-                <h2 className="les-poster relative text-[48px] leading-none text-[var(--color-les-lime)] transition-transform duration-300 group-hover:translate-x-1">
+                <div className="relative flex items-start justify-between gap-4">
+                  <p
+                    aria-hidden
+                    className="font-poster text-[56px] font-black leading-none tracking-[-0.04em] text-[#2e4028] transition-[color,transform] duration-300 group-hover:-translate-y-1 group-hover:text-[#d4f040] lg:text-[64px]"
+                  >
+                    {num}
+                  </p>
+                </div>
+                <h2 className="relative font-poster text-[48px] font-black leading-none text-[#d4f040] transition-transform duration-300 group-hover:translate-x-1">
                   {title}
                 </h2>
-                <p className="relative mt-auto text-[14px] leading-[1.6] text-[var(--color-les-muted)]">{body}</p>
-                <div aria-hidden className="relative flex items-center gap-3 text-[var(--color-les-line)] transition-colors duration-300 group-hover:text-[var(--color-les-lime)]">
+                <p className="relative mt-auto text-[14px] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
+                <div aria-hidden className="relative flex items-center gap-3 text-[#2e4028] transition-colors duration-300 group-hover:text-[#d4f040]">
                   <span className="h-px w-8 bg-current transition-all duration-300 group-hover:w-14" />
                 </div>
               </article>
@@ -205,73 +221,73 @@ export default async function BrandsPage() {
         </div>
       </section>
 
-      {/* More than a survey */}
-      <section className="br-wedge-up relative overflow-hidden bg-[var(--color-les-panel)] px-5 py-32 md:px-10">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-16 lg:grid-cols-2">
-          <div className="flex flex-col gap-8">
-            <p className="br-eyebrow text-[var(--color-les-coral)]">The campaign experience</p>
-            <h2 className="les-poster leading-[0.95] text-[var(--color-les-cream)]" style={{ fontSize: "clamp(48px, 6vw, 64px)" }}>
-              More
-              <br />
-              Than a
-              <br />
-              Survey.
-            </h2>
-            <p className="text-[17px] leading-[1.7] text-[var(--color-les-muted)]">
-              Every campaign brings together meaningful research and brand storytelling in one engaging audience
-              experience. Your brand comes to life through a custom-designed survey featuring your logo, tagline, images
-              and video, creating an opportunity to connect with audiences while gathering valuable feedback.
-            </p>
-            <div className="border-l-2 border-[var(--color-les-lime)] pl-5">
-              <p className="text-[15px] leading-[1.7] text-[var(--color-les-cream)]">
-                Eligible audiences may receive event ticket discounts or other approved benefits, in accordance with the
-                applicable campaign terms.
+      {/* ── MORE THAN A SURVEY ── */}
+      <section className="br-wedge-up relative overflow-hidden bg-[#101b11] px-10 py-32">
+        <div className="mx-auto max-w-[1200px]">
+          <div className="grid items-center gap-16 lg:grid-cols-2">
+            <div className="flex flex-col gap-8">
+              <p className={`${EYEBROW} text-[#ff3c5a]`}>THE CAMPAIGN EXPERIENCE</p>
+              <h2 className="font-poster font-black leading-[0.95] text-[#f2efe4]" style={{ fontSize: "64px" }}>
+                More
+                <br />
+                Than a
+                <br />
+                Survey.
+              </h2>
+              <p className="text-[17px] font-normal leading-[1.7] text-[#a7b2a2]">
+                Every campaign brings together meaningful research and brand storytelling in one engaging audience
+                experience. Your brand comes to life through a custom-designed survey featuring your logo, tagline,
+                images and video, creating an opportunity to connect with audiences while gathering valuable feedback.
               </p>
+              <div className="border-l-2 border-[#d4f040] pl-5">
+                <p className="text-[15px] font-normal leading-[1.7] text-[#f2efe4]">
+                  Eligible audiences may receive event ticket discounts or other approved benefits, in accordance with
+                  the applicable campaign terms.
+                </p>
+              </div>
             </div>
-          </div>
-          {/* Illustrative survey card — decorative, not a working form. */}
-          <div className="relative mr-4 mb-4" aria-hidden>
-            <div className="absolute inset-0 translate-x-4 translate-y-4 rounded-[20px] bg-[var(--color-les-line)]" />
-            <div className="absolute inset-0 translate-x-2 translate-y-2 rounded-[20px] bg-[#1a3020]" />
-            <div className="relative flex flex-col gap-5 rounded-[20px] bg-[var(--color-les-cream)] p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-[10px] tracking-widest text-[var(--color-les-ink)]">ILLUSTRATIVE SURVEY EXPERIENCE</p>
-                <div className="flex gap-1">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span key={i} className={`h-2 w-2 rounded-full ${i === 0 ? "bg-[var(--color-les-ink)]" : "bg-[var(--color-les-ink)]/20"}`} />
-                  ))}
+            {/* Illustrative survey card — a picture of the experience, not a working form. */}
+            <div className="relative">
+              <div aria-hidden className="absolute inset-0 translate-x-4 translate-y-4 rounded-[20px] bg-[#2e4028]" />
+              <div aria-hidden className="absolute inset-0 translate-x-2 translate-y-2 rounded-[20px] bg-[#1a3020]" />
+              <div className="relative flex flex-col gap-5 rounded-[20px] bg-[#f2efe4] p-8">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-normal tracking-widest text-[#080e09]">ILLUSTRATIVE SURVEY EXPERIENCE</p>
+                  <div aria-hidden className="flex gap-1">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div key={i} className={`h-2 w-2 rounded-full ${i === 0 ? "bg-[#080e09]" : "bg-[#080e09]/20"}`} />
+                    ))}
+                  </div>
+                </div>
+                <p className="font-poster text-[20px] font-black text-[#080e09]">ABC / YOUR BRAND</p>
+                <div className="relative h-[160px] overflow-hidden rounded-[12px]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img alt="Live concert crowd" className="h-full w-full object-cover" src={surveyImage} />
+                  <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#080e09]/40 to-transparent" />
+                </div>
+                <p className="font-poster text-[28px] font-black leading-tight text-[#080e09]">Tell us what matters to you.</p>
+                <p className="text-[15px] font-normal text-[#080e09]">What matters most when choosing a new product?</p>
+                {["Quality and performance", "Value for money", "Brand values"].map((a, i) => (
+                  <div
+                    key={a}
+                    className={`rounded-[8px] border px-4 py-3 ${i === 0 ? "border-[#080e09] bg-[#080e09]" : "border-[#080e09]/20 bg-transparent"}`}
+                  >
+                    <p className="text-[14px] font-normal" style={{ color: i === 0 ? "#d4f040" : "#080e09" }}>
+                      {i === 0 ? "●" : "○"} {a}
+                    </p>
+                  </div>
+                ))}
+                <div className="flex h-[48px] items-center justify-center rounded-[8px] bg-[#d4f040] text-[12px] font-bold text-[#080e09]">
+                  NEXT →
                 </div>
               </div>
-              <p className="les-poster text-[20px] text-[var(--color-les-ink)]">ABC / YOUR BRAND</p>
-              <div className="relative h-[160px] overflow-hidden rounded-[12px]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img alt="" src={surveyImage} className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-les-ink)]/40 to-transparent" />
-              </div>
-              <p className="les-poster text-[28px] leading-tight text-[var(--color-les-ink)]">Tell us what matters to you.</p>
-              <p className="text-[15px] text-[var(--color-les-ink)]">What matters most when choosing a new product?</p>
-              {["Quality and performance", "Value for money", "Brand values"].map((a, i) => (
-                <p
-                  key={a}
-                  className={`rounded-[8px] border px-4 py-3 text-[14px] ${
-                    i === 0
-                      ? "border-[var(--color-les-ink)] bg-[var(--color-les-ink)] text-[var(--color-les-lime)]"
-                      : "border-[var(--color-les-ink)]/20 text-[var(--color-les-ink)]"
-                  }`}
-                >
-                  {i === 0 ? "●" : "○"}&nbsp;&nbsp;{a}
-                </p>
-              ))}
-              <p className="flex h-[48px] items-center justify-center rounded-[8px] bg-[var(--color-les-lime)] text-[12px] font-bold text-[var(--color-les-ink)]">
-                NEXT&nbsp;&nbsp;→
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Campaign journey */}
-      <section id="journey" className="relative scroll-mt-20 overflow-hidden px-5 py-32 md:px-10">
+      {/* ── CAMPAIGN JOURNEY ── */}
+      <section id="journey" className="relative scroll-mt-20 overflow-hidden bg-[#080e09] px-10 py-32">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
@@ -282,7 +298,7 @@ export default async function BrandsPage() {
         />
         <p
           aria-hidden
-          className="les-poster pointer-events-none absolute -right-6 top-8 select-none leading-none text-[var(--color-les-cream)]/[0.025]"
+          className="pointer-events-none absolute -right-6 top-8 select-none font-poster font-black leading-none text-[#f2efe4]/[0.025]"
           style={{ fontSize: "clamp(120px, 20vw, 300px)" }}
         >
           JOURNEY
@@ -290,38 +306,38 @@ export default async function BrandsPage() {
         <BrandJourney />
       </section>
 
-      {/* What your campaign delivers */}
-      <section className="br-wedge-down bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10">
+      {/* ── WHAT YOUR CAMPAIGN DELIVERS ── */}
+      <section className="br-wedge-down bg-[#d4f040] px-10 py-24">
         <div className="mx-auto max-w-[1200px]">
-          <p className="br-eyebrow mb-8 text-[var(--color-les-ink)]">A more meaningful way to connect</p>
-          <h2 className="les-poster mb-16 leading-tight text-[var(--color-les-ink)]" style={{ fontSize: "clamp(44px, 6vw, 64px)" }}>
+          <p className={`${EYEBROW} mb-8 text-[#080e09]`}>A MORE MEANINGFUL WAY TO CONNECT</p>
+          <h2 className="mb-16 font-poster font-black leading-tight text-[#080e09]" style={{ fontSize: "64px" }}>
             From Audience
             <br />
             Participation to
             <br />
             Useful Insight.
           </h2>
-          <div className="grid grid-cols-1 gap-px bg-[var(--color-les-ink)]/20 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-px bg-[#080e09]/20 sm:grid-cols-2">
             {DELIVERS.map(({ title, icon, body }) => (
-              <div key={title} className="group flex flex-col gap-4 bg-[var(--color-les-lime)] p-8 md:p-10">
-                <div aria-hidden className="text-[40px] leading-none text-[var(--color-les-ink)]/30 transition-colors group-hover:text-[var(--color-les-ink)]/60">
+              <div key={title} className="group flex flex-col gap-4 bg-[#d4f040] p-10">
+                <div aria-hidden className="text-[40px] leading-none text-[#080e09]/30 transition-colors group-hover:text-[#080e09]/60">
                   {icon}
                 </div>
-                <h3 className="les-poster text-[32px] leading-tight text-[var(--color-les-ink)] md:text-[36px]">{title}</h3>
-                <p className="text-[15px] leading-[1.7] text-[var(--color-les-ink)]/70">{body}</p>
+                <h3 className="font-poster text-[36px] font-black leading-tight text-[#080e09]">{title}</h3>
+                <p className="text-[15px] font-normal leading-[1.7] text-[#080e09]/70">{body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Our bigger purpose */}
-      <section className="br-wedge-up bg-[var(--color-les-panel)] px-5 py-32 md:px-10">
+      {/* ── OUR BIGGER PURPOSE ── */}
+      <section className="br-wedge-up bg-[#101b11] px-10 py-32">
         <div className="mx-auto max-w-[1200px]">
-          <p className="br-eyebrow mb-8 text-[var(--color-les-coral)]">Our bigger purpose</p>
-          <div className="grid gap-16 lg:grid-cols-2">
+          <p className={`${EYEBROW} mb-8 text-[#ff3c5a]`}>OUR BIGGER PURPOSE</p>
+          <div className="grid gap-16 lg:grid-cols-[1fr_1fr]">
             <div>
-              <h2 className="les-poster leading-[0.92] text-[var(--color-les-cream)]" style={{ fontSize: "clamp(52px, 7vw, 72px)" }}>
+              <h2 className="font-poster font-black leading-[0.92] text-[#f2efe4]" style={{ fontSize: "72px" }}>
                 More
                 <br />
                 engagement.
@@ -334,7 +350,7 @@ export default async function BrandsPage() {
                 <br />
                 live events.
               </h2>
-              <p className="mt-8 max-w-[460px] text-[16px] leading-[1.7] text-[var(--color-les-muted)]">
+              <p className="mt-8 max-w-[460px] text-[16px] font-normal leading-[1.7] text-[#a7b2a2]">
                 Our goal is to create more reasons for people to discover, engage with and attend live events. Live En
                 Synergy brings together insights for brands, audience participation and campaign incentives to create
                 value around the experiences people care about.
@@ -342,11 +358,11 @@ export default async function BrandsPage() {
             </div>
             <div className="flex flex-col justify-center gap-6">
               {PURPOSE.map(({ color, title, body }) => (
-                <div key={title} className="relative border-l-2 pl-6 transition-all hover:pl-8" style={{ borderColor: color }}>
-                  <h3 className="les-poster mb-2 text-[26px] leading-tight" style={{ color }}>
+                <div key={title} className="group relative border-l-2 pl-6 transition-all hover:pl-8" style={{ borderColor: color }}>
+                  <h3 className="mb-2 font-poster text-[26px] font-black leading-tight" style={{ color }}>
                     {title}
                   </h3>
-                  <p className="text-[14px] leading-[1.6] text-[var(--color-les-muted)]">{body}</p>
+                  <p className="text-[14px] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
                 </div>
               ))}
             </div>
@@ -354,17 +370,19 @@ export default async function BrandsPage() {
         </div>
       </section>
 
-      {/* Packages — prices and participant counts from campaign_packages */}
-      <section id="packages" className="scroll-mt-20 px-5 py-24 md:px-10">
+      {/* ── BRAND PACKAGES — prices and participant counts from campaign_packages ── */}
+      <section id="packages" className="scroll-mt-20 bg-[#080e09] px-10 py-24">
         <div className="mx-auto max-w-[1200px]">
-          <p className="br-eyebrow mb-4 text-[var(--color-les-lime)]">Your campaign starts here</p>
+          <div className="mb-4 flex items-baseline gap-4">
+            <p className={`${EYEBROW} text-[#d4f040]`}>YOUR CAMPAIGN STARTS HERE</p>
+          </div>
           <div className="mb-16 flex flex-wrap items-end justify-between gap-6">
-            <h2 className="les-poster leading-tight text-[var(--color-les-cream)]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
+            <h2 className="font-poster font-black leading-tight text-[#f2efe4]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
               Find Your
               <br />
               Campaign Fit.
             </h2>
-            <p className="max-w-[420px] text-[16px] leading-[1.7] text-[var(--color-les-muted)]">
+            <p className="max-w-[420px] text-[16px] font-normal leading-[1.7] text-[#a7b2a2]">
               Research packages designed around your objectives and the scale of your campaign.
             </p>
           </div>
@@ -372,52 +390,41 @@ export default async function BrandsPage() {
           {fixed.length > 0 && (
             <div className="mb-6 grid gap-6 md:grid-cols-3">
               {fixed.map((p) => {
-                const extra = PACKAGE_EXTRAS[p.slug];
-                const accent = extra?.accent ?? "var(--color-les-lime)";
-                const features = [
-                  p.participant_count ? `${p.participant_count} estimated participants` : null,
-                  extra?.questions ?? null,
-                  "Survey hosting and campaign management",
-                  extra?.events ?? null,
-                  "Audience insights",
-                  "Campaign report",
-                ].filter((f): f is string => !!f);
+                const accent = ACCENT_HEX[p.slug] ?? "#d4f040";
+                const tier = p.name.toUpperCase();
                 return (
                   <div
                     key={p.slug}
-                    className="br-pkg flex flex-col gap-6 rounded-[16px] bg-[var(--color-les-panel)] p-8"
+                    className="br-pkg flex flex-col gap-6 rounded-[16px] bg-[#101b11] p-8"
                     style={{ ["--br-accent" as string]: accent }}
                   >
                     <div className="flex items-start justify-between">
-                      <h3 className="text-[11px] font-normal uppercase tracking-widest" style={{ color: accent }}>
-                        {p.name}
+                      <h3 className="text-[11px] font-normal tracking-widest" style={{ color: accent }}>
+                        {tier}
                       </h3>
-                      <span
-                        aria-hidden
-                        className="br-pkg-arrow flex h-8 w-8 items-center justify-center rounded-full text-[14px]"
-                      >
+                      <div aria-hidden className="br-pkg-arrow flex h-8 w-8 items-center justify-center rounded-full text-[14px]">
                         →
-                      </span>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <p className="les-poster leading-none text-[var(--color-les-cream)]" style={{ fontSize: "clamp(56px, 6vw, 72px)" }}>
+                    <div className="flex items-baseline gap-2">
+                      <p className="font-poster font-black leading-none text-[#f2efe4]" style={{ fontSize: "72px" }}>
                         {gbp(p.price_gbp!)}
                       </p>
-                      <p className="text-[12px] leading-none tracking-wider text-[var(--color-les-muted)]">+VAT</p>
+                      <p className="text-[12px] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
                     </div>
                     <ul className="flex flex-1 flex-col gap-2">
-                      {features.map((f) => (
-                        <li key={f} className="flex items-center gap-3 text-[14px] text-[var(--color-les-muted)]">
-                          <span aria-hidden className="h-1 w-1 shrink-0 rounded-full" style={{ background: accent }} />
-                          {f}
+                      {brandsPageFeatures(p).map((f) => (
+                        <li key={f} className="flex items-center gap-3">
+                          <div aria-hidden className="h-1 w-1 shrink-0 rounded-full" style={{ background: accent }} />
+                          <p className="text-[14px] font-normal text-[#a7b2a2]">{f}</p>
                         </li>
                       ))}
                     </ul>
                     <Link
                       href="/auth/sign-up?role=brand"
-                      className="br-pkg-cta flex h-[48px] items-center justify-center rounded-[8px] text-[13px] font-bold uppercase"
+                      className="br-pkg-cta flex h-[48px] items-center justify-center rounded-[8px] text-[13px] font-bold"
                     >
-                      Explore {p.name}&nbsp;&nbsp;→
+                      EXPLORE {tier} →
                     </Link>
                   </div>
                 );
@@ -426,42 +433,78 @@ export default async function BrandsPage() {
           )}
 
           {custom && (
-            <div className="relative overflow-hidden rounded-[16px] border border-[var(--color-les-line)] bg-[var(--color-les-panel)]">
-              <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-[var(--color-les-lime)]" />
-              <div className="flex flex-wrap items-center justify-between gap-8 px-8 py-8 md:px-10">
+            <div className="relative overflow-hidden rounded-[16px] border border-[#2e4028] bg-[#101b11]">
+              <div aria-hidden className="absolute bottom-0 left-0 top-0 w-1 bg-[#d4f040]" />
+              <div className="flex flex-wrap items-center justify-between gap-8 px-10 py-8">
                 <div>
-                  <h3 className="mb-2 text-[11px] font-normal tracking-widest text-[var(--color-les-lime)]">ENTERPRISE</h3>
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <p className="les-poster text-[48px] leading-none text-[var(--color-les-cream)]">
+                  <h3 className="mb-2 text-[11px] font-normal tracking-widest text-[#d4f040]">ENTERPRISE</h3>
+                  <div className="flex items-baseline gap-2">
+                    <p className="font-poster text-[48px] font-black leading-none text-[#f2efe4]">
                       {custom.min_price_gbp ? `From ${gbp(custom.min_price_gbp)}` : "Bespoke"}
                     </p>
                     {custom.min_price_gbp ? (
-                      <p className="text-[12px] leading-none tracking-wider text-[var(--color-les-muted)]">+VAT</p>
+                      <p className="text-[12px] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
                     ) : null}
                   </div>
                 </div>
-                <p className="max-w-[400px] flex-1 basis-[260px] text-[15px] leading-[1.7] text-[var(--color-les-muted)]">
-                  {custom.min_price_gbp ? `Custom campaigns from ${gbp(custom.min_price_gbp)}, or a` : "A"} bespoke brief
-                  tailored to your research needs. Contact Live En Synergy to discuss scope.
+                <p className="max-w-[400px] flex-1 text-[15px] font-normal leading-[1.7] text-[#a7b2a2]">
+                  {custom.min_price_gbp ? `Custom campaigns from ${gbp(custom.min_price_gbp)}, or a` : "A"} bespoke
+                  brief tailored to your research needs. Contact Live En Synergy to discuss scope.
                 </p>
                 <Link
                   href="/contact?subject=Enterprise%20campaign"
-                  className="inline-flex h-[52px] items-center whitespace-nowrap rounded-[8px] border border-[var(--color-les-line)] bg-[var(--color-les-ink)] px-8 text-[13px] font-bold text-[var(--color-les-cream)] transition-colors hover:border-[var(--color-les-lime)] hover:text-[var(--color-les-lime)]"
+                  className="inline-flex h-[52px] items-center whitespace-nowrap rounded-[8px] border border-[#2e4028] bg-[#080e09] px-8 text-[13px] font-bold text-[#f2efe4] transition-colors hover:border-[#d4f040] hover:text-[#d4f040]"
                 >
-                  DISCUSS A CAMPAIGN&nbsp;&nbsp;→
+                  DISCUSS A CAMPAIGN →
                 </Link>
               </div>
             </div>
           )}
-          <p className="mt-6 text-[13px] text-[var(--color-les-muted)]">
-            <Link href="/packages" className="underline decoration-[var(--color-les-line)] underline-offset-4 transition-colors hover:text-[var(--color-les-lime)]">
-              Compare all packages in detail →
-            </Link>
-          </p>
         </div>
       </section>
 
-      <FinalCta />
+      {/* ── FINAL CTA — full-bleed lime (the design's own, not <FinalCta>) ── */}
+      <section className="relative overflow-hidden bg-[#d4f040] px-10 py-28">
+        <p
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 right-0 select-none font-poster font-black leading-none text-[#080e09]/5"
+          style={{ fontSize: "clamp(80px, 18vw, 260px)", lineHeight: 0.85 }}
+        >
+          LES
+        </p>
+        <div className="relative z-10 mx-auto max-w-[1200px]">
+          <p className={`${EYEBROW} mb-8 text-[#080e09]`}>BRANDS · ARTISTS &amp; ORGANISERS · AUDIENCES</p>
+          <h2 className="mb-10 font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "clamp(56px, 10vw, 120px)" }}>
+            Be Part of
+            <br />
+            the Synergy.
+          </h2>
+          <p className="mb-10 max-w-[600px] text-[18px] font-normal leading-[1.7] text-[#080e09]">
+            Build a campaign, become an event partner or explore opportunities to share your views and access ticket
+            discounts.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/auth/sign-up?role=brand"
+              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[13px] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
+            >
+              BUILD A CAMPAIGN →
+            </Link>
+            <Link
+              href="/auth/sign-up?role=artist"
+              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
+            >
+              BECOME AN EVENT PARTNER →
+            </Link>
+            <Link
+              href="/events"
+              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
+            >
+              EXPLORE CAMPAIGNS →
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

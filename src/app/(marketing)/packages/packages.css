@@ -20,6 +20,12 @@
     --pk-dim: #7a8c7a;
   }
 
+  /* Design .site-wrap: 1152px content, 1rem gutters (0.75rem under 768px). */
+  .pk-wrap {
+    width: min(1152px, calc(100% - 2rem));
+    margin-inline: auto;
+  }
+
   .pk-display {
     font-family: var(--font-poster);
     font-weight: 900;
@@ -27,12 +33,12 @@
   }
 
   .pk-h1 {
-    font-size: clamp(3rem, 6.4vw, 5.75rem);
+    font-size: clamp(4rem, 6.4vw, 5.75rem);
     line-height: 1.05;
   }
 
   .pk-h2 {
-    font-size: clamp(2.4rem, 5vw, 4rem);
+    font-size: clamp(3.2rem, 5vw, 4rem);
     line-height: 1.05;
   }
 
@@ -442,6 +448,10 @@
   }
 
   @media (max-width: 767px) {
+    .pk-wrap {
+      width: min(100% - 1.5rem, 1152px);
+    }
+
     .pk-table th,
     .pk-table td {
       padding: 16px;
@@ -488,6 +498,7 @@
 }
 
 /* Unlayered on purpose — see the note at the top of this file. */
+
 .les-site .pk-heading {
   font-family: var(--font-poster);
   font-weight: 900;

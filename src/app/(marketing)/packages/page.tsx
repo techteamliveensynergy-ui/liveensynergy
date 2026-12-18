@@ -259,7 +259,7 @@ export default async function PackagesPage() {
   ];
 
   return (
-    <div className="pk-page overflow-x-hidden bg-[var(--color-les-ink)] text-[var(--color-les-cream)]">
+    <div className="les-design pk-page overflow-x-hidden bg-[var(--color-les-ink)] text-[var(--color-les-cream)]">
       <Reveal />
       <noscript>
         <style>{"[data-pk-reveal],.pk-journey-card{opacity:1!important;transform:none!important}.pk-metric-bar{width:var(--pk-bar-width)!important}"}</style>
@@ -267,9 +267,9 @@ export default async function PackagesPage() {
 
       <PackageSelectionProvider initial={initial}>
         {/* Hero */}
-        <section className="relative px-5 py-20 md:px-10 lg:py-28">
+        <section className="relative py-20 lg:py-28">
           <div className="pk-hero-grid" aria-hidden="true" />
-          <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 lg:grid-cols-[1.05fr_.95fr]">
+          <div className="relative pk-wrap grid items-center gap-16 lg:grid-cols-[1.05fr_.95fr]">
             <div data-pk-reveal>
               <p className="pk-kicker text-[var(--color-les-lime)]">CAMPAIGN PACKAGES</p>
               <h1 className="pk-h1 mt-7 max-w-3xl text-[var(--color-les-cream)]">
@@ -298,9 +298,11 @@ export default async function PackagesPage() {
               <div className="relative" data-pk-reveal>
                 <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-[var(--color-les-lime)]/5 blur-3xl" />
                 <div className="relative rounded-2xl border bg-[var(--color-les-panel)] p-5 sm:p-8">
-                  <div className="border-b pb-6">
-                    <p className="pk-kicker text-[var(--color-les-teal)]">CHOOSE YOUR SCALE</p>
-                    <p className="pk-display mt-3 text-4xl">A PACKAGE FOR EVERY AMBITION.</p>
+                  <div className="flex items-end justify-between border-b pb-6">
+                    <div>
+                      <p className="pk-kicker text-[var(--color-les-teal)]">CHOOSE YOUR SCALE</p>
+                      <p className="pk-display mt-3 text-4xl">A PACKAGE FOR EVERY AMBITION.</p>
+                    </div>
                   </div>
                   <div className="mt-8 space-y-5">
                     {tiers.map((t, index) => (
@@ -347,8 +349,8 @@ export default async function PackagesPage() {
 
         {/* Packages */}
         {tiers.length > 0 && (
-          <section id="packages" className="scroll-mt-20 bg-[#0f1a10] px-5 py-20 md:px-10 lg:py-24">
-            <div className="mx-auto max-w-[1200px]">
+          <section id="packages" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-24">
+            <div className="pk-wrap">
               <SectionIntro
                 eyebrow="EXPLORE YOUR OPTIONS"
                 title="Three Packages. One Powerful Opportunity."
@@ -358,18 +360,18 @@ export default async function PackagesPage() {
                 {tiers.map((t, index) => (
                   <SelectablePackageCard key={t.slug} name={t.name} delay={index * 90}>
                     {t.details?.label && (
-                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[10px] font-bold uppercase tracking-[.16em] text-[var(--color-les-ink)]">
-                        {t.details.label}
+                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[10px] font-bold tracking-[.16em] text-[var(--color-les-ink)]">
+                        {t.details.label.toUpperCase()}
                       </span>
                     )}
-                    <h3 className="pk-kicker uppercase" style={{ color: t.accent }}>
+                    <h3 className="pk-kicker" style={{ color: t.accent }}>
                       {t.name}
                     </h3>
                     <div className="mt-5 flex items-end gap-2">
                       <p className="pk-display text-6xl">{gbp(t.price_gbp!)}</p>
                       <span className="pb-2 text-sm text-[#7a8c7a]">+ VAT</span>
                     </div>
-                    <p className="mt-6 text-[15px] leading-6 text-[var(--color-les-muted)] lg:min-h-24">{t.description}</p>
+                    <p className="mt-6 text-[15px] leading-6 text-[var(--color-les-muted)] min-h-24">{t.description}</p>
                     <div aria-hidden="true" className="my-6 h-px bg-[var(--color-les-line)]" />
                     <p className="pk-kicker">WHAT&apos;S INCLUDED</p>
                     <ul className="mt-5 flex-1 space-y-3">
@@ -417,8 +419,8 @@ export default async function PackagesPage() {
         )}
 
         {/* More than just a survey */}
-        <section className="px-5 py-20 md:px-10 lg:py-24">
-          <div className="mx-auto max-w-[1200px]">
+        <section className="py-20 lg:py-24">
+          <div className="pk-wrap">
             <SectionIntro
               eyebrow="MORE THAN JUST A SURVEY"
               title="Everything You Need to Turn Participation into Insight."
@@ -429,8 +431,8 @@ export default async function PackagesPage() {
         </section>
 
         {/* Journey */}
-        <section id="journey" className="scroll-mt-20 bg-[var(--color-les-lime)] px-5 py-20 text-[var(--color-les-ink)] md:px-10 lg:py-24">
-          <div className="mx-auto max-w-[1200px]">
+        <section id="journey" className="scroll-mt-20 bg-[var(--color-les-lime)] py-20 text-[var(--color-les-ink)] lg:py-24">
+          <div className="pk-wrap">
             <SectionIntro eyebrow="YOUR CAMPAIGN JOURNEY" title="From Campaign Idea to Valuable Insight." dark />
             <ol className="pk-journey relative mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4" data-pk-reveal>
               {JOURNEY.map((item, index) => (
@@ -450,8 +452,8 @@ export default async function PackagesPage() {
 
         {/* Compare */}
         {tiers.length > 0 && (
-          <section id="compare" className="scroll-mt-20 bg-[#0f1a10] px-5 py-20 md:px-10 lg:py-24">
-            <div className="mx-auto max-w-[1200px]">
+          <section id="compare" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-24">
+            <div className="pk-wrap">
               <SectionIntro
                 eyebrow="FIND YOUR FIT"
                 title="Compare Campaign Packages."
@@ -468,9 +470,9 @@ export default async function PackagesPage() {
                         <th
                           key={t.slug}
                           scope="col"
-                          className={`uppercase ${t.details?.label ? "text-[var(--color-les-lime)]" : "text-[var(--color-les-cream)]"}`}
+                          className={t.details?.label ? "text-[var(--color-les-lime)]" : "text-[var(--color-les-cream)]"}
                         >
-                          {t.name}
+                          {t.name.toUpperCase()}
                         </th>
                       ))}
                     </tr>
@@ -505,10 +507,10 @@ export default async function PackagesPage() {
         )}
 
         {/* Build */}
-        <section id="build" className="relative scroll-mt-20 overflow-hidden bg-[var(--color-les-lime)] px-5 py-20 text-[var(--color-les-ink)] md:px-10 lg:py-24">
+        <section id="build" className="relative scroll-mt-20 overflow-hidden bg-[var(--color-les-lime)] py-20 text-[var(--color-les-ink)] lg:py-24">
           {/* Border colour inline: .les-site * (unlayered) would beat a utility. */}
           <div className="pk-cta-ring border" style={{ borderColor: "rgb(8 14 9 / 22%)" }} aria-hidden="true" />
-          <div className="relative mx-auto grid max-w-[1200px] items-end gap-10 lg:grid-cols-[1fr_auto]">
+          <div className="relative pk-wrap grid items-end gap-10 lg:grid-cols-[1fr_auto]">
             <div>
               <p className="pk-kicker">LET&apos;S GET STARTED</p>
               <h2 className="pk-heading pk-h2 mt-5 text-[var(--color-les-ink)]">
@@ -542,8 +544,8 @@ export default async function PackagesPage() {
       </PackageSelectionProvider>
 
       {/* FAQs */}
-      <section id="faq" className="scroll-mt-20 px-5 py-20 md:px-10 lg:py-24">
-        <div className="mx-auto grid max-w-[1200px] gap-12 lg:grid-cols-[.75fr_1.25fr]">
+      <section id="faq" className="scroll-mt-20 py-20 lg:py-24">
+        <div className="pk-wrap grid gap-12 lg:grid-cols-[.75fr_1.25fr]">
           <div>
             <p className="pk-kicker text-[var(--color-les-lime)]">FREQUENTLY ASKED QUESTIONS</p>
             <h2 className="pk-heading pk-h2 mt-5 text-[var(--color-les-cream)]">The Details, Made Clear.</h2>

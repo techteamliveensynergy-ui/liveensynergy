@@ -481,12 +481,26 @@ body {
 }
 /* .les-poster is layered, so the unlayered `h1, h2, h3 { font-family }` base
    rule beat it on every poster h2/h3; restate the font here, unlayered. */
-.les-site .font-poster,
-.les-site .les-poster,
-.les-site h1 {
+.les-site :is(.font-poster, .les-poster, h1):not(.les-design *) {
   font-family: var(--font-poster);
   font-weight: 900;
   letter-spacing: -0.01em;
+}
+/* The unlayered `* { border-color }` near the top of this file beats every
+   Tailwind border-[#…] utility; on the 1:1 design pages hand border colours
+   back to the layers so the design's own classes apply. */
+.les-design,
+.les-design * {
+  border-color: revert-layer;
+}
+/* Pages ported 1:1 from the client's Figma Make files (.les-design root):
+   the same default, but layered, so each heading's own font-bold /
+   tracking-* utilities win exactly as in the design source. */
+@layer base {
+  .les-site .les-design :is(.font-poster, .les-poster, h1) {
+    font-family: var(--font-poster);
+    font-weight: 900;
+  }
 }
 /* .btn is unlayered, so these are too (with higher specificity). */
 .les-site .btn {

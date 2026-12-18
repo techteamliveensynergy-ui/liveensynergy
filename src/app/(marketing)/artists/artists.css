@@ -11,7 +11,7 @@
 
   .ao-outline-text {
     color: transparent;
-    -webkit-text-stroke: 2px var(--color-les-lime);
+    -webkit-text-stroke: 2px #d4f040;
   }
 
   .ao-side-label {
@@ -43,7 +43,7 @@
   .ao-stat-star {
     width: 20px;
     height: 20px;
-    background: var(--color-les-ink);
+    background: #080e09;
     clip-path: polygon(
       50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 93%,
       50% 71%, 21% 93%, 32% 57%, 2% 35%, 39% 35%
@@ -55,7 +55,7 @@
   }
   .ao-stat-card:hover .ao-stat-star {
     transform: rotate(18deg) scale(1.15);
-    background: var(--color-les-lime);
+    background: #d4f040;
   }
 
   /* Corner-bracket card corners grow on hover. */
@@ -64,8 +64,8 @@
     width: 20px;
     height: 20px;
     transition:
-      width 300ms ease,
-      height 300ms ease;
+      width 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      height 300ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .ao-bracket-card:hover .ao-bracket {
     width: 32px;
@@ -73,55 +73,33 @@
   }
 }
 
-/* Border colours, deliberately unlayered: globals.css sets
-   `.les-site * { border-color: line }` outside any layer, which beats every
-   Tailwind border-colour utility. Same approach as `.les-site .btn`. */
-.les-site .ao-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  height: 3.5rem;
-  padding: 0 1.75rem;
-  border-radius: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease;
+/* Unlayered, scoped to this page. */
+/* The design (Tailwind preflight) leaves font smoothing at the browser default;
+   the site body sets antialiased. */
+.les-site .ao-page {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
-.les-site .ao-btn-primary {
-  background: var(--color-les-lime);
-  color: var(--color-les-ink);
-  border: 1px solid var(--color-les-ink);
+/* Hero badge: Barrio at 0.2em tracking. Beats the unlayered .font-wordmark
+   letter-spacing in globals.css. */
+.les-site .ao-wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 400;
+  letter-spacing: 0.2em;
 }
-.les-site .ao-btn-primary:hover {
-  background: var(--color-les-ink);
-  color: var(--color-les-lime);
-  border-color: var(--color-les-lime);
+/* "Three sides" ticker: the design moves the track (container width) by -50%. */
+.ao-ticker {
+  animation: ao-ticker 22s linear infinite;
+  will-change: transform;
 }
-.les-site .ao-btn-secondary {
-  background: transparent;
-  color: var(--color-les-ink);
-  border: 2px solid var(--color-les-ink);
-}
-.les-site .ao-btn-secondary:hover {
-  background: var(--color-les-ink);
-  color: var(--color-les-cream);
-}
-.les-site .ao-btn:focus-visible {
-  outline: 2px solid var(--color-les-cream);
-  outline-offset: 3px;
-}
-.les-site .ao-step-card {
-  transition: border-color 150ms ease;
-}
-.les-site .ao-step:hover .ao-step-card {
-  border-color: color-mix(in srgb, var(--color-les-lime) 40%, transparent);
+
+@keyframes ao-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes ao-spotlight-pulse {
@@ -147,7 +125,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ao-spotlight,
-  .ao-grid {
+  .ao-grid,
+  .ao-ticker {
     animation: none;
   }
   .ao-stat-star,
