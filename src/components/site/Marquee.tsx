@@ -10,8 +10,8 @@ export function Marquee({ words }: { words: string[] }) {
       <div className="les-marquee-track flex whitespace-nowrap">
         {[...run, ...run].map((w, i) => (
           <span key={i} className="inline-flex items-center gap-6 px-6">
-            <span className="les-poster text-[48px] uppercase leading-none text-[var(--color-les-line)]">{w}</span>
-            <span className="text-[32px] leading-none text-[var(--color-les-lime)]">·</span>
+            <span className="les-poster text-[length:calc(48px*var(--les-type,1))] uppercase leading-none text-[var(--color-les-line)]">{w}</span>
+            <span className="text-[length:calc(32px*var(--les-type,1))] leading-none text-[var(--color-les-lime)]">·</span>
           </span>
         ))}
       </div>

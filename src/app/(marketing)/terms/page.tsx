@@ -66,10 +66,10 @@ export default function TermsPage() {
             className="flex scroll-mt-24 flex-col rounded-2xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)] p-6"
             style={{ borderTopColor: ACCENT[t.key], borderTopWidth: 3 }}
           >
-            <p className="text-[11px] uppercase tracking-[0.16em]" style={{ color: ACCENT[t.key] }}>
+            <p className="text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.16em]" style={{ color: ACCENT[t.key] }}>
               For {t.party.toLowerCase()}
             </p>
-            <h3 className="les-poster mt-2 text-[28px] text-[var(--color-ink)]">{t.title}</h3>
+            <h3 className="les-poster mt-2 text-[length:calc(28px*var(--les-type,1))] text-[var(--color-ink)]">{t.title}</h3>
             <p className="mt-4 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-ink-soft)]">In short</p>
             <ul className="mt-2 flex-1 list-disc space-y-2 pl-5 text-sm leading-relaxed text-[var(--color-ink-soft)]">
               {t.points.map((p) => (

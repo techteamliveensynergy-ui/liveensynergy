@@ -57,10 +57,10 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                     {pad(i + 1)}
                   </span>
                   <span className="flex-1">
-                    <span style={{ color: s.color }} className="mb-1.5 block text-[10px] font-bold tracking-[.15em]">
+                    <span style={{ color: s.color }} className="mb-1.5 block text-[length:calc(10px*var(--les-type,1))] font-bold tracking-[.15em]">
                       {s.role}
                     </span>
-                    <span className="font-condensed text-[25px] font-semibold leading-tight">{s.short}</span>
+                    <span className="font-condensed text-[length:calc(25px*var(--les-type,1))] font-semibold leading-tight">{s.short}</span>
                   </span>
                   <span
                     aria-hidden="true"

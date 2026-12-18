@@ -360,7 +360,7 @@ export default async function PackagesPage() {
                 {tiers.map((t, index) => (
                   <SelectablePackageCard key={t.slug} name={t.name} delay={index * 90}>
                     {t.details?.label && (
-                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[10px] font-bold tracking-[.16em] text-[var(--color-les-ink)]">
+                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[length:calc(10px*var(--les-type,1))] font-bold tracking-[.16em] text-[var(--color-les-ink)]">
                         {t.details.label.toUpperCase()}
                       </span>
                     )}
@@ -371,7 +371,7 @@ export default async function PackagesPage() {
                       <p className="pk-display text-6xl">{gbp(t.price_gbp!)}</p>
                       <span className="pb-2 text-sm text-[#7a8c7a]">+ VAT</span>
                     </div>
-                    <p className="mt-6 text-[15px] leading-6 text-[var(--color-les-muted)] min-h-24">{t.description}</p>
+                    <p className="mt-6 text-[length:calc(15px*var(--les-type,1))] leading-6 text-[var(--color-les-muted)] min-h-24">{t.description}</p>
                     <div aria-hidden="true" className="my-6 h-px bg-[var(--color-les-line)]" />
                     <p className="pk-kicker">WHAT&apos;S INCLUDED</p>
                     <ul className="mt-5 flex-1 space-y-3">
@@ -405,7 +405,7 @@ export default async function PackagesPage() {
                         {custom.min_price_gbp ? <span className="ml-2 font-display text-sm font-normal text-[#7a8c7a]">+ VAT</span> : null}
                       </p>
                     </div>
-                    <p className="max-w-[420px] flex-1 text-[15px] leading-6 text-[var(--color-les-muted)]">
+                    <p className="max-w-[420px] flex-1 text-[length:calc(15px*var(--les-type,1))] leading-6 text-[var(--color-les-muted)]">
                       A custom campaign or a bespoke brief tailored to your research needs. Talk to us about scope.
                     </p>
                     <PkButton href="/contact?subject=Enterprise%20campaign" variant="secondary">
@@ -442,7 +442,7 @@ export default async function PackagesPage() {
                   style={{ "--pk-reveal-delay": `${index * 120}ms` } as CSSProperties}
                 >
                   <p className="pk-display text-5xl text-[var(--color-les-lime)]">{String(index + 1).padStart(2, "0")}</p>
-                  <h3 className="pk-heading mt-10 text-[27px] leading-[1.05]">{item.title}</h3>
+                  <h3 className="pk-heading mt-10 text-[length:calc(27px*var(--les-type,1))] leading-[1.05]">{item.title}</h3>
                   <p className="mt-4 text-sm leading-6 text-[var(--color-les-muted)]">{item.text}</p>
                 </li>
               ))}

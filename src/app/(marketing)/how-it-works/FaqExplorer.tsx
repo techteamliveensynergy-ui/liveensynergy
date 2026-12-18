@@ -38,7 +38,7 @@ function FAQRow({
           aria-expanded={open}
           aria-controls={id}
           onClick={onClick}
-          className="group flex min-h-17 w-full items-center justify-between gap-5 px-1 py-5 text-left text-[15px] font-medium text-les-cream transition-colors hover:text-les-lime md:text-base"
+          className="group flex min-h-17 w-full items-center justify-between gap-5 px-1 py-5 text-left text-[length:calc(15px*var(--les-type,1))] font-medium text-les-cream transition-colors hover:text-les-lime md:text-base"
         >
           <span>
             {label && <span className="mb-1 block text-xs tracking-wider text-les-lime">{label}</span>}

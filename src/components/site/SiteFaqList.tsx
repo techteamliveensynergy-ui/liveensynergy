@@ -4,7 +4,7 @@
  */
 export function FaqAnswer({ text }: { text: string }) {
   return (
-    <div className="space-y-3 text-[15px] leading-relaxed text-[var(--color-les-muted)]">
+    <div className="space-y-3 text-[length:calc(15px*var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">
       {text.split(/\n\n+/).map((para, i) => {
         const lines = para.split("\n");
         const bullets = lines.filter((l) => l.startsWith("• "));
@@ -32,7 +32,7 @@ export function SiteFaqList({ items, accent = "var(--color-les-lime)" }: { items
       {items.map((f, i) => (
         <details key={f.q} className="group border-b border-[var(--color-les-line)] last:border-b-0 open:bg-[var(--color-les-panel)]">
           <summary className="flex cursor-pointer list-none items-center gap-5 px-6 py-5 [&::-webkit-details-marker]:hidden">
-            <span className="shrink-0 text-[11px] text-[var(--color-les-muted)]">
+            <span className="shrink-0 text-[length:calc(11px*var(--les-type,1))] text-[var(--color-les-muted)]">
               {String(i + 1).padStart(2, "0")}
             </span>
             <span className="min-w-0 flex-1 text-base font-semibold text-[var(--color-les-cream)]">{f.q}</span>

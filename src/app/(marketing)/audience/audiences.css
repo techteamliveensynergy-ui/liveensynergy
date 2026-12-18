@@ -31,7 +31,7 @@
     border-width: 1px;
     border-style: solid;
     border-radius: 2px;
-    font-size: 12px;
+    font-size: calc(12px * var(--les-type,1));
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -68,7 +68,7 @@
     padding-bottom: 5px;
     border-bottom-width: 1px;
     border-bottom-style: solid;
-    font-size: 12px;
+    font-size: calc(12px * var(--les-type,1));
     font-weight: 700;
     text-transform: uppercase;
   }
@@ -76,9 +76,9 @@
   .aud-eyebrow {
     margin: 0 0 22px;
     color: var(--aud-lime);
-    font-size: 11px;
+    font-size: calc(11px * var(--les-type,1));
     font-weight: 900;
-    letter-spacing: 3.84px;
+    letter-spacing: calc(3.84px * var(--les-type,1));
     text-transform: uppercase;
   }
 
@@ -87,7 +87,7 @@
     font-weight: 900;
     text-transform: uppercase;
     line-height: 0.84;
-    font-size: 60px;
+    font-size: calc(60px * var(--les-type,1));
   }
   .aud-display span {
     color: var(--aud-lime);
@@ -116,7 +116,7 @@
     color: transparent;
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: clamp(100px, 14vw, 210px);
+    font-size: calc(clamp(100px, 14vw, 210px) * var(--les-type,1));
     line-height: 0.75;
     letter-spacing: -0.04em;
     white-space: nowrap;
@@ -131,13 +131,13 @@
     z-index: 1;
   }
   .aud-hero-copy > .aud-eyebrow {
-    font-size: 12px;
-    line-height: 16.5px;
+    font-size: calc(12px * var(--les-type,1));
+    line-height: calc(16.5px * var(--les-type,1));
   }
   .aud-hero h1 {
     max-width: 760px;
     margin: 0;
-    font-size: clamp(92px, 10.5vw, 158px);
+    font-size: calc(clamp(92px, 10.5vw, 158px) * var(--les-type,1));
     line-height: 0.76;
     text-transform: uppercase;
     color: var(--aud-cream);
@@ -158,7 +158,7 @@
     top: 38px;
     margin: 0;
     color: var(--aud-sage);
-    font-size: 17px;
+    font-size: calc(17px * var(--les-type,1));
     line-height: 1.6;
   }
   .aud-hero-actions {
@@ -192,7 +192,7 @@
   .aud-poster-bottom {
     display: flex;
     justify-content: space-between;
-    font-size: 10px;
+    font-size: calc(10px * var(--les-type,1));
     font-weight: 700;
     letter-spacing: 0.14em;
   }
@@ -200,7 +200,7 @@
     max-width: 360px;
     margin: 30px 0;
     font-family: var(--font-poster);
-    font-size: clamp(44px, 5vw, 68px);
+    font-size: calc(clamp(44px, 5vw, 68px) * var(--les-type,1));
     font-weight: 900;
     line-height: 0.92;
   }
@@ -240,7 +240,7 @@
   }
   .aud-survey-status {
     margin: 18px 0 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--les-type,1));
   }
   .aud-ticket {
     position: absolute;
@@ -262,11 +262,11 @@
     margin: 18px 0 auto;
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: 35px;
+    font-size: calc(35px * var(--les-type,1));
     line-height: 0.95;
   }
   .aud-ticket-label {
-    font-size: 9px;
+    font-size: calc(9px * var(--les-type,1));
     font-weight: 700;
     letter-spacing: 0.16em;
   }
@@ -323,7 +323,7 @@
     gap: 12px;
     align-items: center;
     color: var(--aud-sage);
-    font-size: 9px;
+    font-size: calc(9px * var(--les-type,1));
     letter-spacing: 0.16em;
     transform: rotate(90deg);
     transform-origin: right;
@@ -424,13 +424,13 @@
   }
   .aud-benefit-num {
     font-family: var(--font-poster);
-    font-size: 34px;
+    font-size: calc(34px * var(--les-type,1));
     font-weight: 900;
     line-height: 1;
   }
   .aud-benefit-item h3 {
     margin: 0 0 10px;
-    font-size: clamp(34px, 3.2vw, 48px);
+    font-size: calc(clamp(34px, 3.2vw, 48px) * var(--les-type,1));
     line-height: 0.9;
     text-transform: uppercase;
   }
@@ -438,7 +438,7 @@
     position: relative;
     left: 12px;
     margin: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--les-type,1));
     line-height: 1.5;
   }
 
@@ -461,7 +461,7 @@
     max-width: 480px;
     margin: 0;
     color: var(--aud-sage);
-    font-size: 16px;
+    font-size: calc(16px * var(--les-type,1));
     line-height: 1.65;
   }
 
@@ -498,14 +498,14 @@
     color: var(--aud-lime);
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: 45px;
+    font-size: calc(45px * var(--les-type,1));
   }
   .aud-step:hover .aud-step-number {
     color: var(--aud-ink);
   }
   .aud-step h3 {
     margin: 0;
-    font-size: 34px;
+    font-size: calc(34px * var(--les-type,1));
   }
   .aud-step p {
     grid-row: 2;
@@ -516,7 +516,7 @@
     color: var(--aud-sage);
     border-left-width: 2px;
     border-left-style: solid;
-    font-size: 14px;
+    font-size: calc(14px * var(--les-type,1));
     line-height: 1.6;
     transition:
       color 0.25s,
@@ -577,7 +577,7 @@
     padding-bottom: 18px;
     border-bottom-width: 1px;
     border-bottom-style: solid;
-    font-size: 9px;
+    font-size: calc(9px * var(--les-type,1));
     font-weight: 700;
     letter-spacing: 0.14em;
   }
@@ -588,13 +588,13 @@
   .aud-value-card h3 {
     max-width: 260px;
     margin: 0 0 13px;
-    font-size: 34px;
+    font-size: calc(34px * var(--les-type,1));
     line-height: 0.9;
   }
   .aud-value-card p {
     max-width: 260px;
     margin: 0;
-    font-size: 13px;
+    font-size: calc(13px * var(--les-type,1));
     line-height: 1.5;
   }
   .aud-value-card-mark {
@@ -697,7 +697,7 @@
   .aud-campaign-intro > p:not(.aud-eyebrow) {
     max-width: 420px;
     margin: 30px 0;
-    font-size: 15px;
+    font-size: calc(15px * var(--les-type,1));
     line-height: 1.6;
   }
   .aud-poster-stack {
@@ -735,12 +735,12 @@
   .aud-poster-kicker {
     margin: 60px 0 12px;
     color: var(--aud-lime);
-    font-size: 10px;
+    font-size: calc(10px * var(--les-type,1));
     letter-spacing: 0.14em;
   }
   .aud-poster-main h3 {
     margin: 0;
-    font-size: clamp(58px, 6vw, 88px);
+    font-size: calc(clamp(58px, 6vw, 88px) * var(--les-type,1));
     line-height: 0.82;
   }
   .aud-poster-main h3 em {
@@ -755,7 +755,7 @@
     align-items: center;
   }
   .aud-poster-bottom span:last-child {
-    font-size: 32px;
+    font-size: calc(32px * var(--les-type,1));
   }
   .aud-poster-secondary {
     right: -20px;
@@ -773,7 +773,7 @@
   .aud-poster-secondary strong {
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: 30px;
+    font-size: calc(30px * var(--les-type,1));
     line-height: 0.95;
   }
   .aud-barcode {
@@ -804,7 +804,7 @@
     color: var(--aud-lime);
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: 190px;
+    font-size: calc(190px * var(--les-type,1));
     line-height: 0.5;
     transform: rotate(12deg);
   }
@@ -836,18 +836,18 @@
     color: var(--aud-lime);
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: 10px;
+    font-size: calc(10px * var(--les-type,1));
   }
   .aud-faq-q {
     font-family: var(--font-poster);
     font-weight: 900;
-    font-size: 27px;
+    font-size: calc(27px * var(--les-type,1));
   }
   .aud-faq-symbol {
     color: var(--aud-lime);
     font-family: var(--font-display);
     font-weight: 400;
-    font-size: 28px;
+    font-size: calc(28px * var(--les-type,1));
   }
   .aud-faq-answer {
     display: grid;
@@ -860,7 +860,7 @@
     padding: 0 63px;
     overflow: hidden;
     color: var(--aud-sage);
-    font-size: 14px;
+    font-size: calc(14px * var(--les-type,1));
     line-height: 1.65;
   }
   .aud-faq-item[data-open="true"] .aud-faq-answer {
@@ -882,7 +882,7 @@
   }
   .aud-final h2 {
     margin: 0 0 45px;
-    font-size: clamp(92px, 14vw, 210px);
+    font-size: calc(clamp(92px, 14vw, 210px) * var(--les-type,1));
     line-height: 0.72;
     text-transform: uppercase;
   }
@@ -906,7 +906,7 @@
     border-width: 2px;
     border-style: solid;
     border-radius: 50%;
-    font-size: 11px;
+    font-size: calc(11px * var(--les-type,1));
     font-weight: 700;
     line-height: 1.5;
     text-align: center;
@@ -966,7 +966,7 @@
       padding-top: 70px;
     }
     .aud-hero h1 {
-      font-size: clamp(76px, 25vw, 112px);
+      font-size: calc(clamp(76px, 25vw, 112px) * var(--les-type,1));
     }
     .aud-hero-intro {
       grid-template-columns: 1fr;

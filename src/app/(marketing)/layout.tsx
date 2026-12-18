@@ -11,7 +11,7 @@ export default function MarketingLayout({
   return (
     <div className="les-site min-h-screen">
       <SiteHeader />
-      <main className="min-h-[60vh]">{children}</main>
+      <main className="les-public min-h-[60vh]">{children}</main>
       <SiteFooter />
       <ScrollToHash />
     </div>

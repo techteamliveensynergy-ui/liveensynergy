@@ -66,7 +66,7 @@ export default function HowItWorksPage() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-4 px-6 pb-16 pt-16 md:grid-cols-[1.12fr_1fr] md:pb-20 md:pt-20 lg:px-12">
           <div className="relative z-10">
             <HiwEyebrow className="leading-4">How it works</HiwEyebrow>
-            <h1 className="mt-7 font-poster font-bold text-[clamp(66px,7.6vw,108px)] uppercase leading-[.99] tracking-[-.025em] text-les-cream">
+            <h1 className="mt-7 font-poster font-bold text-[length:calc(clamp(66px,7.6vw,108px)*var(--les-type,1))] uppercase leading-[.99] tracking-[-.025em] text-les-cream">
               From objectives
               <br />
               to <span className="text-les-lime">insight.</span>
@@ -178,7 +178,7 @@ export default function HowItWorksPage() {
       <section id="journey" className="relative scroll-mt-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 select-none font-condensed text-[230px] font-semibold leading-none text-les-cream/[.018]"
+          className="pointer-events-none absolute right-0 top-0 select-none font-condensed text-[length:calc(230px*var(--les-type,1))] font-semibold leading-none text-les-cream/[.018]"
         >
           JOURNEY
         </div>
@@ -186,7 +186,7 @@ export default function HowItWorksPage() {
           intro={
             <>
               <HiwEyebrow>From objective to insight</HiwEyebrow>
-              <h2 className="mt-7 font-poster font-bold text-[clamp(52px,5.5vw,74px)] uppercase leading-[1.04] tracking-[-.015em] text-les-cream">
+              <h2 className="mt-7 font-poster font-bold text-[length:calc(clamp(52px,5.5vw,74px)*var(--les-type,1))] uppercase leading-[1.04] tracking-[-.015em] text-les-cream">
                 Bringing value
                 <br />
                 at every
@@ -246,7 +246,7 @@ export default function HowItWorksPage() {
       <section className="mx-auto grid max-w-7xl items-center gap-7 px-6 py-18 md:grid-cols-2 lg:px-12">
         <div>
           <HiwEyebrow>We connect the dots</HiwEyebrow>
-          <h2 className="mt-5 font-poster font-bold text-[44px] uppercase leading-[1.08] text-les-cream">
+          <h2 className="mt-5 font-poster font-bold text-[length:calc(44px*var(--les-type,1))] uppercase leading-[1.08] text-les-cream">
             Planned. Coordinated.
             <br />
             <span className="text-les-teal">Delivered.</span>
@@ -275,7 +275,7 @@ export default function HowItWorksPage() {
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-6 py-14 md:flex-row md:items-center lg:px-12">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em]">The next connection starts with you</p>
-            <h2 className="mt-4 font-poster font-bold text-5xl md:text-[58px] uppercase leading-[1.1]">
+            <h2 className="mt-4 font-poster font-bold text-5xl md:text-[length:calc(58px*var(--les-type,1))] uppercase leading-[1.1]">
               Let&apos;s create value together.
             </h2>
             <p className="mt-4 text-sm">Discover how Live En Synergy can bring your next campaign to life.</p>
@@ -293,7 +293,7 @@ export default function HowItWorksPage() {
       <section id="faqs" className="scroll-mt-24">
         <div className="mx-auto max-w-[1000px] px-6 py-22 md:py-26">
           <div className="text-center">
-            <p className="text-xs font-bold uppercase tracking-[3.84px] text-les-lime">A little clarity goes a long way</p>
+            <p className="text-xs font-bold uppercase tracking-[calc(3.84px*var(--les-type,1))] text-les-lime">A little clarity goes a long way</p>
             <h2 className="mt-5 font-poster font-bold text-6xl md:text-7xl uppercase text-les-cream">
               How can we <span className="text-les-lime">help?</span>
             </h2>
