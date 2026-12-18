@@ -16,19 +16,16 @@ export const metadata = {
  */
 
 /**
- * Data Retention and Third Party are the client's Version 1.1 documents
+ * Third Party (and Data Retention, hidden for now) are the client's Version 1.1 documents
  * (/data-retention, /third-party), dated 01 January 2027 like the new terms,
  * so they link only from that day; before it they read "Being finalised".
  */
 const policies = (live: boolean): { title: string; body: string; href: string | null; note?: string }[] => [
   { title: "Privacy Policy", body: "What personal information we collect, how we use and protect it, and your rights.", href: "/privacy" },
   { title: "Cookie Policy", body: "The cookies the site uses and how to turn them off.", href: "/cookies" },
-  {
-    title: "Data Retention Policy",
-    body: "How long each type of information is kept, and why.",
-    href: live ? "/data-retention" : null,
-    note: "Being finalised. Until it's published, retention is covered by our Privacy Policy and the terms for your role.",
-  },
+  // Data Retention Policy: hidden for now (client, 18 Dec 2026). The page
+  // stays ready at /data-retention but nothing links to it; to show it again,
+  // put its card back here and its path back in src/app/sitemap.ts.
   {
     title: "Third Party Policy",
     body: "The service providers we work with and what they handle for us.",

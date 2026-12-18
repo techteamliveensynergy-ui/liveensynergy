@@ -425,6 +425,9 @@ function ResourceCard({ resource }: { resource: Resource }) {
       {resource.href && (
         <span className="mt-3 inline-block text-sm font-semibold text-[var(--color-brand-dark)]">
           Open →
+          {!resource.href.startsWith("/dashboard") && (
+            <span className="sr-only"> (opens in a new tab)</span>
+          )}
         </span>
       )}
     </>
@@ -437,6 +440,11 @@ function ResourceCard({ resource }: { resource: Resource }) {
   return (
     <Link
       href={resource.href}
+      // Public pages (terms, privacy, FAQs, contact) open in a new tab so the
+      // dashboard stays where it was.
+      {...(resource.href.startsWith("/dashboard")
+        ? {}
+        : { target: "_blank", rel: "noopener noreferrer" })}
       className="card block p-5 transition hover:-translate-y-0.5"
     >
       {inner}

@@ -6,11 +6,18 @@ import { newLegalInForce } from "@/lib/legal-versions";
 import { pageMetadata } from "@/lib/seo";
 import dataRetention2027 from "@/content/legal/data-retention-2027";
 
-export const metadata = pageMetadata({
-  path: "/data-retention",
-  title: "Data Retention Policy | Live En Synergy",
-  description: "How long Live En Synergy keeps each type of personal information and business record, and how it is deleted or anonymised.",
-});
+// Hidden for now (client, 18 Dec 2026): the page is ready but nothing links to
+// it, it is out of the sitemap, and search engines are asked not to list it.
+// To show it, drop `robots` here and restore its card on /terms and its path
+// in src/app/sitemap.ts.
+export const metadata = {
+  ...pageMetadata({
+    path: "/data-retention",
+    title: "Data Retention Policy | Live En Synergy",
+    description: "How long Live En Synergy keeps each type of personal information and business record, and how it is deleted or anonymised.",
+  }),
+  robots: { index: false, follow: false },
+};
 
 /** Re-render hourly so the page appears on 01 January 2027 without a redeploy. */
 export const revalidate = 3600;
