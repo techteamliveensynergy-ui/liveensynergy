@@ -12,7 +12,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
   const current = step === null ? 0 : step + 1;
 
   return (
-    <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-22 md:grid-cols-[.85fr_1.15fr] md:gap-16 md:py-28 lg:px-12">
+    <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-22 md:grid-cols-[.85fr_1.15fr] md:gap-16 md:py-16 lg:px-12">
       <div className="md:sticky md:top-28 md:self-start">
         {intro}
         <div className="mt-10 max-w-[260px]">
@@ -29,7 +29,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
         </div>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3 md:space-y-2.5">
         {steps.map((s, i) => {
           const open = step === i;
           return (
@@ -48,7 +48,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                   onClick={() => setStep(open ? null : i)}
                   aria-expanded={open}
                   aria-controls={`hiw-step-${i}`}
-                  className="flex min-h-24 w-full items-center gap-5 px-5 py-5 text-left text-les-cream md:gap-6 md:px-6"
+                  className="flex min-h-24 w-full items-center gap-5 px-5 py-5 text-left text-les-cream md:min-h-[72px] md:gap-6 md:px-6 md:py-3"
                 >
                   <span
                     className={`font-condensed text-4xl font-semibold ${open ? "" : "text-[#5d7150]"}`}
@@ -57,10 +57,10 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                     {pad(i + 1)}
                   </span>
                   <span className="flex-1">
-                    <span style={{ color: s.color }} className="mb-1.5 block text-[length:calc(10px*var(--les-type,1))] font-bold tracking-[.15em]">
+                    <span style={{ color: s.color }} className="mb-1.5 block text-[length:calc((min(10px,var(--les-knee,9999px))_+_max(10px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-bold tracking-[.15em]">
                       {s.role}
                     </span>
-                    <span className="font-condensed text-[length:calc(25px*var(--les-type,1))] font-semibold leading-tight">{s.short}</span>
+                    <span className="font-condensed text-[length:calc((min(25px,var(--les-knee,9999px))_+_max(25px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-semibold leading-tight">{s.short}</span>
                   </span>
                   <span
                     aria-hidden="true"
@@ -76,11 +76,11 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                 </button>
               </h3>
               {open && (
-                <div id={`hiw-step-${i}`} className="pb-6 pl-[76px] pr-6 md:pl-[88px]">
-                  <div className="mb-4 h-px w-8" style={{ background: s.color }} aria-hidden="true" />
+                <div id={`hiw-step-${i}`} className="pb-6 pl-[76px] pr-6 md:pb-5 md:pl-[88px]">
+                  <div className="mb-4 h-px w-8 md:mb-3" style={{ background: s.color }} aria-hidden="true" />
                   <p className="mb-2 text-sm font-semibold text-les-cream">{s.title}</p>
                   <p className="text-sm leading-[1.8] text-les-muted">{s.body}</p>
-                  <p className="mt-4 text-sm leading-relaxed" style={{ color: s.color }}>
+                  <p className="mt-4 text-sm leading-relaxed md:mt-3" style={{ color: s.color }}>
                     {s.note}
                   </p>
                 </div>

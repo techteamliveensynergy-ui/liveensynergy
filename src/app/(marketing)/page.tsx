@@ -116,7 +116,7 @@ export default async function HomePage() {
           <p
             aria-hidden
             className="les-poster pointer-events-none absolute right-[-3%] top-[6%] select-none whitespace-nowrap text-[var(--color-les-ink)]/[0.07]"
-            style={{ fontSize: "calc(clamp(140px, 26vw, 380px) * var(--les-type,1))" }}
+            style={{ fontSize: "calc((min(clamp(140px, 26vw, 380px),var(--les-knee,9999px)) + max(clamp(140px, 26vw, 380px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}
           >
             LIVE
           </p>
@@ -125,11 +125,11 @@ export default async function HomePage() {
           <div className="relative z-10 mx-auto w-full max-w-[1200px]">
             <div className="mb-6 flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[var(--color-les-ink)]" />
-              <p className="text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">
+              <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">
                 A partnership marketplace for live events
               </p>
             </div>
-            <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc(clamp(56px, 10vw, 140px) * var(--les-type,1))" }}>
+            <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc((min(clamp(56px, 10vw, 140px),var(--les-knee,9999px)) + max(clamp(56px, 10vw, 140px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
               Where brands,
               <br />
               artists &amp; audiences
@@ -167,11 +167,11 @@ export default async function HomePage() {
           <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[5fr_7fr]">
             <div>
               <p className="les-eyebrow mb-4">About Live En Synergy</p>
-              <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc(clamp(36px, 5vw, 64px) * var(--les-type,1))" }}>
+              <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc((min(clamp(36px, 5vw, 64px),var(--les-knee,9999px)) + max(clamp(36px, 5vw, 64px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
                 Bringing brand insights, audience engagement and live events together.
               </h2>
             </div>
-            <div className="flex flex-col gap-5 text-[length:calc(16px*var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">
+            <div className="flex flex-col gap-5 text-[length:calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">
               <p>
                 Live En Synergy is an audience engagement and brand insights platform that brings brands, artists, event
                 organisers and audiences together through interactive research campaigns linked to live events.
@@ -208,11 +208,11 @@ export default async function HomePage() {
                   href={s.href}
                   className="group flex flex-col gap-5 bg-[var(--color-les-ink)] p-8 transition-colors hover:bg-[var(--color-les-panel)] md:p-10"
                 >
-                  <p className="text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.18em]" style={{ color: s.color }}>
+                  <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase tracking-[0.18em]" style={{ color: s.color }}>
                     {s.eyebrow}
                   </p>
-                  <h2 className="les-poster text-[length:calc(44px*var(--les-type,1))] text-[var(--color-les-cream)]">{s.title}</h2>
-                  <p className="text-[length:calc(15px*var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{s.body}</p>
+                  <h2 className="les-poster text-[length:calc((min(44px,var(--les-knee,9999px))_+_max(44px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-cream)]">{s.title}</h2>
+                  <p className="text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{s.body}</p>
                   <p className="mt-auto pt-4 text-sm font-bold transition-transform group-hover:translate-x-1" style={{ color: s.color }}>
                     {s.cta} →
                   </p>
@@ -227,7 +227,7 @@ export default async function HomePage() {
           <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
           <div className="relative mx-auto max-w-[1200px]">
             <p className="les-eyebrow mb-4 text-[var(--color-les-coral)]">How it works</p>
-            <h2 className="les-poster mb-16 text-[var(--color-les-cream)]" style={{ fontSize: "calc(clamp(44px, 7vw, 88px) * var(--les-type,1))" }}>
+            <h2 className="les-poster mb-16 text-[var(--color-les-cream)]" style={{ fontSize: "calc((min(clamp(44px, 7vw, 88px),var(--les-knee,9999px)) + max(clamp(44px, 7vw, 88px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
               Three steps.
               <br />
               Three winners.
@@ -235,11 +235,11 @@ export default async function HomePage() {
             <ol className="grid gap-10 md:grid-cols-3">
               {STEPS.map((s, i) => (
                 <li key={s.title} className="flex flex-col gap-4 border-t border-[var(--color-les-line)] pt-6">
-                  <span className="les-poster text-[length:calc(64px*var(--les-type,1))] leading-none text-[var(--color-les-lime)]">
+                  <span className="les-poster text-[length:calc((min(64px,var(--les-knee,9999px))_+_max(64px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-none text-[var(--color-les-lime)]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="les-poster text-[length:calc(30px*var(--les-type,1))] text-[var(--color-les-cream)]">{s.title}</h3>
-                  <p className="text-[length:calc(15px*var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{s.body}</p>
+                  <h3 className="les-poster text-[length:calc((min(30px,var(--les-knee,9999px))_+_max(30px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-cream)]">{s.title}</h3>
+                  <p className="text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{s.body}</p>
                 </li>
               ))}
             </ol>
@@ -253,7 +253,7 @@ export default async function HomePage() {
               <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
                 <div>
                   <p className="les-eyebrow mb-4">Live now</p>
-                  <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc(clamp(40px, 6vw, 72px) * var(--les-type,1))" }}>
+                  <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc((min(clamp(40px, 6vw, 72px),var(--les-knee,9999px)) + max(clamp(40px, 6vw, 72px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
                     Take part, get a<br />
                     ticket discount.
                   </h2>
@@ -268,18 +268,18 @@ export default async function HomePage() {
         )}
 
         {/* What a campaign gives a brand */}
-        <section className="les-wedge-down relative overflow-hidden bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10">
+        <section className="les-wedge-down relative overflow-hidden bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10 lg:pb-32 lg:pt-20">
           <div className="mx-auto max-w-[1200px]">
-            <p className="mb-8 text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">For brands</p>
-            <div className="mb-16 flex flex-wrap items-end justify-between gap-8">
-              <h2 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc(clamp(40px, 6vw, 80px) * var(--les-type,1))" }}>
+            <p className="mb-8 lg:mb-6 text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">For brands</p>
+            <div className="mb-16 lg:mb-10 flex flex-wrap items-end justify-between gap-8">
+              <h2 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc((min(clamp(40px, 6vw, 80px),var(--les-knee,9999px)) + max(clamp(40px, 6vw, 80px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
                 More than
                 <br />
                 market research.
               </h2>
               <div className="flex flex-col items-start gap-4">
                 {fromPrice != null && (
-                  <p className="les-poster text-[length:calc(40px*var(--les-type,1))] leading-none text-[var(--color-les-ink)]">
+                  <p className="les-poster text-[length:calc((min(40px,var(--les-knee,9999px))_+_max(40px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-none text-[var(--color-les-ink)]">
                     Packages from {gbp(fromPrice)}
                     <span className="ml-2 align-middle font-sans text-xs font-normal">ex. VAT</span>
                   </p>
@@ -291,9 +291,9 @@ export default async function HomePage() {
             </div>
             <div className="grid gap-px bg-[var(--color-les-ink)]/20 sm:grid-cols-2 lg:grid-cols-3">
               {BENEFITS.map(([title, body]) => (
-                <div key={title} className="flex flex-col gap-3 bg-[var(--color-les-lime)] p-8">
-                  <h3 className="les-poster text-[length:calc(30px*var(--les-type,1))] text-[var(--color-les-ink)]">{title}</h3>
-                  <p className="text-[length:calc(15px*var(--les-type,1))] leading-relaxed text-[var(--color-les-ink)]/70">{body}</p>
+                <div key={title} className="flex flex-col gap-3 bg-[var(--color-les-lime)] p-8 lg:p-7">
+                  <h3 className="les-poster text-[length:calc((min(30px,var(--les-knee,9999px))_+_max(30px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-ink)]">{title}</h3>
+                  <p className="text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-relaxed text-[var(--color-les-ink)]/70">{body}</p>
                 </div>
               ))}
             </div>
@@ -308,7 +308,7 @@ export default async function HomePage() {
             <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="les-eyebrow mb-4">The short answers</p>
-                <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc(clamp(40px, 6vw, 72px) * var(--les-type,1))" }}>
+                <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc((min(clamp(40px, 6vw, 72px),var(--les-knee,9999px)) + max(clamp(40px, 6vw, 72px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
                   Frequently asked.
                 </h2>
               </div>
@@ -320,10 +320,10 @@ export default async function HomePage() {
               {FAQS.slice(0, 4).map((item) => (
                 <details key={item.q} className="group border-b border-[var(--color-les-line)] last:border-b-0 open:bg-[var(--color-les-panel)]">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-6 px-6 py-5 [&::-webkit-details-marker]:hidden">
-                    <span className="text-[length:calc(17px*var(--les-type,1))] font-bold text-[var(--color-les-cream)]">{item.q}</span>
+                    <span className="text-[length:calc((min(17px,var(--les-knee,9999px))_+_max(17px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-bold text-[var(--color-les-cream)]">{item.q}</span>
                     <span className="shrink-0 text-xl text-[var(--color-les-lime)] transition-transform group-open:rotate-45">+</span>
                   </summary>
-                  <p className="px-6 pb-6 text-[length:calc(15px*var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{item.a}</p>
+                  <p className="px-6 pb-6 text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-relaxed text-[var(--color-les-muted)]">{item.a}</p>
                 </details>
               ))}
             </div>

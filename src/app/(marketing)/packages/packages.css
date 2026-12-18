@@ -33,17 +33,17 @@
   }
 
   .pk-h1 {
-    font-size: calc(clamp(4rem, 6.4vw, 5.75rem) * var(--les-type,1));
+    font-size: calc((min(clamp(4rem, 6.4vw, 5.75rem),var(--les-knee,9999px)) + max(clamp(4rem, 6.4vw, 5.75rem) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     line-height: 1.05;
   }
 
   .pk-h2 {
-    font-size: calc(clamp(3.2rem, 5vw, 4rem) * var(--les-type,1));
+    font-size: calc((min(clamp(3.2rem, 5vw, 4rem),var(--les-knee,9999px)) + max(clamp(3.2rem, 5vw, 4rem) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     line-height: 1.05;
   }
 
   .pk-kicker {
-    font-size: calc(12px * var(--les-type,1));
+    font-size: calc((min(12px,var(--les-knee,9999px)) + max(12px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     font-weight: 700;
     line-height: 1.4;
     letter-spacing: 0.22em;
@@ -53,7 +53,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: calc(12px * var(--les-type,1));
+    font-size: calc((min(12px,var(--les-knee,9999px)) + max(12px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.25em;
@@ -77,7 +77,7 @@
     border-style: solid;
     padding-inline: 1.75rem;
     text-align: center;
-    font-size: calc(12px * var(--les-type,1));
+    font-size: calc((min(12px,var(--les-knee,9999px)) + max(12px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     font-weight: 700;
     letter-spacing: 0.06em;
     transition:
@@ -311,17 +311,17 @@
   .pk-table td {
     border-bottom-width: 1px;
     border-bottom-style: solid;
-    padding: 20px 24px;
+    padding: 12px 24px;
   }
 
   .pk-table th {
-    font-size: calc(11px * var(--les-type,1));
+    font-size: calc((min(11px,var(--les-knee,9999px)) + max(11px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     font-weight: 700;
     letter-spacing: 0.16em;
   }
 
   .pk-table td {
-    font-size: calc(14px * var(--les-type,1));
+    font-size: calc((min(14px,var(--les-knee,9999px)) + max(14px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   }
 
   .pk-table tbody tr:last-child td {
@@ -362,7 +362,7 @@
     gap: 24px;
     padding: 24px 0;
     font-family: var(--font-poster);
-    font-size: calc(25px * var(--les-type,1));
+    font-size: calc((min(25px,var(--les-knee,9999px)) + max(25px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     font-weight: 900;
     line-height: 1.12;
     color: var(--color-les-cream);
@@ -376,7 +376,7 @@
   .pk-faq p {
     max-width: 720px;
     padding: 0 48px 24px 0;
-    font-size: calc(15px * var(--les-type,1));
+    font-size: calc((min(15px,var(--les-knee,9999px)) + max(15px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     line-height: 1.65;
     color: var(--color-les-muted);
   }
@@ -392,7 +392,7 @@
     border-radius: 50%;
     color: var(--color-les-lime);
     font-family: var(--font-display);
-    font-size: calc(20px * var(--les-type,1));
+    font-size: calc((min(20px,var(--les-knee,9999px)) + max(20px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     transition:
       transform 180ms ease,
       background-color 180ms ease,
@@ -454,7 +454,7 @@
 
     .pk-table th,
     .pk-table td {
-      padding: 16px;
+      padding: 12px 16px;
     }
 
     .pk-journey::before,
