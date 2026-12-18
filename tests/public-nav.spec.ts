@@ -117,7 +117,8 @@ test.describe("public site navigation", () => {
   });
 
   test("help centre search and topics", async ({ page }) => {
-    await page.goto("/how-it-works?topic=audiences#faqs");
+    await page.goto("/how-it-works#faqs");
+    await page.getByRole("button", { name: /For Audiences/ }).click();
     await expect(page.getByRole("heading", { name: "Participation, Surveys & Benefits" })).toBeVisible();
     await page.getByLabel("Search frequently asked questions").fill("discount code");
     await expect(page.getByRole("status")).toContainText(/\d+ answers? found/);

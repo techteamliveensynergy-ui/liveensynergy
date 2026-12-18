@@ -75,6 +75,21 @@ const playfairDisplay = localFont({
   display: "swap",
 });
 
+// Two display faces used by individual public pages in the Dec 2026 Figma
+// Make designs: Barlow Condensed (How it works). Barrio is loaded above.
+const barlowCondensed = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2", weight: "800", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-barlow-condensed",
+  display: "swap",
+});
+
+
 export const metadata: Metadata = {
   // Absolute URLs for canonical links and Open Graph (L5: the origin users browse).
   metadataBase: new URL(publicOrigin()),
@@ -93,7 +108,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${albertSans.variable} ${dmSans.variable} ${playfairDisplay.variable} ${bigShoulders.variable} ${barrio.variable}`}
+      className={`${albertSans.variable} ${dmSans.variable} ${playfairDisplay.variable} ${bigShoulders.variable} ${barlowCondensed.variable} ${barrio.variable}`}
     >
       <body>{children}</body>
     </html>

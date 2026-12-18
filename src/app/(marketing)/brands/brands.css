@@ -1,0 +1,87 @@
+/* Brands page (Figma site design, #82). App-router CSS is global, so every
+   class and keyframe is prefixed .br- and layered (unlayered CSS would beat
+   Tailwind utilities — CLAUDE.md L3). */
+@layer components {
+  .br-eyebrow {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(13px, 1.4vw, 16px);
+    line-height: 1;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+  .br-wedge-down {
+    clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+  }
+  .br-wedge-up {
+    clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 100%);
+  }
+  .br-fade-up {
+    animation: br-fade-up 0.35s ease forwards;
+  }
+}
+
+
+/* Package cards: deliberately unlayered. globals.css's `.les-site * { border-color }`
+   is unlayered too, so a layered border colour (or a Tailwind border-* utility)
+   can't win against it; these selectors out-specify it instead. They set no
+   property any utility on the same element also sets. */
+.les-site .br-pkg {
+  border: 1px solid var(--color-les-line);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.les-site .br-pkg:hover,
+.les-site .br-pkg:focus-within {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  border-color: var(--br-accent);
+}
+.les-site .br-pkg-arrow {
+  border: 1px solid var(--color-les-line);
+  color: var(--color-les-line);
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+.les-site .br-pkg:hover .br-pkg-arrow,
+.les-site .br-pkg:focus-within .br-pkg-arrow {
+  border-color: var(--br-accent);
+  color: var(--br-accent);
+}
+.les-site .br-pkg-cta {
+  border: 1px solid var(--br-accent);
+  color: var(--br-accent);
+  background: transparent;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.les-site .br-pkg:hover .br-pkg-cta,
+.les-site .br-pkg:focus-within .br-pkg-cta {
+  background: var(--br-accent);
+  color: var(--color-les-ink);
+}
+
+@keyframes br-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-fade-up {
+    animation: none;
+  }
+  .les-site .br-pkg:hover,
+  .les-site .br-pkg:focus-within {
+    transform: none;
+  }
+}

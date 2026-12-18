@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { publicOrigin } from "@/lib/public-origin";
+import { newLegalInForce } from "@/lib/legal-versions";
 
 export const revalidate = 3600;
 
@@ -11,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = [
     "", "/how-it-works", "/brands", "/packages", "/artists", "/audience", "/events", "/blog",
     "/about", "/contact", "/terms", "/terms/brands", "/terms/artists", "/terms/audience", "/privacy", "/cookies",
+    // Version 1.1 policies exist only from 01 Jan 2027 (they 404 before).
+    ...(newLegalInForce() ? ["/data-retention", "/third-party"] : []),
   ].map((p) => ({ url: `${origin}${p}`, lastModified: now, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.7 }));
 
   let posts: { slug: string; updated_at: string }[] = [];

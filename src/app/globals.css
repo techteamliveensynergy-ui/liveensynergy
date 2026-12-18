@@ -44,6 +44,7 @@
   --color-les-cream: #f2efe4;
   --color-les-muted: #a7b2a2;
   --font-poster: var(--font-big-shoulders), var(--font-display);
+  --font-condensed: var(--font-barlow-condensed), var(--font-poster);
   --font-wordmark: var(--font-barrio), var(--font-display);
 }
 
@@ -68,12 +69,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3,
-h4,
-.font-display {
-  font-family: var(--font-display);
+/* In the base layer so `.les-poster` / `font-*` utilities on a heading win
+   (unlayered, this beat every layered rule regardless of specificity — L3). */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
 }
 
 .font-serif {
@@ -468,8 +473,11 @@ h4,
   color-scheme: dark;
   font-family: var(--font-display);
 }
-.les-site * {
-  border-color: var(--color-les-line);
+/* Base layer: a default, so `border-[…]` colour utilities still win. */
+@layer base {
+  .les-site * {
+    border-color: var(--color-les-line);
+  }
 }
 /* .les-poster is layered, so the unlayered `h1, h2, h3 { font-family }` base
    rule beat it on every poster h2/h3; restate the font here, unlayered. */
