@@ -91,6 +91,7 @@ const BY_ROLE: Record<Role, NavItem[]> = {
     { href: "/dashboard/admin/participants", label: "Participants", icon: "🎟️" },
     { href: "/dashboard/admin/marketing", label: "Marketing", icon: "💌" },
     { href: "/dashboard/admin/blog", label: "Blog", icon: "✍️" },
+    { href: "/dashboard/admin/repository", label: "Repository content", icon: "🗂️" },
     { href: "/dashboard/admin/campaigns/intake", label: "Campaign requests", icon: "📥" },
     { href: "/dashboard/admin/campaigns", label: "Campaigns live", icon: "📣" },
     { href: "/dashboard/admin/surveys", label: "Surveys", icon: "📝" },

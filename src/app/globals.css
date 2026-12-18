@@ -649,6 +649,22 @@ body {
   border-color: var(--color-les-line);
   margin: 2.4em 0;
 }
+/* Repository items (0145): the blog renderer, sized for a dashboard card. */
+.repository-prose {
+  font-size: calc(15px * var(--les-type,1));
+  line-height: 1.7;
+}
+.repository-prose > * + * {
+  margin-top: 0.8em;
+}
+.repository-prose h2 {
+  font-size: calc(20px * var(--les-type,1));
+  margin-top: 1.4em;
+}
+.repository-prose h3 {
+  font-size: calc(17px * var(--les-type,1));
+  margin-top: 1.2em;
+}
 
 .legal-prose {
   color: var(--color-ink-soft);
