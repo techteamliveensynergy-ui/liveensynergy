@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { ResetPasswordForm } from "./ResetPasswordForm";
+import { SURVEY_RETURN_RE } from "@/lib/password-reset";
 
 export const metadata = { title: "Set a new password" };
 
@@ -9,9 +10,12 @@ export const metadata = { title: "Set a new password" };
 export default async function ResetPasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ welcome?: string }>;
+  searchParams: Promise<{ welcome?: string; next?: string }>;
 }) {
-  const welcome = (await searchParams).welcome === "1";
+  const sp = await searchParams;
+  const welcome = sp.welcome === "1";
+  // A reset started from a survey comes back here with ?next=/survey/<id>.
+  const returnTo = sp.next && SURVEY_RETURN_RE.test(sp.next) ? sp.next : null;
   return (
     <AuthShell
       title={welcome ? "Email confirmed — choose a password" : "Set a new password"}
@@ -38,7 +42,7 @@ export default async function ResetPasswordPage({
         )
       }
     >
-      <ResetPasswordForm />
+      <ResetPasswordForm returnTo={returnTo} />
     </AuthShell>
   );
 }

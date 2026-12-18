@@ -1,3 +1,4 @@
+import { signedUrlFor } from "@/lib/storage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
@@ -12,7 +13,7 @@ import {
   vatFor,
   type CampaignOrderForm,
 } from "@/lib/order-forms";
-import { OrderFormEditor, type ListingOption } from "./OrderFormEditor";
+import { OrderFormEditor, type ListingOption, type SurveyOption } from "./OrderFormEditor";
 import { withdrawOrderForm } from "../../../order-form-actions";
 
 export const metadata = { title: "Order form · Admin" };
@@ -55,7 +56,7 @@ export default async function AdminOrderFormPage({
   await requireRole(["admin"]);
   const supabase = await createClient();
 
-  const [{ data: campaign }, { data: formRow }, { data: listingRows }, { data: packages }, { data: invoice }] =
+  const [{ data: campaign }, { data: formRow }, { data: listingRows }, { data: packages }, { data: invoice }, { data: surveyRows }] =
     await Promise.all([
       supabase
         .from("campaigns")
@@ -67,7 +68,7 @@ export default async function AdminOrderFormPage({
       supabase.from("campaign_order_forms").select("*").eq("campaign_id", id).maybeSingle<CampaignOrderForm>(),
       supabase
         .from("event_listings")
-        .select("id, reference, name, event_date, venue_name, city, country, owner_profile_id, status")
+        .select("id, reference, name, event_date, venue_name, city, country, owner_profile_id, status, capacity, ticket_buy_url")
         .order("event_date", { ascending: true, nullsFirst: false }),
       supabase.from("campaign_packages").select("id, name, price_gbp").order("sort_order"),
       supabase
@@ -79,8 +80,27 @@ export default async function AdminOrderFormPage({
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle<{ id: string; reference: string; status: string }>(),
+      // This campaign's surveys, to pick for the form's survey links.
+      supabase
+        .from("survey_templates")
+        .select("id, title, kind, status")
+        .eq("campaign_id", id)
+        .neq("status", "archived")
+        .order("created_at", { ascending: true }),
     ]);
   if (!campaign) notFound();
+
+  // Each survey's preview link token (0143), so the editor can show which one the
+  // form already points at. Admin-readable only; absent until a link is made.
+  const surveyIds = (surveyRows ?? []).map((r) => r.id as string);
+  const { data: tokenRows } = surveyIds.length
+    ? await supabase.from("survey_preview_links").select("template_id, token").in("template_id", surveyIds)
+    : { data: [] as { template_id: string; token: string }[] };
+  const tokenFor = new Map((tokenRows ?? []).map((t) => [t.template_id, t.token]));
+  const surveyOptions: SurveyOption[] = (surveyRows ?? []).map((r) => ({
+    ...(r as SurveyOption),
+    previewToken: tokenFor.get(r.id as string) ?? null,
+  }));
 
   // Who runs each listing — artists by stage/artist name, legacy organisers
   // by event name, else the profile's own name.
@@ -107,6 +127,8 @@ export default async function AdminOrderFormPage({
     owner_profile_id: l.owner_profile_id,
     owner_name: ownerName(l.owner_profile_id),
     status: l.status,
+    capacity: (l.capacity as number | null) ?? null,
+    ticket_url: (l.ticket_buy_url as string | null) ?? null,
   }));
 
   const b = campaign.brands;
@@ -204,6 +226,7 @@ export default async function AdminOrderFormPage({
             sections={ALL_SECTIONS}
             campaignReference={campaign.reference}
             packageName={packageName}
+            attachmentUrl={await signedUrlFor(formRow?.attachment_path, 60 * 60, { downloadName: formRow?.attachment_name })}
           />
         </div>
       ) : (
@@ -218,6 +241,7 @@ export default async function AdminOrderFormPage({
             price_gbp: p.price_gbp != null ? Number(p.price_gbp) : null,
           }))}
           invoiceIssued={!!invoice && invoice.status !== "draft"}
+          surveys={surveyOptions}
         />
       )}
     </div>

@@ -58,7 +58,7 @@ export default async function BrandInvoicesPage() {
     <div>
       <PageHeader
         title="Invoices"
-        subtitle="Every invoice from Live·En·Synergy — what's due, what's paid, and a copy of each."
+        subtitle="Every invoice from Live En Synergy — what's due, what's paid, and a copy of each."
       />
 
       {invoices.length === 0 ? (

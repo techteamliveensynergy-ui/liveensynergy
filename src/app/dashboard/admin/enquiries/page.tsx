@@ -3,8 +3,8 @@ import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/dashboard/ui";
 import { formatDateTime } from "@/lib/format";
-import { toggleContactHandled } from "../marketplace-actions";
 import { contactSenderLabel } from "@/lib/contact";
+import { toggleContactHandled } from "../marketplace-actions";
 
 export const metadata = { title: "Enquiries · Admin" };
 
@@ -20,7 +20,7 @@ interface Row {
   reference: string | null;
   /** Set when the enquiry came from a signed-in account (0023). */
   profile_id: string | null;
-  /** "I'm messaging as" (0105); null on older enquiries. */
+  /** "I'm messaging as" (0133); absent before it's applied. */
   sender_type?: string | null;
 }
 
@@ -104,7 +104,7 @@ export default async function AdminEnquiriesPage({
                   </span>
                 )}
                 {contactSenderLabel(m.sender_type) && (
-                  <span className="rounded-full bg-[var(--color-lavender)] px-2.5 py-1 text-xs font-semibold text-[var(--color-ink)]">
+                  <span className="rounded-full border border-black/10 px-2.5 py-1 text-xs font-semibold text-[var(--color-ink-soft)]">
                     {contactSenderLabel(m.sender_type)}
                   </span>
                 )}

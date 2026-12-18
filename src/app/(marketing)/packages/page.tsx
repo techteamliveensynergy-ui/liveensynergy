@@ -11,12 +11,14 @@ import {
 } from "./PackageSelection";
 import { Reveal } from "./Reveal";
 import "./packages.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Campaign packages",
+export const metadata = pageMetadata({
+  path: "/packages",
+  title: "Brand Campaign Packages & Pricing | Live En Synergy",
   description:
-    "Compare Live En Synergy's Starter, Growth and Premium campaign packages: estimated participants, pre- and post-event survey questions, live events, audience insights and a campaign report.",
-};
+    "Explore Live En Synergy brand campaign packages. Choose a campaign designed to build awareness, engage audiences and generate useful research insights.",
+});
 
 /**
  * Packages (the Figma "Packages Page" Make file, #82). Prices and participant

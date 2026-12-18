@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { Metadata } from "next";
 import { ArtistsFaq, type ArtistsFaqItem } from "./ArtistsFaq";
 import "./artists.css";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * Artists & Organisers landing page (/artists), ported from the Figma Make
@@ -14,11 +14,12 @@ import "./artists.css";
  * beats Tailwind border-colour utilities.
  */
 
-export const metadata: Metadata = {
-  title: "Artists & Organisers",
+export const metadata = pageMetadata({
+  path: "/artists",
+  title: "Artist & Event Organiser Partnerships | Live En Synergy",
   description:
-    "You bring people together. We help you create more value. Share brand campaigns with your community, giving your audience the opportunity to earn ticket discounts for taking part.",
-};
+    "Partner with Live En Synergy to bring brand-funded audience engagement campaigns and event incentives to your live events and audiences.",
+});
 
 const SIGN_UP = "/auth/sign-up?role=artist";
 
@@ -157,7 +158,7 @@ function HeroSection() {
         {/* Top-right badge */}
         <div className="absolute right-5 top-8 flex items-center gap-3 md:right-10 lg:right-20">
           <div aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--color-les-lime)] motion-safe:animate-pulse" />
-          <span className="font-accent text-[16px] uppercase tracking-[0.2em] text-[var(--color-les-lime)]">
+          <span className="font-wordmark text-[16px] uppercase tracking-[0.2em] text-[var(--color-les-lime)]">
             Live En Synergy
           </span>
         </div>

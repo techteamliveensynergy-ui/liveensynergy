@@ -1,3 +1,4 @@
+import { EventBanner } from "@/components/EventBanner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/profile";
@@ -40,7 +41,7 @@ export default async function EventViewPage({
           : { href: "/dashboard", label: "← Back to overview" };
   const image = eventImage(l.image_url, l.category);
   const when = formatEventDateTime({ date: l.event_date, time: l.start_time, timeZone: l.timezone }, { weekday: true });
-  const where = [l.venue_name, l.city, l.country].filter(Boolean).join(", ");
+  const where = [l.venue_name, l.city, l.postcode, l.country].filter(Boolean).join(", ");
 
   return (
     <div>
@@ -60,13 +61,12 @@ export default async function EventViewPage({
       />
       {isOwner && (
         <p className="mb-4 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm">
-          This is how your event reads to the Live·En·Synergy team and to brands.
+          This is how your event reads to the Live En Synergy team and to brands.
         </p>
       )}
 
       <div className="card overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image.src} alt={image.alt} className="h-56 w-full object-cover md:h-72" />
+        <EventBanner src={image.src} alt={image.alt} className="h-56 w-full md:h-72" />
         <div className="p-6">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-soft)]">
             <StatusBadge status={l.status} />

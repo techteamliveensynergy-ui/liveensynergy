@@ -32,7 +32,18 @@ import { surveyPath } from "@/lib/survey-logic";
  * only runs the same client-side validateAnswers() check and never reaches
  * the server, so nothing is written and no quality scoring runs.
  */
-export function PreviewSurveyForm({ questions, template }: { questions: SurveyQuestion[]; template: SurveyTemplate }) {
+export function PreviewSurveyForm({
+  questions,
+  template,
+  introLogoUrl,
+  introLogoName,
+}: {
+  questions: SurveyQuestion[];
+  template: SurveyTemplate;
+  /** Welcome/thank-you picture: footer logo, else the campaign brand (0136). */
+  introLogoUrl?: string | null;
+  introLogoName?: string | null;
+}) {
   const {
     layout_mode: layoutMode,
     cover_media_url: coverMediaUrl,
@@ -92,6 +103,8 @@ export function PreviewSurveyForm({ questions, template }: { questions: SurveyQu
   if (finished) {
     return (
       <SurveySlide
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         className="survey-scope"
         style={{ ...typographyVars(typography), ...cardBackgroundStyle(appearance), ...accentColorVars(accentColor) }}
       >
@@ -103,7 +116,7 @@ export function PreviewSurveyForm({ questions, template }: { questions: SurveyQu
         </h2>
         <p className="whitespace-pre-line text-[1.05em] leading-relaxed text-[var(--survey-body-color,var(--color-ink-soft))]">
           {thankYouMessage ??
-            "Your answers have been recorded. Join the Live·En·Synergy community to unlock rewards and exclusive offers."}
+            "Your answers have been recorded. Join the Live En Synergy community to unlock rewards and exclusive offers."}
         </p>
         <p className="rounded-lg bg-[var(--color-mist)] px-3 py-2 text-xs text-[var(--color-ink-soft)]">
           Preview mode — nothing was saved, and no reward or quality scoring ran.
@@ -122,6 +135,8 @@ export function PreviewSurveyForm({ questions, template }: { questions: SurveyQu
         coverMediaUrl={coverMediaUrl}
         coverMediaType={coverMediaType}
         accentColor={accentColor}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         requireResidency={true}
         footer={<SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />}
         typography={typography}

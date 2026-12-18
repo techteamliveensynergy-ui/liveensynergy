@@ -1,4 +1,4 @@
-/** "I'm messaging as" on the public contact form (0105). */
+/** "I'm messaging as" on the contact form (0133). */
 export const CONTACT_SENDER_TYPES = [
   { value: "brand", label: "Brand" },
   { value: "artist", label: "Artist or Event Organiser" },
@@ -7,6 +7,13 @@ export const CONTACT_SENDER_TYPES = [
 
 export type ContactSenderType = (typeof CONTACT_SENDER_TYPES)[number]["value"];
 
-export function contactSenderLabel(value: string | null | undefined): string | null {
-  return CONTACT_SENDER_TYPES.find((t) => t.value === value)?.label ?? null;
+export const contactSenderLabel = (v: string | null | undefined) =>
+  CONTACT_SENDER_TYPES.find((t) => t.value === v)?.label ?? null;
+
+/** A signed-in account's role, as a contact-form default. */
+export function senderTypeForRole(role: string | null | undefined): ContactSenderType | null {
+  if (role === "brand") return "brand";
+  if (role === "artist" || role === "event") return "artist";
+  if (role === "audience") return "audience";
+  return null;
 }

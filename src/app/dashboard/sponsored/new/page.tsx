@@ -187,7 +187,7 @@ export default async function NewSponsoredEventPage() {
           {isBrand
             ? "Pick one of the listed events to pull its details in automatically, or enter them by hand if the event isn't listed yet."
             : "Choose the brand's campaign brief you're proposing against — that's how we know which partner to send this to."}{" "}
-          Once it&apos;s confirmed the terms lock, and only the Live·En·Synergy
+          Once it&apos;s confirmed the terms lock, and only the Live En Synergy
           team can change them.
         </p>
       </div>

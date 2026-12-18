@@ -40,7 +40,7 @@ export function ConsentsSection({ records, isAudience }: { records: ConsentRecor
         ]
       : []),
     {
-      label: "Live·En·Synergy marketing emails",
+      label: "Live En Synergy marketing emails",
       value: "Not collected",
       detail: "No opt-in is asked for yet",
     },

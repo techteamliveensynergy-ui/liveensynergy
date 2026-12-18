@@ -8,7 +8,7 @@ import { ErrorBanner } from "@/components/onboarding/parts";
 import { formatGbp } from "@/lib/billing";
 import { displayUrl } from "@/lib/urls";
 import { INVOICE } from "@/lib/constants";
-import { SURVEY_TYPE_LABELS, vatFor, type CampaignOrderForm, type SurveyType } from "@/lib/order-forms";
+import { SURVEY_TYPE_LABELS, ownSurveyIdFromLink, vatFor, type CampaignOrderForm, type SurveyType } from "@/lib/order-forms";
 import { saveOrderForm, type OrderFormState } from "../../../order-form-actions";
 
 export interface ListingOption {
@@ -21,6 +21,8 @@ export interface ListingOption {
   owner_profile_id: string;
   owner_name: string;
   status: string;
+  capacity: number | null;
+  ticket_url: string | null;
 }
 
 function Buttons({ disabledSend }: { disabledSend: boolean }) {
@@ -53,6 +55,7 @@ export function OrderFormEditor({
   listings,
   packages,
   invoiceIssued,
+  surveys = [],
 }: {
   campaignId: string;
   campaignReference: string;
@@ -60,6 +63,8 @@ export function OrderFormEditor({
   listings: ListingOption[];
   packages: { id: string; name: string; price_gbp: number | null }[];
   invoiceIssued: boolean;
+  /** This campaign's surveys — pick one instead of pasting a link (Testing notes 6 Dec). */
+  surveys?: SurveyOption[];
 }) {
   const [state, formAction] = useActionState<OrderFormState, FormData>(saveOrderForm, {});
 
@@ -80,6 +85,8 @@ export function OrderFormEditor({
     event_date: v(initial.event_date),
     event_venue: v(initial.event_venue),
     event_location: v(initial.event_location),
+    event_capacity: v(initial.event_capacity ?? null),
+    event_link: v(initial.event_link ?? null),
   });
   const partnerListings = listings.filter((l) => l.owner_profile_id === partnerId);
 
@@ -99,6 +106,8 @@ export function OrderFormEditor({
       event_date: l.event_date ?? "",
       event_venue: l.venue ?? "",
       event_location: l.location ?? "",
+      event_capacity: l.capacity != null ? String(l.capacity) : "",
+      event_link: l.ticket_url ?? "",
     });
   }
 
@@ -221,6 +230,8 @@ export function OrderFormEditor({
               ["event_reference", "Event ID"],
               ["event_venue", "Venue"],
               ["event_location", "Location"],
+              ["event_capacity", "Event capacity (people)"],
+              ["event_link", "Event / ticket link"],
             ] as const
           ).map(([key, label]) => (
             <Field key={key} label={label} htmlFor={key}>
@@ -246,7 +257,7 @@ export function OrderFormEditor({
         </div>
       </FormSection>
 
-      <FormSection title="Research" description="Shown to the brand, not the artist. Approx. participants also sets the survey's response cap (+10% buffer) unless the survey sets its own.">
+      <FormSection title="Research" description="Shown to the brand, not the artist. Approx. participants also sets the survey's response cap unless the survey sets its own.">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Approx. number of participants" htmlFor="approx_participants">
             <input id="approx_participants" name="approx_participants" type="number" min={1} className="input" defaultValue={v(initial.approx_participants)} />
@@ -267,9 +278,23 @@ export function OrderFormEditor({
           <Field label="Potential research questions" htmlFor="research_questions">
             <textarea id="research_questions" name="research_questions" rows={4} className="textarea" defaultValue={v(initial.research_questions)} />
           </Field>
-          <Field label="Draft survey link" htmlFor="draft_survey_link" hint="Paste the survey preview link for the brand to review.">
-            <input id="draft_survey_link" name="draft_survey_link" className="input" defaultValue={displayUrl(initial.draft_survey_link)} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SurveyLinkField
+              name="draft_survey_link"
+              label="Pre-event survey"
+              initialLink={initial.draft_survey_link ?? null}
+              surveys={surveys}
+              preferKind="pre_event"
+            />
+            <SurveyLinkField
+              name="post_survey_link"
+              label="Post-event survey"
+              initialLink={initial.post_survey_link ?? null}
+              surveys={surveys}
+              preferKind="post_event"
+              optional
+            />
+          </div>
         </div>
       </FormSection>
 
@@ -298,6 +323,28 @@ export function OrderFormEditor({
 
       <FormSection title="Any other details" description="Shown to the brand on the order form (not to the artist). Don't put internal notes here.">
         <textarea id="other_details" name="other_details" rows={3} className="textarea" defaultValue={v(initial.other_details)} aria-label="Any other details" />
+      </FormSection>
+
+      <FormSection
+        title="Data Protection Agreement"
+        description="Shown to the brand on the order form once it's sent (never to the artist). Write or paste the arrangement, and attach one file if there is one (for example a signed agreement)."
+      >
+        <textarea id="dpa_details" name="dpa_details" rows={4} className="textarea" defaultValue={v(initial.dpa_details)} aria-label="Data Protection Agreement" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Field label="Attachment (one file)" htmlFor="attachment">
+            <input id="attachment" name="attachment" type="file" className="input" />
+          </Field>
+          {initial.attachment_name && (
+            <div className="text-sm">
+              <p className="field-label">Current attachment</p>
+              <p className="mt-1">{initial.attachment_name}</p>
+              <label className="mt-1 inline-flex items-center gap-2 text-xs text-[var(--color-ink-soft)]">
+                <input type="checkbox" name="attachment_remove" value="1" /> Remove it
+              </label>
+              <p className="mt-1 text-xs text-[var(--color-ink-soft)]">Choosing a new file replaces it.</p>
+            </div>
+          )}
+        </div>
       </FormSection>
 
       <FormSection
@@ -383,5 +430,79 @@ export function OrderFormEditor({
 
       <Buttons disabledSend={false} />
     </form>
+  );
+}
+
+export interface SurveyOption {
+  id: string;
+  title: string;
+  kind: "pre_event" | "post_event";
+  status: string;
+  /** The survey's preview-link token (0143), once a link has been made. */
+  previewToken?: string | null;
+}
+
+/**
+ * Pick one of this campaign's surveys (built in Surveys, linked to the
+ * campaign) — the brand then gets a preview it can open (ownSurveyIdFromLink).
+ * "Other link" keeps the old paste box for anything else (Testing notes 6 Dec:
+ * "how to get survey link to put in COF?").
+ */
+function SurveyLinkField({
+  name,
+  label,
+  initialLink,
+  surveys,
+  preferKind,
+  optional = false,
+}: {
+  name: string;
+  label: string;
+  initialLink: string | null;
+  surveys: SurveyOption[];
+  preferKind: SurveyOption["kind"];
+  optional?: boolean;
+}) {
+  // The form's current link: a preview link (matches a survey's token) or an
+  // older admin-builder link (matches by id) — either preselects that survey.
+  const initialId = ownSurveyIdFromLink(initialLink);
+  const known =
+    surveys.find((s) => s.previewToken && initialLink?.includes(s.previewToken)) ??
+    (initialId ? surveys.find((s) => s.id === initialId) : undefined);
+  const [choice, setChoice] = useState<string>(known ? known.id : initialLink ? "__other" : "");
+  const [other, setOther] = useState(known ? "" : displayUrl(initialLink));
+  const sorted = [...surveys].sort((a, b) => (a.kind === preferKind ? -1 : 0) - (b.kind === preferKind ? -1 : 0));
+  const value = choice === "__other" ? other : choice ? `survey:${choice}` : "";
+  return (
+    <Field
+      label={label}
+      htmlFor={`${name}_choice`}
+      hint={
+        surveys.length
+          ? `Choose this campaign's survey — the brand gets a preview link they can open, even before it's published.${optional ? " Optional." : ""}`
+          : "No survey is linked to this campaign yet. Build it in Surveys and link it to this campaign, then pick it here — or paste another link."
+      }
+    >
+      <input type="hidden" name={name} value={value} />
+      <select id={`${name}_choice`} className="select" value={choice} onChange={(e) => setChoice(e.target.value)}>
+        <option value="">{optional ? "None" : "Choose a survey…"}</option>
+        {sorted.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.title} · {s.kind === "pre_event" ? "pre-event" : "post-event"}
+            {s.status !== "published" ? ` (${s.status})` : ""}
+          </option>
+        ))}
+        <option value="__other">Other link…</option>
+      </select>
+      {choice === "__other" && (
+        <input
+          aria-label={`${label} link`}
+          className="input mt-2"
+          placeholder="Paste a link"
+          value={other}
+          onChange={(e) => setOther(e.target.value)}
+        />
+      )}
+    </Field>
   );
 }

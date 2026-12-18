@@ -7,6 +7,7 @@ import { SurveyBlockCard } from "@/components/surveys/SurveyBlock";
 import { SurveyFooter } from "@/components/surveys/SurveyFooter";
 import { SteppedQuestions } from "@/components/surveys/SteppedQuestions";
 import { useLiveAvailability } from "@/components/surveys/LiveAvailabilityNotice";
+import { useSubmitQuotaConfirm } from "@/components/surveys/SubmitQuotaDialog";
 import { SurveyIntroGate } from "@/components/surveys/SurveyIntroGate";
 import {
   accentColorVars,
@@ -39,6 +40,8 @@ export function SurveyForm({
   footerBrandName,
   footerTagline,
   footerLogoUrl,
+  introLogoUrl,
+  introLogoName,
   accentColor,
   backgroundImageUrl,
   typography,
@@ -55,6 +58,9 @@ export function SurveyForm({
   footerBrandName?: string | null;
   footerTagline?: string | null;
   footerLogoUrl?: string | null;
+  /** Welcome/thank-you picture: footer logo, else the campaign brand (0136). */
+  introLogoUrl?: string | null;
+  introLogoName?: string | null;
   accentColor?: string | null;
   backgroundImageUrl?: string | null;
   typography?: SurveyTypography;
@@ -65,6 +71,8 @@ export function SurveyForm({
   // Re-checks places and codes as the respondent moves through a stepped
   // survey, so they hear codes have run out before the last question (#53).
   const live = useLiveAvailability(templateId, initiallyFull);
+  // At the submit step, ask first when the quota is full / codes are gone (2 Nov).
+  const quota = useSubmitQuotaConfirm(templateId);
   // A registered participant already agreed to the platform's own T&Cs at
   // sign-up (participations.terms_accepted_at/profiles.terms_accepted_at) —
   // this gate re-confirms them for THIS survey (requirement 5, 17 Sep
@@ -112,6 +120,7 @@ export function SurveyForm({
     {},
   );
   const [botToken, setBotToken] = useState<string | null>(null);
+  const [reachedLastStep, setReachedLastStep] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   // A Turnstile token is single-use and the server has now spent it. The
@@ -223,6 +232,8 @@ export function SurveyForm({
         coverMediaUrl={coverMediaUrl}
         coverMediaType={coverMediaType}
         accentColor={accentColor}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         requireResidency={false}
         footer={footer}
         typography={typography}
@@ -246,14 +257,17 @@ export function SurveyForm({
         // onSubmit path exists specifically to dodge that wiring's other
         // side effect — form.reset() wiping every radio/checkbox answer
         // after ANY action call resolves, success or validation error alike.
-        startTransition(() => {
-          formAction(formData);
+        quota.guard(() => {
+          startTransition(() => {
+            formAction(formData);
+          });
         });
       }}
       className="survey-scope space-y-4"
       style={typographyVars(typography ?? {})}
     >
       <ErrorBanner error={state.error} />
+      {quota.dialog}
       <input type="hidden" name="template_id" value={templateId} />
       <input type="hidden" name="started_at" value={startedAt} />
       {showIntroGate && <input type="hidden" name="consent_accepted" value="on" />}
@@ -279,7 +293,12 @@ export function SurveyForm({
       </div>
 
       <input type="hidden" name="cf-turnstile-response" value={botToken ?? ""} readOnly />
-      <TurnstileWidget onToken={setBotToken} resetKey={turnstileResetKey} />
+      {/* Stepped surveys start the bot check on the last page: mounted on
+          page one, its token expired part-way through a long survey and the
+          "Verify you are human" box came back (Testing notes 7 Nov). */}
+      {(layoutMode !== "stepped" || reachedLastStep) && (
+        <TurnstileWidget onToken={setBotToken} resetKey={turnstileResetKey} />
+      )}
 
       {layoutMode === "stepped" ? (
         <SteppedQuestions
@@ -288,8 +307,9 @@ export function SurveyForm({
           otherTexts={otherTexts}
           onChange={handleChange}
           onOtherTextChange={handleOtherText}
+          onReachLastStep={() => setReachedLastStep(true)}
           onShown={markShown}
-          isPending={isPending}
+          isPending={isPending || quota.checking}
           footer={footer}
           accentColor={accentColor}
           appearance={appearance}
@@ -319,8 +339,8 @@ export function SurveyForm({
           {footer}
 
           <div className="flex justify-end" style={accentColorVars(accentColor)}>
-            <button type="submit" className="btn btn-primary" disabled={isPending}>
-              {isPending ? "Submitting…" : "Submit survey"}
+            <button type="submit" className="btn btn-primary" disabled={isPending || quota.checking}>
+              {isPending || quota.checking ? "Submitting…" : "Submit survey"}
             </button>
           </div>
         </div>

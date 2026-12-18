@@ -27,7 +27,7 @@ export function ClickToLoadEmbed({ src, platform }: { src: string; platform: str
       </button>
       <p className="max-w-xs text-[0.75em] text-white/80">
         This video is hosted on {platform}, which may set its own cookies when it plays.{" "}
-        <a href="/policies#cookies" target="_blank" className="underline">
+        <a href="/cookies" target="_blank" className="underline">
           Cookie policy
         </a>
       </p>

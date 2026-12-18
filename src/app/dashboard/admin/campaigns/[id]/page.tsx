@@ -1,3 +1,6 @@
+import { sponsorshipStatus } from "@/lib/event-safety";
+import { orderFormFacts } from "@/lib/campaign-progress";
+import { AgreementStatus } from "@/components/campaigns/AgreementStatus";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
@@ -15,8 +18,13 @@ import { CAMPAIGN_STATUS_LABELS, campaignStage, closeReasonLabel } from "@/lib/c
 import { CampaignStatusActions } from "../CampaignStatusActions";
 import { CampaignOpeningActions } from "../CampaignOpeningActions";
 import { campaignTitle } from "@/lib/campaign-requests";
+import { CampaignActivityLog } from "./CampaignActivityLog";
 
 export const metadata = { title: "Campaign · Admin" };
+
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
 
 interface CampaignRow extends Campaign {
   brands: { brand_name: string; profile_id: string } | null;
@@ -33,6 +41,9 @@ interface SponsorshipRow {
   reward_codes_confirmed_at: string | null;
   brand_agreed: boolean;
   artist_agreed: boolean;
+  cancelled_at?: string | null;
+  brand_declined_at?: string | null;
+  brand_decline_reason?: string | null;
 }
 
 const money = (n: number | null | undefined) =>
@@ -88,7 +99,7 @@ export default async function AdminCampaignPage({
         .maybeSingle<{ id: string; reference: string; status: string; due_date: string | null }>(),
       supabase
         .from("sponsored_events")
-        .select("id, reference, name, status, event_date, artist_display_name, reward_codes_confirmed_at, brand_agreed, artist_agreed")
+        .select("id, reference, name, status, event_date, artist_display_name, reward_codes_confirmed_at, brand_agreed, artist_agreed, cancelled_at, brand_declined_at, brand_decline_reason")
         .eq("campaign_id", id)
         .order("created_at", { ascending: true }),
       supabase
@@ -174,6 +185,8 @@ export default async function AdminCampaignPage({
     openProposals: sponsorships.filter((s) => s.status === "in_progress").length,
     surveyPublished: templates.some((t) => t.status === "published"),
     opensAt: campaign.opens_at,
+    paymentWaived: !!campaign.payment_waived_at,
+    ...orderFormFacts(orderForm ? [orderForm] : [], invoice ? [invoice] : []),
   });
   const brand = campaign.brands;
   const title = campaignTitle(campaign, `${brand?.brand_name ?? "Brand"} campaign`);
@@ -217,7 +230,7 @@ export default async function AdminCampaignPage({
         <p className="whitespace-pre-line text-[var(--color-ink)]">{campaign.description}</p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <dt className="text-xs text-[var(--color-ink-soft)]">Budget (gross)</dt>
+            <dt className="text-xs text-[var(--color-ink-soft)]">Package value</dt>
             <dd className="font-semibold">{money(campaign.budget_gbp)}</dd>
           </div>
           <div>
@@ -431,17 +444,27 @@ export default async function AdminCampaignPage({
                     {s.reference}
                     {s.artist_display_name ? ` · ${s.artist_display_name}` : ""}
                     {s.event_date ? ` · ${formatDate(s.event_date)}` : ""}
-                    {s.status === "in_progress"
-                      ? ` · brand ${s.brand_agreed ? "agreed" : "to agree"}, artist ${s.artist_agreed ? "agreed" : "to agree"}`
-                      : ""}
                   </span>
+                  {s.status === "in_progress" && (
+                    <span className="mt-1 block">
+                      <AgreementStatus brandAgreed={s.brand_agreed} artistAgreed={s.artist_agreed} size="sm" />
+                    </span>
+                  )}
+                  {s.brand_declined_at && (
+                    <span className="mt-1 block text-xs text-[var(--color-accent)]">
+                      Declined by the brand {formatDate(s.brand_declined_at)}
+                      {s.brand_decline_reason ? ` — “${s.brand_decline_reason}”` : ""}
+                    </span>
+                  )}
                 </span>
-                <StatusBadge status={s.status} />
+                <StatusBadge status={sponsorshipStatus(s)} />
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <CampaignActivityLog campaignId={campaign.id} />
 
       <CampaignStatusLegend />
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
 
 export const metadata = { title: "Campaign" };
 
-type EventRow = CampaignEventRow & { reference: string; event_date: string | null };
+type EventRow = CampaignEventRow & { reference: string; event_date: string | null; artist_display_name?: string | null; artist_profile_id?: string | null };
 
 interface OrderFormRow {
   id: string;
@@ -53,11 +54,18 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
   if (!data) notFound();
   const c = data as Campaign;
 
-  const [{ data: eventData }, { data: invoiceData }, { data: orderFormData }, { data: requestData }, { data: surveyData }] =
+  const [
+    { data: eventData },
+    { data: invoiceData },
+    { data: orderFormData },
+    { data: requestData },
+    { data: surveyData },
+    { data: reportData },
+  ] =
     await Promise.all([
       supabase
         .from("sponsored_events")
-        .select("id, name, reference, campaign_id, status, event_date, reward_codes_confirmed_at")
+        .select("id, name, reference, campaign_id, status, event_date, reward_codes_confirmed_at, artist_display_name, artist_profile_id")
         .eq("campaign_id", c.id)
         .order("created_at", { ascending: true }),
       // A brand never sees a draft invoice (RLS since 0047; filtered here too).
@@ -82,6 +90,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
       c.status === "awaiting_payment"
         ? Promise.resolve({ data: [] })
         : supabase.rpc("campaign_party_surveys", { p_campaign_id: c.id }),
+      // Survey reports the team published to this brand (0115). Missing → none.
+      supabase.rpc("brand_analysis_reports", { p_campaign_id: c.id }),
     ]);
 
   const events = (eventData ?? []) as EventRow[];
@@ -90,6 +100,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
   const surveys = (surveyData ?? []) as LiveCampaignSurvey[];
   const request = requestData;
   const openInvoice = invoices.find((i) => i.status === "sent" || i.status === "overdue");
+  const formFacts = orderFormFacts(orderForms, invoices);
+  const currentForm = orderForms.find((f) => f.status === "approved") ?? orderForms[0] ?? null;
   // Withdrawn proposals are history, not something the brand needs to act on.
   const visibleEvents = events.filter((e) => e.status !== "withdrawn");
 
@@ -111,6 +123,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
               openProposals: events.filter((e) => e.status === "in_progress").length,
               surveyPublished: surveys.some((s) => s.status === "published"),
               opensAt: c.opens_at,
+              paymentWaived: !!c.payment_waived_at,
+              ...formFacts,
             })}
           />
         </div>
@@ -135,6 +149,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
             events={events}
             surveyPublished={surveys.some((s) => s.status === "published")}
             invoice={openInvoice}
+            orderForm={currentForm ? { id: currentForm.id, status: currentForm.status } : null}
+            invoiceIssued={formFacts.invoiceIssued}
           />
         </div>
       </section>
@@ -196,11 +212,18 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
           <h2 className="font-display text-lg font-semibold">Events</h2>
           {visibleEvents.length === 0 ? (
             <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
-              {c.status === "awaiting_payment"
-                ? "Once the campaign is paid, our team matches it with a fitting artist or event — it will appear here."
-                : "Our team is lining up a fitting artist or event — proposals will appear here."}
+              Our team is lining up fitting events for this campaign — suggestions appear here for you to look at
+              {c.status === "awaiting_payment" ? ", even before the invoice is paid" : ""}.
             </p>
           ) : (
+            <>
+            {c.status === "awaiting_payment" && (
+              // Suggesting before payment (client, 11 Nov).
+              <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
+                Have a look at the suggested events and agree to the one you&apos;d like. The artist is asked to confirm
+                once the invoice is paid, and registration opens after that.
+              </p>
+            )}
             <ul className="mt-3 space-y-2">
               {visibleEvents.map((e) => (
                 <li key={e.id}>
@@ -210,6 +233,10 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
                   >
                     <span>
                       <span className="font-semibold">{e.name}</span>
+                      {/* Who the artist is, to compare suggestions (client, 11 Nov). */}
+                      {e.artist_display_name && (
+                        <span className="text-[var(--color-ink)]"> · with {e.artist_display_name}</span>
+                      )}
                       <span className="text-[var(--color-ink-soft)]">
                         {" "}
                         · {e.reference}
@@ -221,6 +248,7 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
                 </li>
               ))}
             </ul>
+            </>
           )}
         </section>
 
@@ -261,6 +289,41 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
         </section>
       </div>
 
+      <section id="reports" className="card scroll-mt-6 p-6">
+        <h2 className="font-display text-lg font-semibold">Survey reports</h2>
+        {((reportData ?? []) as { id: string; title: string; row_count: number; shared_at: string }[]).length === 0 ? (
+          <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
+            Your survey report — what your audience told you, with findings, charts and recommendations — appears here
+            once there are enough responses. We&apos;ll email you when it&apos;s ready.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {((reportData ?? []) as { id: string; title: string; row_count: number; shared_at: string }[]).map((r) => (
+              <li
+                key={r.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm"
+              >
+                <span>
+                  <span className="font-semibold">{r.title}</span>
+                  <span className="text-[var(--color-ink-soft)]">
+                    {" "}
+                    · {r.row_count} responses · published {formatDate(r.shared_at)}
+                  </span>
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  <Link href={`/dashboard/campaigns/live/${c.id}/reports/${r.id}`} className="btn btn-primary text-xs">
+                    Read report
+                  </Link>
+                  <a href={`/dashboard/campaigns/live/${c.id}/reports/${r.id}/docx`} className="btn btn-ghost text-xs">
+                    Word
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="card p-6">
         <h2 className="font-display text-lg font-semibold">Campaign details</h2>
         {c.image_url && (
@@ -280,8 +343,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
           <Fact label="Location" value={c.preferred_location} />
           <Fact label="Timeline" value={c.preferred_timeline} />
           <Fact label="Artist / event in mind" value={c.target_name} />
-          <Fact label="Reward rules" value={c.reward_rules} />
-          <Fact label="Expected outcomes" value={c.expected_outcomes} />
+          <Fact label="What participants receive" value={c.reward_rules} />
+          <Fact label="Potential campaign questions" value={c.expected_outcomes} />
           <Fact label="Anything else" value={c.additional_info} />
           <Fact
             label="Event you suggested"
@@ -309,7 +372,7 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
         <p className="mt-5 text-xs text-[var(--color-ink-soft)]">
           Need to change something?{" "}
           <Link href="/dashboard/messages?tab=support" className="underline">
-            Message the Live·En·Synergy team
+            Message the Live En Synergy team
           </Link>
         </p>
       </section>

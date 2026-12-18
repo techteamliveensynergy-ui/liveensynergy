@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +12,11 @@ import { CoverMedia } from "@/components/surveys/QuestionMedia";
 import { SurveyFooter } from "@/components/surveys/SurveyFooter";
 import { SteppedQuestions } from "@/components/surveys/SteppedQuestions";
 import { useLiveAvailability } from "@/components/surveys/LiveAvailabilityNotice";
+import { useSubmitQuotaConfirm } from "@/components/surveys/SubmitQuotaDialog";
+import { VerifyEmailStep } from "@/components/surveys/VerifyEmailStep";
+import { RewardPanel } from "@/components/surveys/RewardPanel";
+import { SurveySignInPanel } from "@/components/surveys/SurveySignInPanel";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { SurveyIntroGate, type SurveyConsent } from "@/components/surveys/SurveyIntroGate";
 import { SurveyBlockCard } from "@/components/surveys/SurveyBlock";
 import { SurveySlide } from "@/components/surveys/SurveySlide";
@@ -26,6 +33,7 @@ import { choseOther, emptyAnswerFor, surveyBlocks } from "@/lib/surveys";
 import { surveyPath } from "@/lib/survey-logic";
 import { SURVEY_HONEYPOT_FIELD } from "@/lib/survey-abuse-constants";
 import { SURVEY_HELD_FOR_REVIEW_MESSAGE, SURVEY_UNDER_REVIEW_MESSAGE } from "@/lib/survey-capacity";
+import { registerNoteFor, type SurveyRewardOutcome } from "@/lib/survey-reward";
 import type { SurveyAnswerValue, SurveyMediaType, SurveyQuestion, SurveyTemplateLayoutMode } from "@/lib/types";
 import { TurnstileWidget } from "@/app/dashboard/surveys/[templateId]/TurnstileWidget";
 import { ResetPasswordForm } from "@/app/auth/reset-password/ResetPasswordForm";
@@ -82,24 +90,41 @@ function ThankYouScreen({
   event,
   isAuthenticated,
   needsPassword,
+  registered,
+  reward,
   typography,
   appearance,
   accentColor,
+  logoUrl,
+  logoName,
 }: {
   message: string | null;
+  logoUrl?: string | null;
+  logoName?: string | null;
   event: PublicSurveyEvent | null;
   isAuthenticated: boolean;
   typography?: SurveyTypography;
   appearance: SurveyAppearance;
   accentColor?: string | null;
-  /** True for an account startSurveyAccount() just created — it has a
-   *  random password the respondent never saw, so they need to set a real
-   *  one before the "register" step (or later, from the emailed reset
-   *  link). */
+  /** True only in the visit where startSurveyAccount() just created the
+   *  account — it has a random password the respondent never saw, so offer to
+   *  set one (they also have the emailed link). It must NOT follow the
+   *  account's `survey_account` flag, which is never cleared: that replaced the
+   *  register step on every survey, forever. */
   needsPassword: boolean;
+  /** The submit registered them for the event. */
+  registered?: boolean;
+  /** Their code, or why there isn't one yet. */
+  reward?: SurveyRewardOutcome;
 }) {
+  const pathname = usePathname();
+  // The reward panel already says "under review" / "held" in its own words;
+  // repeating the message above it would say it twice.
+  const rewardSaysIt = reward?.status === "pending" && (reward.reason === "review" || reward.reason === "held");
   return (
     <SurveySlide
+      logoUrl={logoUrl}
+      logoName={logoName}
       className="survey-scope"
       style={{ ...typographyVars(typography ?? {}), ...cardBackgroundStyle(appearance), ...accentColorVars(accentColor) }}
     >
@@ -109,29 +134,52 @@ function ThankYouScreen({
       <h2 className="font-display text-[1.75em] font-semibold text-[var(--survey-question-color,var(--color-ink))]">
         Thanks for taking part!
       </h2>
-      <p className="whitespace-pre-line text-[1.05em] leading-relaxed text-[var(--survey-body-color,var(--color-ink-soft))]">
-        {message ??
-          "Your answers have been recorded. Join the Live·En·Synergy community to unlock rewards and exclusive offers."}
-      </p>
+      {!rewardSaysIt && (
+        <p className="whitespace-pre-line text-[1.05em] leading-relaxed text-[var(--survey-body-color,var(--color-ink-soft))]">
+          {message ??
+            "Your answers have been recorded. Join the Live En Synergy community to unlock rewards and exclusive offers."}
+        </p>
+      )}
 
       {isAuthenticated ? (
-        needsPassword ? (
-          <div className="space-y-3 text-left">
-            <p className="text-center text-sm text-[var(--color-ink-soft)]">
-              We&apos;ve created your account — set a password now, or use the link we emailed you later.
-            </p>
-            <ResetPasswordForm />
-          </div>
-        ) : event ? (
-          <RegisterButton event={event} />
-        ) : (
-          <Link href="/dashboard" className="btn btn-primary mt-2 w-full">
-            Go to my dashboard
-          </Link>
-        )
+        <>
+          {reward && <RewardPanel reward={reward} />}
+
+          {registered ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-[var(--color-olive-deep)]" data-testid="registered-note">
+                ✓ You&apos;re registered{event ? ` for ${event.name}` : ""}.
+              </p>
+              <Link
+                href={reward?.status === "issued" ? "/dashboard/rewards" : "/dashboard/participations"}
+                className="btn btn-primary w-full"
+              >
+                {reward?.status === "issued" ? "View my rewards" : "View my events"}
+              </Link>
+            </div>
+          ) : event ? (
+            // Auto-registration didn't happen (e.g. an account that wasn't
+            // created in this visit, or the event wasn't open) — keep the manual route.
+            <RegisterButton event={event} />
+          ) : (
+            <Link href="/dashboard" className="btn btn-primary mt-2 w-full">
+              Go to my dashboard
+            </Link>
+          )}
+
+          {needsPassword && (
+            <div className="space-y-3 border-t border-black/10 pt-4 text-left">
+              <p className="text-sm font-semibold text-[var(--color-ink)]">Set a password</p>
+              <p className="text-sm text-[var(--color-ink-soft)]">
+                We&apos;ve created your account. Set a password now to sign in later, or use the link we emailed you.
+              </p>
+              <ResetPasswordForm />
+            </div>
+          )}
+        </>
       ) : (
         <Link
-          href={`/auth/sign-up?role=audience${event ? `&event=${encodeURIComponent(event.reference)}` : ""}`}
+          href={`/auth/sign-up?role=audience${event ? `&event=${encodeURIComponent(event.reference)}` : ""}&redirectTo=${encodeURIComponent(pathname)}`}
           className="btn btn-primary mt-2 w-full"
         >
           Create your account &amp; register
@@ -141,7 +189,7 @@ function ThankYouScreen({
   );
 }
 
-type Stage = "gate" | "contact" | "questions";
+type Stage = "gate" | "contact" | "verify" | "questions";
 
 export function PublicSurveyForm({
   templateId,
@@ -150,7 +198,10 @@ export function PublicSurveyForm({
   thankYouMessage,
   event,
   isAuthenticated,
+  isAudience = false,
+  emailVerified = true,
   needsPassword = false,
+  googleEnabled = false,
   prefill = null,
   showIntroGate = true,
   layoutMode = "single_page",
@@ -159,6 +210,8 @@ export function PublicSurveyForm({
   footerBrandName,
   footerTagline,
   footerLogoUrl,
+  introLogoUrl,
+  introLogoName,
   accentColor,
   backgroundImageUrl,
   typography,
@@ -171,7 +224,14 @@ export function PublicSurveyForm({
   thankYouMessage: string | null;
   event: PublicSurveyEvent | null;
   isAuthenticated: boolean;
+  /** The signed-in account is an audience account (only those are registered on submit). */
+  isAudience?: boolean;
+  /** The signed-in respondent has confirmed their email. False sends them to the
+   *  "confirm your email" step before the questions (0108). */
+  emailVerified?: boolean;
   needsPassword?: boolean;
+  /** "Continue with Google" is configured (GOOGLE_SIGNIN_ENABLED). */
+  googleEnabled?: boolean;
   prefill?: SurveyPrefill | null;
   showIntroGate?: boolean;
   layoutMode?: SurveyTemplateLayoutMode;
@@ -180,6 +240,9 @@ export function PublicSurveyForm({
   footerBrandName?: string | null;
   footerTagline?: string | null;
   footerLogoUrl?: string | null;
+  /** Welcome/thank-you picture: footer logo, else the campaign brand (0136). */
+  introLogoUrl?: string | null;
+  introLogoName?: string | null;
   accentColor?: string | null;
   backgroundImageUrl?: string | null;
   typography?: SurveyTypography;
@@ -190,9 +253,15 @@ export function PublicSurveyForm({
   // Re-checks places and codes as the respondent moves through a stepped
   // survey, so they hear codes have run out before the last question (#53).
   const live = useLiveAvailability(templateId, initiallyFull);
+  // At the submit step, ask first when the quota is full / codes are gone (2 Nov).
+  const quota = useSubmitQuotaConfirm(templateId);
+  // The address must be confirmed BEFORE the questions (client test, 4 Nov;
+  // migration 0108 enforces it at the database too). Nothing is answered yet at
+  // that point, so waiting for the email loses nothing.
+  const [emailOk, setEmailOk] = useState(emailVerified);
   const [stage, setStage] = useState<Stage>(() => {
     if (showIntroGate) return "gate";
-    return prefill ? "questions" : "contact";
+    return prefill ? (emailVerified ? "questions" : "verify") : "contact";
   });
   const [consent, setConsent] = useState<SurveyConsent>({
     consentAccepted: false,
@@ -205,8 +274,21 @@ export function PublicSurveyForm({
   const [contactPhoneCode, setContactPhoneCode] = useState("+44");
   const [contactPhone, setContactPhone] = useState("");
   const [accountState, setAccountState] = useState<SurveyAccountState>({});
+  // A response belongs to an account: signed-out visitors register or sign in
+  // first (client note, 4 Nov) — there is no "continue without an account".
+  const [accountMode, setAccountMode] = useState<"create" | "signin">("create");
   const [accountPending, setAccountPending] = useState(false);
   const [accountCreated, setAccountCreated] = useState(false);
+  // A signed-in respondent on an event-linked survey is registered for the event
+  // when they submit (and told so beside the button) — see
+  // registerAndRewardAfterSubmit() in ./actions.ts.
+  const registersForEvent = Boolean(event) && (accountCreated || (isAuthenticated && isAudience));
+  const registerNote =
+    registersForEvent && event ? (
+      <p className="text-sm text-[var(--color-ink-soft)]" data-testid="register-note">
+        {registerNoteFor(event.name)}
+      </p>
+    ) : null;
   const router = useRouter();
 
   async function handleCreateAccount() {
@@ -235,14 +317,17 @@ export function PublicSurveyForm({
       const result = await startSurveyAccount({}, form);
       setAccountPending(false);
       if (result.created) {
-        // Straight on to the first question (FB-00032), then pull the
-        // signed-in server props (needsPassword etc.) without remounting —
+        // On to the confirm-your-email step, then the first question (FB-00032).
+        // Pull the signed-in server props (needsPassword etc.) without remounting —
         // a remount would reset this form back to the welcome screen.
         setAccountCreated(true);
-        setStage("questions");
+        // A brand-new account's address is unproven: confirm it first (0108).
+        setEmailOk(false);
+        setStage("verify");
         router.refresh();
         return;
       }
+      if (result.alreadyRegistered) setAccountMode("signin");
       setAccountState(result);
     } catch {
       setAccountPending(false);
@@ -280,7 +365,16 @@ export function PublicSurveyForm({
     submitPublicSurveyResponse,
     {},
   );
+  // The database refused because the email isn't confirmed (0108): back to the
+  // confirm step. The form stays mounted, so the answers are still here.
+  useEffect(() => {
+    if (state.needsEmailVerification) {
+      setEmailOk(false);
+      setStage("verify");
+    }
+  }, [state]);
   const [botToken, setBotToken] = useState<string | null>(null);
+  const [reachedLastStep, setReachedLastStep] = useState(false);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
@@ -366,6 +460,8 @@ export function PublicSurveyForm({
   if (state.success) {
     return (
       <ThankYouScreen
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         message={
           state.heldForReview
             ? SURVEY_HELD_FOR_REVIEW_MESSAGE
@@ -375,7 +471,9 @@ export function PublicSurveyForm({
         }
         event={event}
         isAuthenticated={isAuthenticated}
-        needsPassword={needsPassword}
+        needsPassword={needsPassword && accountCreated}
+        registered={state.registered}
+        reward={state.reward}
         typography={typography}
         appearance={appearance}
         accentColor={accentColor}
@@ -390,39 +488,91 @@ export function PublicSurveyForm({
         coverMediaUrl={coverMediaUrl}
         coverMediaType={coverMediaType}
         accentColor={accentColor}
+        logoUrl={introLogoUrl ?? footerLogoUrl}
+        logoName={introLogoName ?? footerBrandName}
         requireResidency={!prefill}
         footer={<SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />}
         typography={typography}
         appearance={appearance}
         onStart={(c) => {
           setConsent(c);
-          setStage(prefill ? "questions" : "contact");
+          setStage(prefill ? (emailOk ? "questions" : "verify") : "contact");
         }}
       />
     );
   }
 
-  if (stage === "contact") {
+  if (stage === "verify") {
     return (
       <div className="survey-scope space-y-4" style={typographyVars(typography ?? {})}>
-        <div className="card space-y-4 p-5">
-          <h2 className="text-sm font-semibold text-[var(--color-ink)]">About you</h2>
-          <ErrorBanner error={accountState.error} />
+        <VerifyEmailStep
+          email={contactEmail}
+          templateId={templateId}
+          onEmailChanged={setContactEmail}
+          onVerified={() => {
+            setEmailOk(true);
+            setStage("questions");
+            router.refresh();
+          }}
+        />
+      </div>
+    );
+  }
 
-          {accountState.alreadyRegistered ? (
-            <div className="space-y-3">
-              <p className="text-sm text-[var(--color-ink-soft)]">
-                We&apos;ve emailed <strong>{contactEmail}</strong> a link to continue as yourself — or keep
-                going below and we&apos;ll save your answers without an account.
+  if (stage === "contact") {
+    const signingIn = accountMode === "signin";
+    return (
+      <div className="survey-scope space-y-4" style={typographyVars(typography ?? {})}>
+        <div className="card space-y-4 p-5" data-testid="survey-account-step">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-[var(--color-ink)]">
+              {signingIn ? "Sign in to start" : "Create your account to start"}
+            </h2>
+            <p className="text-sm text-[var(--color-ink-soft)]">
+              {signingIn
+                ? "Sign in with the account you already have — we'll bring you straight back to the questions."
+                : "You need a Live En Synergy account to take this survey. It keeps your answers, your event and your discount code together."}
+            </p>
+          </div>
+          <ErrorBanner error={accountState.error} />
+          {accountState.alreadyRegistered && (
+            <p
+              role="status"
+              className="rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm text-[var(--color-ink)]"
+            >
+              There&apos;s already an account for <strong>{contactEmail}</strong>. Sign in below to continue.
+            </p>
+          )}
+
+          {googleEnabled && (
+            <>
+              <GoogleButton
+                next={`/survey/${templateId}`}
+                role="audience"
+                lockRole
+                label={signingIn ? "Sign in with Google" : "Continue with Google"}
+              />
+              <OrDivider />
+            </>
+          )}
+
+          {signingIn ? (
+            <>
+              <SurveySignInPanel templateId={templateId} defaultEmail={contactEmail} />
+              <p className="text-center text-sm text-[var(--color-ink-soft)]">
+                New here?{" "}
+                <button
+                  type="button"
+                  className="font-semibold text-[var(--color-brand-dark)] underline"
+                  onClick={() => {
+                    setAccountState({});
+                    setAccountMode("create");
+                  }}
+                >
+                  Create an account
+                </button>
               </p>
-              <button
-                type="button"
-                className="btn btn-ghost w-full"
-                onClick={() => setStage("questions")}
-              >
-                Continue without an account
-              </button>
-            </div>
+            </>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -481,9 +631,9 @@ export function PublicSurveyForm({
                 </Field>
               </div>
               <p className="text-xs text-[var(--color-ink-soft)]">
-                We&apos;ll create your Live·En·Synergy account so your answers, events and rewards stay
-                together. You&apos;ll go straight on to the questions — we&apos;ll also email you a link to set
-                your password (it arrives titled &ldquo;Reset your password&rdquo;).
+                We&apos;ll create your account and email you a link to confirm your address. The link signs you in
+                and brings you back here — the questions start once it&apos;s confirmed. You can set a password at
+                the end.
               </p>
               <button
                 type="button"
@@ -493,20 +643,19 @@ export function PublicSurveyForm({
               >
                 {accountPending ? "Creating your account…" : "Create my account & continue"}
               </button>
-              {/* Resilience, not the primary path: if account creation ever
-                  fails outright (a config problem, a network blip), this
-                  keeps the survey completable rather than a hard dead end —
-                  same reasoning as the "already registered" branch above. */}
-              {accountState.error && (
+              <p className="text-center text-sm text-[var(--color-ink-soft)]">
+                Already have an account?{" "}
                 <button
                   type="button"
-                  className="btn btn-ghost w-full"
-                  disabled={accountPending}
-                  onClick={() => setStage("questions")}
+                  className="font-semibold text-[var(--color-brand-dark)] underline"
+                  onClick={() => {
+                    setAccountState({});
+                    setAccountMode("signin");
+                  }}
                 >
-                  Continue without an account
+                  Sign in
                 </button>
-              )}
+              </p>
             </>
           )}
         </div>
@@ -521,14 +670,31 @@ export function PublicSurveyForm({
         const formData = new FormData(e.currentTarget);
         // See SurveyForm.tsx's identical comment: sidesteps <form action>'s
         // auto-reset of native controls on any action resolution.
-        startTransition(() => {
-          formAction(formData);
+        quota.guard(() => {
+          startTransition(() => {
+            formAction(formData);
+          });
         });
       }}
       className="survey-scope space-y-4"
       style={typographyVars(typography ?? {})}
     >
       <ErrorBanner error={state.error} />
+      {state.needsSignIn && (
+        <p className="text-sm">
+          <a
+            href={`/auth/sign-in?redirectTo=${encodeURIComponent(`/survey/${templateId}`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-[var(--color-brand-dark)] underline"
+          >
+            Sign in in a new tab
+          </a>
+          , then come back here and press Submit again.
+        </p>
+      )}
+      {quota.dialog}
+      {registersForEvent && event && <input type="hidden" name="register_event_id" value={event.id} readOnly />}
       <input type="hidden" name="template_id" value={templateId} />
       <input type="hidden" name="started_at" value={startedAt} />
       <input type="hidden" name="answers" value={JSON.stringify(payload)} readOnly />
@@ -545,8 +711,8 @@ export function PublicSurveyForm({
       ) : null}
       {accountCreated && (
         <p className="rounded-xl bg-[var(--color-sage)]/60 px-4 py-3 text-sm">
-          ✓ Your account is set up. We&apos;ve emailed <strong>{contactEmail}</strong> a link to set your
-          password — use it whenever you like.
+          ✓ Your account is set up and <strong>{contactEmail}</strong> is confirmed. You can set a password once
+          you&apos;ve finished.
         </p>
       )}
       <input
@@ -578,7 +744,12 @@ export function PublicSurveyForm({
       </div>
 
       <input type="hidden" name="cf-turnstile-response" value={botToken ?? ""} readOnly />
-      <TurnstileWidget onToken={setBotToken} resetKey={turnstileResetKey} />
+      {/* Stepped surveys start the bot check on the last page: mounted on
+          page one, its token expired part-way through a long survey and the
+          "Verify you are human" box came back (Testing notes 7 Nov). */}
+      {(layoutMode !== "stepped" || reachedLastStep) && (
+        <TurnstileWidget onToken={setBotToken} resetKey={turnstileResetKey} />
+      )}
 
       {layoutMode === "stepped" ? (
         <SteppedQuestions
@@ -587,15 +758,22 @@ export function PublicSurveyForm({
           otherTexts={otherTexts}
           onChange={handleChange}
           onOtherTextChange={handleOtherText}
+          onReachLastStep={() => setReachedLastStep(true)}
           onShown={markShown}
-          isPending={isPending}
+          isPending={isPending || quota.checking}
           footer={
             <SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />
           }
           accentColor={accentColor}
           appearance={appearance}
           onStepChange={live.check}
-          notice={live.notice}
+          submitLabel={registersForEvent ? "Submit & register" : "Submit survey"}
+          notice={
+            <>
+              {live.notice}
+              {registerNote}
+            </>
+          }
         />
       ) : (
         <div
@@ -622,10 +800,13 @@ export function PublicSurveyForm({
 
           <SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />
 
-          <div className="flex justify-end" style={accentColorVars(accentColor)}>
-            <button type="submit" className="btn btn-primary" disabled={isPending}>
-              {isPending ? "Submitting…" : "Submit survey"}
-            </button>
+          <div className="space-y-2" style={accentColorVars(accentColor)}>
+            {registerNote && <div className="text-right">{registerNote}</div>}
+            <div className="flex justify-end">
+              <button type="submit" className="btn btn-primary" disabled={isPending || quota.checking}>
+                {isPending || quota.checking ? "Submitting…" : registersForEvent ? "Submit & register" : "Submit survey"}
+              </button>
+            </div>
           </div>
         </div>
       )}

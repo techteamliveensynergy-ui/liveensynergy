@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FULFILMENT_FILTER, needsFulfilmentForm } from "@/lib/fulfilment-queue";
+import { AttentionCard, AttentionLegend } from "@/components/dashboard/AttentionCard";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, MetricTile, StatusBadge } from "@/components/dashboard/ui";
@@ -6,6 +8,7 @@ import { formatDate, timeAgo, ukDayKey } from "@/lib/format";
 import { formatEventDateTime } from "@/lib/event-time";
 import { CampaignStageBadge } from "@/components/campaigns/CampaignStageBadge";
 import { campaignStagesFor } from "@/lib/data/campaign-stages";
+import { loadArtistPending } from "@/lib/data/artist-pending";
 import type { CampaignStatus } from "@/lib/types";
 
 export const metadata = { title: "Admin console" };
@@ -82,11 +85,21 @@ export default async function AdminPage() {
   // One stage definition for the whole portal (campaign-stage.ts): the
   // "Campaigns to match" count below and the Campaigns tab's "Needs matching"
   // chip both read it, so they can't disagree (QA 31 Oct M-03).
-  const allStages = await campaignStagesFor(
-    supabase,
-    campaigns as { id: string; status: CampaignStatus; opens_at: string | null }[],
-    "admin",
-  );
+  //
+  // The stages, the ready fulfilment forms and the artist-pending list don't
+  // depend on each other, so they load together — one wait instead of three
+  // (QA 8 Nov: admin sign-in ~10s).
+  const [allStages, { data: readyForms }, artistPending] = await Promise.all([
+    campaignStagesFor(
+      supabase,
+      campaigns as { id: string; status: CampaignStatus; opens_at: string | null }[],
+      "admin",
+    ),
+    // Fulfilment forms the team still has to fill in and send (0104): open
+    // proposals with an artist and no form marked ready. Missing table → none.
+    supabase.from("sponsored_event_fulfilment").select("sponsored_event_id").not("ready_at", "is", null),
+    loadArtistPending(supabase),
+  ]);
   const recentStages = new Map(
     (campaigns as { id: string }[]).slice(0, 5).flatMap((c) => {
       const st = allStages.get(c.id);
@@ -113,21 +126,19 @@ export default async function AdminPage() {
   );
   const openEnquiries = enquiries.filter((e) => !e.handled_at);
 
-  // Fulfilment forms the team still has to fill in and send (0104): open
-  // proposals with an artist and no form marked ready. Missing table → none.
-  const { data: readyForms } = await supabase
-    .from("sponsored_event_fulfilment")
-    .select("sponsored_event_id")
-    .not("ready_at", "is", null);
   const readyIds = new Set(((readyForms ?? []) as { sponsored_event_id: string }[]).map((r) => r.sponsored_event_id));
-  const formsToSetUp = sponsored.filter(
-    (e) => e.status === "in_progress" && e.artist_profile_id && !readyIds.has(e.id),
-  );
+  const formsToSetUp = sponsored.filter((e) => needsFulfilmentForm(e, readyIds));
   const verifiedUnrewarded = participations.filter(
     (p) => p.status === "attendance_verified",
   );
 
-  const awaitingPayment = campaigns.filter((c) => c.status === "awaiting_payment");
+
+  // Unpaid campaigns, split by whether the order form is approved yet — the
+  // invoice only exists after that (client, 8 Dec).
+  const awaitingOrderForm = campaigns.filter((c) => allStages.get(c.id)?.key === "awaiting_order_form");
+  const awaitingPayment = campaigns.filter(
+    (c) => c.status === "awaiting_payment" && allStages.get(c.id)?.key !== "awaiting_order_form",
+  );
   const liveDeals = sponsored.filter((e) => e.status === "confirmed");
   const liveCampaignIds = new Set(liveDeals.map((e) => e.campaign_id).filter(Boolean));
   const surveyTotals = ((surveyStatRows.data ?? []) as {
@@ -153,65 +164,78 @@ export default async function AdminPage() {
       label: "Campaigns to match",
       count: needsMatching.length,
       href: "/dashboard/admin/campaigns?stage=needs_matching",
-      tint: "bg-[var(--color-gold)]",
+      status: "needs_us" as const,
     },
     {
       label: "Fulfilment forms to set up",
       count: formsToSetUp.length,
-      href: formsToSetUp[0]
-        ? `/dashboard/admin/events/sponsored/${formsToSetUp[0].id}#fulfilment`
-        : "/dashboard/admin/events?tab=sponsored",
-      tint: "bg-[var(--color-gold)]",
+      // The whole list, not the first one (client, 8 Dec: the tile opened one
+      // campaign's form with no way to reach the other events' forms).
+      href: `/dashboard/admin/events?tab=sponsored&status=${FULFILMENT_FILTER}`,
+      status: "needs_us" as const,
+    },
+    {
+      label: "Codes & artist steps",
+      count: artistPending.artistEvents + artistPending.teamOnlyEvents,
+      href: "/dashboard/admin/artist-pending",
+      status: (artistPending.overdueEvents ? "overdue" : "needs_us") as "overdue" | "needs_us",
+      hint: artistPending.overdueEvents
+        ? `${artistPending.overdueEvents} past the codes deadline`
+        : artistPending.peopleWaiting
+          ? `${artistPending.peopleWaiting} waiting for a code`
+          : artistPending.responsesToReview
+            ? `${artistPending.responsesToReview} responses to review`
+            : artistPending.readyToOpen
+              ? `${artistPending.readyToOpen} ready to open`
+              : undefined,
     },
     {
       label: "Awaiting agreement",
       count: awaitingAgreement.length,
       href: "/dashboard/admin/events?tab=sponsored",
-      tint: "bg-[var(--color-lavender)]",
+      status: "waiting" as const,
+    },
+    {
+      label: "Awaiting order form",
+      count: awaitingOrderForm.length,
+      href: "/dashboard/admin/campaigns?stage=awaiting_order_form",
+      status: "needs_us" as const,
     },
     {
       label: "Awaiting payment",
       count: awaitingPayment.length,
-      href: "/dashboard/admin/campaigns?status=awaiting_payment",
-      tint: "bg-[var(--color-lavender)]",
+      href: "/dashboard/admin/campaigns?stage=awaiting_payment",
+      status: "waiting" as const,
     },
     {
       label: "Surveys awaiting review",
       count: surveysToReview,
       href: "/dashboard/admin/surveys/responses?status=review",
-      tint: "bg-[var(--color-gold)]",
+      status: "needs_us" as const,
     },
     {
       label: "Open enquiries",
       count: openEnquiries.length,
       href: "/dashboard/admin/enquiries?filter=open",
-      tint: "bg-[var(--color-pink)]",
+      status: "needs_us" as const,
     },
     {
       label: "New campaign requests",
       count: newRequests,
       href: "/dashboard/admin/campaigns/intake",
-      tint: "bg-[var(--color-mint)]",
+      status: "needs_us" as const,
     },
     {
       label: "Checked in, no code yet",
       count: verifiedUnrewarded.length,
       href: "/dashboard/admin/participants?status=attendance_verified",
-      tint: "bg-[var(--color-sage)]",
+      status: "needs_us" as const,
     },
   ];
 
   const funnel = [
     { label: "Registered", n: participations.length },
     { label: "Took a survey", n: surveyParticipations },
-    {
-      label: "Proof uploaded",
-      n: participations.filter((p) =>
-        ["ticket_uploaded", "attendance_verified", "reward_released"].includes(
-          p.status,
-        ),
-      ).length,
-    },
     {
       label: "Checked in",
       n: participations.filter((p) =>
@@ -235,21 +259,20 @@ export default async function AdminPage() {
 
       {/* Needs attention */}
       <section>
-        <h2 className="mb-3 font-display text-lg font-semibold text-[var(--color-ink)]">
-          Needs attention
-        </h2>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">Needs attention</h2>
+          <AttentionLegend />
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {attention.map((a) => (
-            <Link
+            <AttentionCard
               key={a.label}
+              label={a.label}
+              count={a.count}
               href={a.href}
-              className={`rounded-2xl border border-black/10 p-5 shadow-sm transition hover:-translate-y-0.5 ${a.tint}`}
-            >
-              <p className="font-display text-3xl font-semibold text-[var(--color-ink)]">
-                {a.count}
-              </p>
-              <p className="mt-1 text-sm text-[var(--color-ink)]/75">{a.label}</p>
-            </Link>
+              status={a.status}
+              hint={"hint" in a ? a.hint : undefined}
+            />
           ))}
         </div>
       </section>

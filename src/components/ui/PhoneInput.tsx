@@ -1,4 +1,4 @@
-/** Common dialling codes, UK first since most Live·En·Synergy audience members are UK-based. */
+/** Common dialling codes, UK first since most Live En Synergy audience members are UK-based. */
 export const COUNTRY_CODES = [
   { code: "+44", label: "🇬🇧 +44 UK" },
   { code: "+353", label: "🇮🇪 +353 Ireland" },

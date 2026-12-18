@@ -131,7 +131,7 @@ export default async function AdminUsersPage({
                   </span>
                   {!u.is_active && (
                     <span className="rounded-full bg-[var(--color-pink)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-accent)]">
-                      Blocked
+                      {u.suspended_until ? "Suspended" : "Blocked"}
                     </span>
                   )}
                   {!u.onboarding_completed && (

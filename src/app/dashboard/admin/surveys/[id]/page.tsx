@@ -20,6 +20,10 @@ import { PublishSurveyForm } from "../PublishSurveyForm";
 import { sensitiveFlags, unacknowledgedFlags, type SensitiveAck } from "@/lib/survey-sensitive";
 export const metadata = { title: "Edit survey · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 export default async function EditSurveyPage({
   params,
 }: {
@@ -170,7 +174,7 @@ export default async function EditSurveyPage({
           <div className="text-sm">
             <p className="font-medium text-[var(--color-ink)]">Public survey link</p>
             <p className="text-[var(--color-ink-soft)]">
-              Share this link anywhere — no account required to answer.
+              Share this link anywhere — people create an account or sign in (email or Google) before they answer.
             </p>
           </div>
           <CopyLinkButton url={publicUrl} />

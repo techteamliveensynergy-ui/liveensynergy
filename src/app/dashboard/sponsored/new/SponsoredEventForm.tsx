@@ -244,7 +244,7 @@ export function SponsoredEventForm({
 
       <FormSection
         title="Branding"
-        description="Branding guidelines and assets for this partnership. The Live·En·Synergy team also uses these for branded emails to participants and for display on the portal."
+        description="Branding guidelines and assets for this partnership. The Live En Synergy team also uses these for branded emails to participants and for display on the portal."
       >
         <Field
           label="Branding guidelines"
@@ -293,7 +293,7 @@ export function SponsoredEventForm({
         <Field
           label="Budget (GBP)"
           htmlFor="budget_gbp"
-          hint="The amount committed to this partnership. Audience rewards are discount codes, issued by Live·En·Synergy."
+          hint="The amount committed to this partnership. Audience rewards are discount codes, issued by Live En Synergy."
         >
           <input
             id="budget_gbp"

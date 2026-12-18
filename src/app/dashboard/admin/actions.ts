@@ -17,7 +17,10 @@ import {
 import { notify } from "@/lib/notifications";
 import { requireAdmin } from "@/lib/profile";
 import { isValidEmail, validateVatNumber } from "@/lib/billing";
-import { ukLocalInputToIso } from "@/lib/format";
+import { formatDateTime, ukLocalInputToIso } from "@/lib/format";
+import { sendAdminPasswordResetEmail } from "@/lib/password-reset";
+import { syncAuthBan } from "@/lib/account-hold";
+import { radiusFromForm, venueFromForm } from "@/lib/venue";
 
 export interface AdminState {
   error?: string;
@@ -64,6 +67,7 @@ export async function setUserRole(formData: FormData) {
   await notify({
     eventKey: "account.role_changed",
     recipientProfileId: userId,
+    link: "/dashboard",
     variables: { role_label: ROLE_LABELS[role as Role] ?? role },
   });
   revalidatePath("/dashboard/admin/users");
@@ -82,6 +86,7 @@ export async function assignPlan(formData: FormData) {
   await notify({
     eventKey: "account.plan_changed",
     recipientProfileId: userId,
+    link: "/dashboard",
     variables: { plan_name: plan?.name ?? "No plan" },
   });
 
@@ -89,10 +94,12 @@ export async function assignPlan(formData: FormData) {
 }
 
 export async function toggleUserActive(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, userId: adminId } = await requireAdmin();
   const userId = str(formData.get("user_id"));
   const next = str(formData.get("next")) === "true";
   if (!userId) return;
+  // An admin can't lock themselves out (the page hides the button too).
+  if (userId === adminId && !next) return;
   const reason = str(formData.get("reason"));
   await supabase
     .from("profiles")
@@ -106,14 +113,120 @@ export async function toggleUserActive(formData: FormData) {
     })
     .eq("id", userId);
 
+  // Supabase Auth's own ban as the backstop (sign-in refused, session not
+  // refreshed); removed on restore.
+  await syncAuthBan(userId, next ? { active: true } : { active: false, until: null });
+
+  await supabase.rpc("log_admin_action", {
+    p_action: next ? "user.restored" : "user.blocked",
+    p_target_type: "profile",
+    p_target_id: userId,
+    p_detail: { reason },
+  });
+
   await notify({
     eventKey: next ? "account.restored" : "account.blocked",
     recipientProfileId: userId,
+    // A blocked account can't open the app, so only the restored one links.
+    link: next ? "/dashboard" : undefined,
     variables: { reason: reason ?? undefined },
   });
 
   revalidatePath("/dashboard/admin/users");
   revalidatePath(`/dashboard/admin/users/${userId}`);
+}
+
+export interface AdminAccessState {
+  error?: string;
+  message?: string;
+}
+
+/**
+ * Suspend an account until a date (client, 1 Dec): like Block, but it lifts
+ * itself — `suspended_until` is what lift_expired_suspension() (0061) checks
+ * when they next sign in or load a page. The user is signed out on their next
+ * request and emailed (account.suspended, 0135).
+ */
+export async function suspendUser(_prev: AdminAccessState, formData: FormData): Promise<AdminAccessState> {
+  const { supabase, userId: adminId } = await requireAdmin();
+  const userId = str(formData.get("user_id"));
+  const untilDate = str(formData.get("until"));
+  const reason = str(formData.get("reason"));
+  if (!userId) return { error: "No user given." };
+  if (userId === adminId) return { error: "You can't suspend your own account." };
+  if (!untilDate || !/^\d{4}-\d{2}-\d{2}$/.test(untilDate)) return { error: "Choose the date the suspension ends." };
+  // Access comes back at the start of that day, UK time.
+  const until = ukLocalInputToIso(`${untilDate}T00:00`);
+  if (!until || new Date(until).getTime() <= Date.now()) return { error: "The end date must be in the future." };
+  if (new Date(until).getTime() > Date.now() + 366 * 86_400_000) {
+    return { error: "A suspension can last up to a year — use Block for longer." };
+  }
+
+  const { data: target } = await supabase.from("profiles").select("id").eq("id", userId).maybeSingle();
+  if (!target) return { error: "That user doesn't exist." };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ is_active: false, blocked_at: new Date().toISOString(), blocked_reason: reason, suspended_until: until })
+    .eq("id", userId);
+  if (error) return { error: `Couldn't suspend: ${error.message}` };
+  await syncAuthBan(userId, { active: false, until });
+
+  await supabase.rpc("log_admin_action", {
+    p_action: "user.suspended",
+    p_target_type: "profile",
+    p_target_id: userId,
+    p_detail: { until, reason },
+  });
+  await notify({
+    eventKey: "account.suspended",
+    recipientProfileId: userId,
+    variables: { until: formatDateTime(until), reason: reason ?? "Not given" },
+  });
+
+  revalidatePath("/dashboard/admin/users");
+  revalidatePath(`/dashboard/admin/users/${userId}`);
+  return { message: `Suspended until ${formatDateTime(until)}. They've been emailed and will be signed out on their next visit.` };
+}
+
+/**
+ * Email the user a one-time "choose a new password" link (client, 1 Dec). Our
+ * own email via notify() → outbox → Resend (account.password_reset_admin,
+ * 0135); Supabase sends nothing. Their current password keeps working until
+ * they use the link.
+ */
+export async function sendUserPasswordReset(_prev: AdminAccessState, formData: FormData): Promise<AdminAccessState> {
+  const { supabase } = await requireAdmin();
+  const userId = str(formData.get("user_id"));
+  if (!userId) return { error: "No user given." };
+
+  const { data: target } = await supabase
+    .from("profiles")
+    .select("email, is_active")
+    .eq("id", userId)
+    .maybeSingle<{ email: string | null; is_active: boolean }>();
+  if (!target) return { error: "That user doesn't exist." };
+  if (!target.email) return { error: "This account has no email address on file." };
+  if (!target.is_active) {
+    return { error: "This account is blocked or suspended — restore access first, or the link would only show the blocked page." };
+  }
+
+  const result = await sendAdminPasswordResetEmail(target.email.toLowerCase());
+  if (result === "throttled") {
+    return { error: "A reset email went to this account in the last minute (or 5 in the last hour). Try again shortly." };
+  }
+  if (result === "unavailable") {
+    return { error: "The email couldn't be sent from this deployment (email set-up or migration 0135 missing)." };
+  }
+
+  await supabase.rpc("log_admin_action", {
+    p_action: "user.password_reset_sent",
+    p_target_type: "profile",
+    p_target_id: userId,
+    p_detail: {},
+  });
+  revalidatePath(`/dashboard/admin/users/${userId}`);
+  return { message: `Reset link sent to ${target.email}. It works once and lasts one hour.` };
 }
 
 /** Account-level fields (name, email label, role, plan) on one form. */
@@ -291,7 +404,8 @@ function packagePayload(formData: FormData) {
     price_gbp: numOrNull(formData.get("price_gbp")),
     min_price_gbp: numOrNull(formData.get("min_price_gbp")),
     price_increment_gbp: numOrNull(formData.get("price_increment_gbp")),
-    platform_margin_gbp: num(formData.get("platform_margin_gbp")),
+    // The package margin is no longer edited here (client, retest 11 Nov): new
+    // packages take the column default (0) and an edit leaves the stored value.
     sort_order: num(formData.get("sort_order")),
   };
 }
@@ -456,6 +570,12 @@ export async function adminUpdateSponsoredEvent(
   const name = str(formData.get("name"));
   if (!name) return { error: "Event name is required." };
 
+  // In-app check-in (0126): the venue pin and the radius around it.
+  const { venue, error: venueError } = venueFromForm(formData);
+  if (venueError) return { error: venueError };
+  const radius = radiusFromForm(formData);
+  if (radius.error) return { error: radius.error };
+
   const budget = numOrNull(formData.get("budget_gbp"));
 
   const patch: Record<string, unknown> = {
@@ -470,6 +590,8 @@ export async function adminUpdateSponsoredEvent(
     branding_guidelines: str(formData.get("branding_guidelines")),
     attendance_method: str(formData.get("attendance_method")),
     budget_gbp: budget,
+    ...venue,
+    ...(radius.metres != null ? { checkin_radius_m: radius.metres } : {}),
   };
 
   // Changing the budget has to re-derive what's left to pay out: net of the

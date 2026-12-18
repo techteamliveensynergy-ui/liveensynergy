@@ -27,7 +27,7 @@ const WELCOME_LINES: Record<Role, string> = {
     "Get your events partnered by brands that suit your audience — and give attendees rewards for coming.",
   audience:
     "Discover live events near you and unlock partner-funded rewards just for going.",
-  admin: "You're set up as part of the Live·En·Synergy team.",
+  admin: "You're set up as part of the Live En Synergy team.",
 };
 
 export function OnboardingShell({
@@ -39,11 +39,25 @@ export function OnboardingShell({
 }: OnboardingShellProps) {
   const firstName = name?.trim().split(/\s+/)[0];
   return (
-    <div className="min-h-screen bg-[var(--color-mist)]">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)]">
       <header className="border-b border-black/10 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-3">
           <Logo />
-          <span className="chip">{ROLE_LABELS[role]} setup</span>
+          <div className="flex items-center gap-3">
+            <span className="chip">{ROLE_LABELS[role]} setup</span>
+            {/* Onboarding has no sidebar, and every page sends an unfinished
+                account back here — without this a new account could not leave
+                (QA 5 Nov: stuck until the site's data was cleared). A plain
+                form post, so it also works from the client form pages. */}
+            <form action="/auth/sign-out" method="post">
+              <button
+                type="submit"
+                className="text-sm font-medium text-[var(--color-ink-soft)] underline hover:text-[var(--color-ink)]"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       {/* pb-28 so the form's submit row clears the fixed feedback tab. */}
@@ -62,7 +76,7 @@ export function OnboardingShell({
             id="welcome-title"
             className="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] md:text-3xl"
           >
-            Welcome to Live·En·Synergy{firstName ? `, ${firstName}` : ""}!
+            Welcome to Live En Synergy{firstName ? `, ${firstName}` : ""}!
           </h1>
           <p className="mt-2 text-[var(--color-ink)]/80">{WELCOME_LINES[role]}</p>
         </section>
@@ -103,7 +117,7 @@ export function FormSection({
       <div className="mb-5">
         {isPrivate && (
           <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-lavender)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-purple-deep)]">
-            🔒 Private · Live·En·Synergy team only
+            🔒 Private · Live En Synergy team only
           </span>
         )}
         <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">

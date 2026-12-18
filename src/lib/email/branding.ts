@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { richToText } from "./rich-text";
 
 /**
  * The admin-editable wrapper around every email (GitHub #66, 0093). Every
@@ -57,7 +58,13 @@ export async function loadEmailBranding(supabase: SupabaseClient): Promise<Email
 }
 
 /** Plain-text part: the body, then the footer text when one is set. */
-export function renderEmailText(body: string, branding: EmailBranding = {}): string {
-  const footer = branding.footer_text?.trim();
-  return footer ? `${body}\n\n--\n${footer}` : body;
+export function renderEmailText(
+  body: string,
+  branding: EmailBranding = {},
+  action?: { label: string; url: string } | null,
+): string {
+  const footer = branding.footer_text?.trim() ? richToText(branding.footer_text.trim()) : "";
+  const plainBody = richToText(body);
+  const withAction = action ? `${plainBody}\n\n${action.label}: ${action.url}` : plainBody;
+  return footer ? `${withAction}\n\n--\n${footer}` : withAction;
 }

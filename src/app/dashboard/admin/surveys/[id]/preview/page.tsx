@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { surveyIntroBrand } from "@/lib/survey-brand";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
+import { publicOrigin } from "@/lib/public-origin";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/dashboard/ui";
 import type { SurveyQuestion, SurveyTemplate } from "@/lib/types";
@@ -25,6 +27,11 @@ export default async function SurveyPreviewPage({
   if (!template) notFound();
 
   const tpl = template as SurveyTemplate;
+  // Welcome / thank-you picture: the survey's footer logo, else the campaign brand (0136).
+  const introBrand = await surveyIntroBrand(supabase, tpl.id, {
+    logoUrl: tpl.footer_logo_url,
+    brandName: tpl.footer_brand_name,
+  });
   const allQuestions = (questionRows ?? []) as SurveyQuestion[];
   const hiddenCount = allQuestions.filter((q) => q.type === "hidden_field").length;
 
@@ -39,8 +46,11 @@ export default async function SurveyPreviewPage({
       return { ...q, config: rest };
     });
 
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "";
-  const previewUrl = `${base}/dashboard/admin/surveys/${id}/preview`;
+  // The shareable link (0143): opens this survey as a participant sees it — draft
+  // or published, no sign-in, nothing saved, no way into the admin portal. Null
+  // only if the migration isn't applied yet.
+  const { data: previewToken } = await supabase.rpc("survey_preview_token", { p_template_id: id });
+  const previewUrl = previewToken ? `${publicOrigin()}/survey-preview/${previewToken}` : null;
 
   return (
     <div>
@@ -59,10 +69,11 @@ export default async function SurveyPreviewPage({
         <div className="text-sm">
           <p className="font-medium text-[var(--color-ink)]">Shareable preview link</p>
           <p className="text-[var(--color-ink-soft)]">
-            Any signed-in admin can open this link to see and try the form as a participant would.
+            Anyone with this link can open the survey as a participant sees it — even before it is published, with
+            no sign-in. Nothing they answer is saved, and it gives no access to the admin portal.
           </p>
         </div>
-        <CopyLinkButton url={previewUrl} />
+        {previewUrl ? <CopyLinkButton url={previewUrl} /> : <p className="text-sm text-[var(--color-ink-soft)]">Link unavailable (apply migration 0143).</p>}
       </div>
 
       {hiddenCount > 0 && (
@@ -80,20 +91,20 @@ export default async function SurveyPreviewPage({
         // Full screen, like a respondent sees it on a laptop — the dashboard's
         // content column was too narrow to judge the layout (GitHub #10).
         <div className="fixed inset-0 z-40 overflow-y-auto bg-[var(--color-mist)]">
-          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-white/90 px-6 py-3 backdrop-blur">
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-black/5 bg-[var(--color-mist)]/90 px-6 py-3 backdrop-blur">
             <p className="text-sm font-semibold">
               Preview · {tpl.title}{" "}
               <span className="font-normal text-[var(--color-ink-soft)]">— answers here are never saved</span>
             </p>
             <div className="flex items-center gap-2">
-              <CopyLinkButton url={previewUrl} />
+              {previewUrl && <CopyLinkButton url={previewUrl} />}
               <Link href={`/dashboard/admin/surveys/${id}`} className="btn btn-ghost text-sm">
                 ← Back to editor
               </Link>
             </div>
           </div>
           <div className="mx-auto w-full max-w-5xl px-4 py-10">
-            <PreviewSurveyForm questions={questions} template={tpl} />
+            <PreviewSurveyForm questions={questions} template={tpl} introLogoUrl={introBrand.logoUrl} introLogoName={introBrand.name} />
           </div>
         </div>
       )}

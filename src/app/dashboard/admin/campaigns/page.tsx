@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { orderFormFacts } from "@/lib/campaign-progress";
 import { PendingSubmit } from "@/components/ui/PendingSubmit";
 import { ORDER_FORM_STATUS_LABELS, type OrderFormStatus } from "@/lib/order-forms";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, StatusBadge } from "@/components/dashboard/ui";
-import { netForCampaign } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { waiveCampaignPayment } from "../marketplace-actions";
 import { CampaignStatusActions } from "./CampaignStatusActions";
@@ -29,6 +29,10 @@ import { OrderFormPicker } from "./OrderFormPicker";
 import { formatEventDateTime } from "@/lib/event-time";
 
 export const metadata = { title: "Campaigns · Admin" };
+
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
 
 
 interface Row {
@@ -204,6 +208,11 @@ export default async function AdminCampaignsPage({
           openProposals: mine.filter((s) => s.status === "in_progress").length,
           surveyPublished: publishedSurvey.has(c.id),
           opensAt: c.opens_at,
+          paymentWaived: !!c.payment_waived_at,
+          ...orderFormFacts(
+            orderFormFor(c.id) ? [orderFormFor(c.id)!] : [],
+            invoiceFor(c.id) ? [invoiceFor(c.id)!] : [],
+          ),
         }),
       ];
     }),
@@ -342,7 +351,6 @@ export default async function AdminCampaignsPage({
       ) : (
         <div className="space-y-3">
           {campaigns.map((c) => {
-            const net = netForCampaign(c);
             return (
               <div key={c.id} className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -373,23 +381,27 @@ export default async function AdminCampaignsPage({
                     </p>
                     <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
                       Ref {c.reference} · £
-                      {Number(c.budget_gbp).toLocaleString("en-GB")} gross
-                      {net != null &&
-                        ` · £${Math.round(net).toLocaleString("en-GB")} net`}
+                      {Number(c.budget_gbp).toLocaleString("en-GB")} package
                       {c.category ? ` · ${c.category}` : ""}
                       {c.preferred_location ? ` · ${c.preferred_location}` : ""}
                       {c.preferred_timeline ? ` · ${c.preferred_timeline}` : ""}
                     </p>
-                    {invoiceFor(c.id) && (
-                      <p className="mt-1 text-xs">
+                    <p className="mt-1 flex flex-wrap gap-x-4 text-xs">
+                      {invoiceFor(c.id) && (
                         <Link
                           href={`/dashboard/admin/invoices/${invoiceFor(c.id)!.id}`}
                           className="font-semibold text-[var(--color-brand-dark)] underline"
                         >
                           Invoice {invoiceFor(c.id)!.reference} →
                         </Link>
-                      </p>
-                    )}
+                      )}
+                      <Link
+                        href={`/dashboard/admin/campaigns/${c.id}#activity`}
+                        className="font-semibold text-[var(--color-brand-dark)] underline"
+                      >
+                        Activity log →
+                      </Link>
+                    </p>
                     <div className="mt-3">
                       <CampaignChecklist
                         facts={{
@@ -603,16 +615,17 @@ export default async function AdminCampaignsPage({
                     campaign could sit at "in progress" while already carrying
                     a confirmed or completed partnership, and suggesting more
                     against it creates a conflict nobody can accept (0022). */}
-                {c.status === "in_progress" && !isSettled(c.id) ? (
+                {(c.status === "in_progress" || c.status === "awaiting_payment") && !isSettled(c.id) ? (
                   <div className="mt-4 border-t border-black/10 pt-4">
+                    {c.status === "awaiting_payment" && (
+                      <p className="mb-3 rounded-lg bg-[var(--color-gold)]/40 px-3 py-2 text-sm text-[var(--color-ink)]">
+                        Awaiting payment — you can suggest events now and the brand can review and agree to one.
+                        Artists aren&apos;t shown or told anything until the invoice is paid or payment is waived;
+                        then each suggested artist is notified automatically.
+                      </p>
+                    )}
                     <MatchForm campaignId={c.id} listings={listings} />
                   </div>
-                ) : c.status === "awaiting_payment" ? (
-                  <p className="mt-4 border-t border-black/10 pt-4 text-sm text-[var(--color-ink-soft)]">
-                    Awaiting payment — hidden from artists and can&apos;t be
-                    matched until its invoice is marked paid or payment is
-                    waived.
-                  </p>
                 ) : (
                   isSettled(c.id) && (
                     <p className="mt-4 border-t border-black/10 pt-4 text-sm text-[var(--color-ink-soft)]">

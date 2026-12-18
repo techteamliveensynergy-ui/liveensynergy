@@ -30,12 +30,12 @@ export function ChangeRequestSection({
   );
 
   return (
-    <div className="card p-6">
+    <div id="change-requests" className="card scroll-mt-6 p-6">
       <h2 className="text-lg font-semibold">Request a change</h2>
       <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
         Ask to change the event or artist on this partnership — available up
         to 2 days before the event date. Closer than that, use Contact
-        Live·En·Synergy above instead.
+        Live En Synergy above instead.
       </p>
 
       {state.error && (
@@ -46,7 +46,7 @@ export function ChangeRequestSection({
 
       {withinCutoff ? (
         <p className="mt-3 rounded-lg bg-[var(--color-mist)] px-3 py-2 text-sm text-[var(--color-ink-soft)]">
-          This event is within 2 days — use Contact Live·En·Synergy above.
+          This event is within 2 days — use Contact Live En Synergy above.
         </p>
       ) : (
         <form action={formAction} className="mt-3 flex flex-wrap items-end gap-2">

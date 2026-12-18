@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { netForCampaign, SPONSORED_ASSET_SLOTS } from "@/lib/constants";
 import { notify, notifyAdmins } from "@/lib/notifications";
+import { artistNextStep, BRAND_NEXT_STEP } from "@/lib/agreement-copy";
 import { createServiceClient } from "@/lib/supabase/service";
 import { uploadImage, uploadPrivateFile } from "@/lib/storage";
 import { DEFAULT_TIMEZONE, eventStartInstant } from "@/lib/event-time";
@@ -15,6 +16,7 @@ import { ukLocalInputToIso } from "@/lib/format";
 
 export interface SponsoredState {
   error?: string;
+  message?: string;
 }
 
 function str(v: FormDataEntryValue | null): string | null {
@@ -214,22 +216,46 @@ export async function createSponsoredEvent(
   const recipientProfileId = initiatedByBrand ? artistProfileId : brandProfileId;
 
   if (recipientProfileId) {
-    await notify({
-      eventKey: "offer.proposal_received",
-      recipientProfileId,
-      link: `/dashboard/sponsored/${created.id}`,
-      variables: {
-        event_name: name,
-        // Templates quote the reference (0023). Tokens that don't resolve are
-        // left visible as "{{budget}}", so every one gets a real fallback
-        // rather than being left undefined.
-        reference: created.reference,
-        budget:
-          budget != null
-            ? `£${budget.toLocaleString("en-GB")}`
-            : "to be agreed",
-      },
-    });
+    if (initiatedByBrand) {
+      // The brand proposed (so it has agreed): tell the artist, and what comes
+      // next — the fulfilment form first (0124).
+      const { data: brandRow } = await supabase
+        .from("brands")
+        .select("brand_name")
+        .eq("id", brandId)
+        .maybeSingle<{ brand_name: string }>();
+      await notify({
+        eventKey: "sponsorship.brand_agreed",
+        recipientProfileId,
+        link: `/dashboard/sponsored/${created.id}`,
+        variables: {
+          brand_name: brandRow?.brand_name ?? "A brand",
+          event_name: name,
+          reference: created.reference,
+          next_step: artistNextStep(false),
+        },
+      });
+      await notifyAdmins({
+        eventKey: "admin.brand_agreed",
+        link: `/dashboard/admin/events/sponsored/${created.id}`,
+        variables: { brand_name: brandRow?.brand_name ?? "A brand", event_name: name, reference: created.reference },
+      });
+    } else {
+      await notify({
+        eventKey: "offer.proposal_received",
+        recipientProfileId,
+        link: `/dashboard/sponsored/${created.id}`,
+        variables: {
+          event_name: name,
+          // Templates quote the reference (0023). Tokens that don't resolve are
+          // left visible as "{{budget}}", so every one gets a real fallback
+          // rather than being left undefined.
+          reference: created.reference,
+          budget: budget != null ? `£${budget.toLocaleString("en-GB")}` : "as agreed with our team",
+          next_step: BRAND_NEXT_STEP,
+        },
+      });
+    }
   }
 
   revalidatePath("/dashboard/sponsored");
@@ -326,7 +352,8 @@ export async function toggleAgreement(formData: FormData) {
               variables: {
                 event_name: full.name,
                 reference: full.reference,
-                budget,
+                // The package value is the brand's, not the artist's (7 Nov).
+                budget: pid === brandProfileId ? budget : "as agreed with our team",
               },
             },
             notifyOpts,
@@ -355,6 +382,57 @@ export async function toggleAgreement(formData: FormData) {
       }
     } else if (
       result.outcome === "agreed" &&
+      brandProfileId === userId
+    ) {
+      // The brand agreed first. The artist is told what happens next — unless
+      // the campaign is still unpaid, when they can't see the event yet (0118;
+      // the payment trigger tells them then). The team is told either way: it's
+      // their cue to prepare the fulfilment form.
+      const { data: ev } = await reader
+        .from("sponsored_events")
+        .select("campaign_id")
+        .eq("id", id)
+        .maybeSingle<{ campaign_id: string | null }>();
+      let unpaid = false;
+      if (ev?.campaign_id) {
+        const { data: camp } = await reader
+          .from("campaigns")
+          .select("status")
+          .eq("id", ev.campaign_id)
+          .maybeSingle<{ status: string }>();
+        unpaid = camp?.status === "awaiting_payment";
+      }
+      if (full.artist_profile_id && !unpaid) {
+        const { data: form } = await reader
+          .from("sponsored_event_fulfilment")
+          .select("ready_at")
+          .eq("sponsored_event_id", id)
+          .maybeSingle<{ ready_at: string | null }>();
+        await notify(
+          {
+            eventKey: "sponsorship.brand_agreed",
+            recipientProfileId: full.artist_profile_id,
+            link: `/dashboard/sponsored/${id}`,
+            variables: {
+              brand_name: full.brands?.brand_name ?? "The brand",
+              event_name: full.name,
+              reference: full.reference,
+              next_step: artistNextStep(!!form?.ready_at),
+            },
+          },
+          notifyOpts,
+        );
+      }
+      await notifyAdmins(
+        {
+          eventKey: "admin.brand_agreed",
+          link: `/dashboard/admin/events/sponsored/${id}`,
+          variables: { brand_name: full.brands?.brand_name ?? "The brand", event_name: full.name, reference: full.reference },
+        },
+        notifyOpts,
+      );
+    } else if (
+      result.outcome === "agreed" &&
       full.artist_profile_id === userId &&
       brandProfileId
     ) {
@@ -372,6 +450,8 @@ export async function toggleAgreement(formData: FormData) {
 
   revalidatePath(`/dashboard/sponsored/${id}`);
   revalidatePath("/dashboard/sponsored");
+  // The brand can accept from the dashboard's Proposed events panel (0144).
+  revalidatePath("/dashboard");
 }
 
 /**
@@ -408,7 +488,7 @@ export async function updateSponsoredEvent(formData: FormData) {
 }
 
 /**
- * "Contact Live·En·Synergy" from a sponsorship — the only route to changing a
+ * "Contact Live En Synergy" from a sponsorship — the only route to changing a
  * confirmed deal, since neither party can edit it unilaterally.
  */
 export async function contactSupport(formData: FormData) {
@@ -543,13 +623,18 @@ export async function markCompleted(formData: FormData) {
 // --- Organiser-side participant management --------------------------------
 
 /**
- * Verifies a participant's attendance.
+ * The artist checks a participant in by hand (only `op=verify`).
  *
- * Two things are deliberately absent. Releasing the reward is admin-only
- * (3 Aug standup). And so, now, is *selection*: who gets a reward is settled by
- * a random draw the team runs, not by a brand or an artist picking names
- * (10 Aug standup) — so `select` and `reject` have no branch here at all.
- * Posting either does nothing, because the control being hidden in the UI isn't
+ * Not on any screen at the moment: since Testing notes 7 Nov the artist sees
+ * totals only, never individual attendees, so manual check-in is the team's
+ * ("Mark checked in" on the admin event page). Kept correct for when it comes
+ * back: it goes through artist_check_in_participant() (0126), which checks the
+ * caller is this event's artist and no longer requires `selected` (retired on
+ * 7 Nov) — the old direct update was refused by the participations guard for
+ * everyone registered since, and nothing on screen said so.
+ *
+ * Selection and rejection have no branch here at all: who takes part isn't
+ * the brand's or the artist's decision, and a hidden control isn't
  * authorisation.
  */
 export async function updateParticipation(formData: FormData) {
@@ -557,48 +642,34 @@ export async function updateParticipation(formData: FormData) {
   const id = str(formData.get("id"));
   const eventId = str(formData.get("event_id"));
   const op = str(formData.get("op"));
-  if (!id || !op) return;
+  if (!id || op !== "verify") return;
 
-  const patch: Record<string, unknown> = {};
-  switch (op) {
-    case "verify":
-      patch.status = "attendance_verified";
-      patch.attendance_verified_at = new Date().toISOString();
-      break;
-    default:
-      return;
+  const { data, error } = await supabase.rpc("artist_check_in_participant", {
+    p_participation_id: id,
+  });
+  const out = (data ?? {}) as { result?: string; event_name?: string; audience_profile_id?: string };
+  if (error) console.error("[updateParticipation] rpc failed", error.message);
+  const result = error ? "error" : (out.result ?? "error");
+
+  if (result === "verified" && out.audience_profile_id) {
+    await notify({
+      eventKey: "participation.verified",
+      recipientProfileId: out.audience_profile_id,
+      link: "/dashboard/participations",
+      variables: { event_name: out.event_name ?? "your event" },
+    }, (() => {
+      // The attendee's email isn't readable from the artist's session.
+      const client = createServiceClient();
+      return client ? { client } : {};
+    })());
   }
 
-  await supabase.from("participations").update(patch).eq("id", id);
-
-  // Tell the participant what just happened to them.
-  const NOTIFY_BY_OP: Record<string, string> = {
-    verify: "participation.verified",
-  };
-  const eventKey = NOTIFY_BY_OP[op];
-  if (eventKey) {
-    const { data: participation } = await supabase
-      .from("participations")
-      .select("audience_profile_id, sponsored_events(name)")
-      .eq("id", id)
-      .maybeSingle<{
-        audience_profile_id: string;
-        sponsored_events: { name: string } | null;
-      }>();
-
-    if (participation) {
-      await notify({
-        eventKey,
-        recipientProfileId: participation.audience_profile_id,
-        link: "/dashboard/participations",
-        variables: {
-          event_name: participation.sponsored_events?.name ?? "your event",
-        },
-      });
+  if (eventId) {
+    revalidatePath(`/dashboard/sponsored/${eventId}`);
+    if (result !== "verified" && result !== "already") {
+      redirect(`/dashboard/sponsored/${eventId}?notice=checkin-failed&reason=${encodeURIComponent(result)}`);
     }
   }
-
-  if (eventId) revalidatePath(`/dashboard/sponsored/${eventId}`);
 }
 
 // --- New-model additions: proofs, change requests, artist reports, rewards -
@@ -725,7 +796,7 @@ export async function requestEventChange(
   });
   if (instant && Date.now() > instant.getTime() - CHANGE_REQUEST_CUTOFF_MS) {
     return {
-      error: "This event is within 2 days — changes this close in need to go through Contact Live·En·Synergy instead.",
+      error: "This event is within 2 days — changes this close in need to go through Contact Live En Synergy instead.",
     };
   }
 
@@ -928,6 +999,11 @@ export async function confirmRewardCodes(
   if (formData.get("consent") !== "on") {
     return { error: "Tick the box to confirm you agree to these discount codes." };
   }
+  // The two extra confirmations from Sakshi's fulfilment doc (2 Nov): codes
+  // tested before launch, and the team told promptly of redemption problems.
+  if (formData.get("consent_tested") !== "on" || formData.get("consent_inform") !== "on") {
+    return { error: "Tick all three confirmations to confirm these discount codes." };
+  }
   const ctx = await requireEventArtist(eventId);
   if (!ctx) return { error: CONFIRM_REFUSALS.forbidden };
 
@@ -963,4 +1039,84 @@ export async function confirmRewardCodes(
     message:
       "Confirmed — the team can now issue these codes. Registration opens when the team opens the campaign to the audience.",
   };
+}
+
+/**
+ * Ask the team to cancel this partnership (0114). Only the team can cancel —
+ * it stops registrations and surveys, tells everyone and starts any refund —
+ * so a party's request goes to the admins, with the reason.
+ */
+export async function requestEventCancellation(
+  _prev: SponsoredState,
+  formData: FormData,
+): Promise<SponsoredState> {
+  const { supabase } = await requireUser();
+  const eventId = str(formData.get("id"));
+  const reason = str(formData.get("reason"));
+  if (!eventId) return { error: "Missing partnership." };
+  if (!reason || reason.length < 10) return { error: "Please tell the team why (at least a sentence)." };
+
+  const { error } = await supabase.rpc("request_event_cancellation", {
+    p_event_id: eventId,
+    p_reason: reason,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/dashboard/sponsored/${eventId}`);
+  return { message: "Sent. The team will look at it and get back to you — nothing changes until they do." };
+}
+
+export interface DeclineProposalState {
+  error?: string;
+}
+
+/**
+ * The brand declines an event the team proposed for its campaign (Testing
+ * notes 6 Dec, 0139). brand_decline_proposal() checks it's the brand's own
+ * proposal, still being agreed, and that a reason was given; it withdraws the
+ * proposal and frees the listing. The team is told (with the reason) so they
+ * can suggest another; the artist only if they could see the proposal.
+ */
+export async function declineProposal(_prev: DeclineProposalState, formData: FormData): Promise<DeclineProposalState> {
+  const { supabase } = await requireUser();
+  const id = str(formData.get("event_id"));
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!id) return { error: "Something went wrong — reload the page and try again." };
+  if (!reason) return { error: "Please tell us why you're declining this event." };
+
+  const { data, error } = await supabase.rpc("brand_decline_proposal", { p_event_id: id, p_reason: reason });
+  if (error) return { error: error.message };
+  const r = data as {
+    reference: string;
+    event_name: string;
+    campaign_id: string | null;
+    campaign_reference: string | null;
+    brand_name: string | null;
+    artist_profile_id: string | null;
+  };
+
+  await notifyAdmins({
+    eventKey: "admin.brand_declined_event",
+    link: r.campaign_id ? `/dashboard/admin/campaigns/${r.campaign_id}` : `/dashboard/admin/events/sponsored/${id}`,
+    variables: {
+      brand_name: r.brand_name ?? "The brand",
+      event_name: r.event_name,
+      reference: r.reference,
+      campaign_reference: r.campaign_reference ?? "their campaign",
+      reason,
+    },
+  });
+  if (r.artist_profile_id) {
+    await notify({
+      eventKey: "sponsorship.brand_declined",
+      recipientProfileId: r.artist_profile_id,
+      link: "/dashboard/sponsored",
+      variables: { event_name: r.event_name, reference: r.reference },
+    });
+  }
+
+  revalidatePath("/dashboard/sponsored");
+  revalidatePath(`/dashboard/sponsored/${id}`);
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/campaigns", "layout");
+  redirect(`/dashboard/sponsored/${id}?declined=1`);
 }

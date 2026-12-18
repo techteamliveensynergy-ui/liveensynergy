@@ -6,12 +6,14 @@ import { Marquee } from "@/components/site/Marquee";
 import { FinalCta } from "@/components/site/FinalCta";
 import { BrandJourney } from "./BrandJourney";
 import "./brands.css";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "For brands",
+export const metadata = pageMetadata({
+  path: "/brands",
+  title: "Brand Campaigns & Audience Insights | Live En Synergy",
   description:
-    "Research campaigns with live-event audiences: a custom-designed branded survey, promotion by participating artists and organisers, audience incentives and campaign reporting.",
-};
+    "Connect with audiences through live events. Build brand awareness, conduct interactive research and gain valuable consumer insights with Live En Synergy.",
+});
 
 /**
  * "For brands" (the Figma site design, #82). Prices and participant numbers

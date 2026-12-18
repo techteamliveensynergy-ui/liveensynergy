@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ScrollToHash } from "@/components/site/ScrollToHash";
 
 /** Every public page sits inside .les-site, the site theme (#82, globals.css). */
 export default function MarketingLayout({
@@ -12,6 +13,7 @@ export default function MarketingLayout({
       <SiteHeader />
       <main className="min-h-[60vh]">{children}</main>
       <SiteFooter />
+      <ScrollToHash />
     </div>
   );
 }

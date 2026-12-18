@@ -6,15 +6,16 @@ import { requireRole } from "@/lib/profile";
 import { notifyAdmins } from "@/lib/notifications";
 import { createServiceClient } from "@/lib/supabase/service";
 import { deliverInvoice } from "@/lib/invoice-delivery";
-import { draftCampaignInvoice } from "@/lib/billing-server";
+import { applyOrderFormTermsToInvoice, draftCampaignInvoice } from "@/lib/billing-server";
 
 export interface OrderFormReviewState {
   error?: string;
 }
 
 /**
- * The brand approves its order form (both consents), which moves the campaign
- * straight on to billing — the Admin Portal brief's open question, answered
+ * The brand approves its order form (both consents), which creates the
+ * campaign's invoice from the form's terms and sends it (client, 8 Dec: no
+ * invoice exists before this) — moving the campaign straight on to billing — the Admin Portal brief's open question, answered
  * yes. The approval itself runs as the brand (approve_campaign_order_form
  * checks it is theirs); sending the invoice needs the server's own client
  * because the brand can't write invoices. If the invoice can't go out (no
@@ -44,9 +45,17 @@ export async function approveOrderForm(
   if (service && campaignId) {
     const { data: form } = await service
       .from("campaign_order_forms")
-      .select("reference, campaigns(reference), brands(brand_name)")
+      .select("reference, campaign_package_id, campaign_fee_gbp, vat_gbp, payment_date, campaigns(reference), brands(brand_name)")
       .eq("id", id)
-      .maybeSingle<{ reference: string; campaigns: { reference: string } | null; brands: { brand_name: string } | null }>();
+      .maybeSingle<{
+        reference: string;
+        campaign_package_id: string | null;
+        campaign_fee_gbp: number | null;
+        vat_gbp: number | null;
+        payment_date: string | null;
+        campaigns: { reference: string } | null;
+        brands: { brand_name: string } | null;
+      }>();
 
     let { data: draft } = await service
       .from("invoices")
@@ -57,9 +66,23 @@ export async function approveOrderForm(
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle<{ id: string; status: string }>();
+    // The invoice is created here, now the brand has approved the order form
+    // (client, 8 Dec) — not when the campaign was set up — and carries the
+    // form's agreed fee, VAT, package and payment date.
     if (!draft) {
       const drafted = await draftCampaignInvoice(service, campaignId);
       if (drafted.ok && drafted.invoiceId) draft = { id: drafted.invoiceId, status: "draft" };
+      else if (!drafted.ok) invoiceStatus = `NOT created — ${drafted.error}`;
+    }
+    if (draft?.status === "draft" && form?.campaign_fee_gbp != null && form.vat_gbp != null) {
+      const termsError = await applyOrderFormTermsToInvoice(service, draft.id, {
+        campaignReference: form.campaigns?.reference ?? "",
+        packageId: form.campaign_package_id,
+        fee: Number(form.campaign_fee_gbp),
+        vat: Number(form.vat_gbp),
+        paymentDate: form.payment_date,
+      });
+      if (termsError) console.error("[approveOrderForm] applying the form's terms failed", id, termsError);
     }
     if (draft) {
       invoiceId = draft.id;

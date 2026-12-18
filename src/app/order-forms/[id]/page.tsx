@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signedUrlFor } from "@/lib/storage";
 import { Logo } from "@/components/ui/Logo";
 import { OrderFormDocument } from "@/components/order-forms/OrderFormDocument";
 import { formatDateTime } from "@/lib/format";
@@ -57,7 +58,7 @@ export default async function OrderFormPage({
   const back = isAdmin ? `/dashboard/admin/campaigns/${form.campaign_id}/order-form` : "/dashboard/campaigns";
 
   return (
-    <div className="min-h-screen bg-[var(--color-mist)] print:bg-white">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)] print:bg-white">
       <header className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-4 px-6 py-6 print:py-2">
         <Link href="/"><Logo /></Link>
         <div className="flex items-center gap-3 print:hidden">
@@ -70,7 +71,7 @@ export default async function OrderFormPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--color-brand)]">Campaign order form</p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-5xl">{form.reference}</h1>
+            <h1 className="mt-1 text-3xl font-bold text-[var(--color-ink)] sm:text-5xl">{form.reference}</h1>
             <p className="mt-2 text-lg text-[var(--color-ink-soft)]">
               {form.campaign_name || form.campaigns?.campaign_name || "Campaign"}
               {form.campaigns?.reference ? ` · ${form.campaigns.reference}` : ""}
@@ -102,6 +103,7 @@ export default async function OrderFormPage({
           sections={ALL_SECTIONS}
           campaignReference={form.campaigns?.reference}
           packageName={form.campaign_packages?.name ?? null}
+          attachmentUrl={await signedUrlFor(form.attachment_path, 60 * 60, { downloadName: form.attachment_name })}
         />
 
         {form.status === "approved" ? (

@@ -1,3 +1,4 @@
+import { EventBanner } from "@/components/EventBanner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
@@ -7,6 +8,8 @@ import { formatEventDateTime } from "@/lib/event-time";
 import { eventImage } from "@/lib/event-images";
 import type { AudienceMember, Participation, SponsoredEvent } from "@/lib/types";
 import { RegistrationForm } from "./RegistrationForm";
+import { leaveWaitlist } from "../actions";
+import { EVENT_AND_WAITLIST_FULL_MESSAGE, eventCapacity } from "@/lib/event-safety";
 import { eventOpenStates, opensLabel } from "@/lib/campaign-opening";
 import { UK_TIME_ZONE } from "@/lib/format";
 
@@ -53,6 +56,13 @@ export default async function EventDetailsPage({
   // waits until the team opens the campaign.
   const openState = (await eventOpenStates(supabase, [event.id])).get(event.id) ?? { is_open: true, opens_at: null };
 
+  // Registration limit + waitlist (0114). Null when there's no limit or the
+  // migration isn't in yet — the form then behaves as before.
+  const capacity = existing ? null : await eventCapacity(supabase, event.id);
+  const onWaitlist = capacity?.my_position != null;
+  const full = Boolean(capacity?.is_full);
+  const fullAndWaitlistFull = full && Boolean(capacity?.waitlist_full) && !onWaitlist;
+
   const deadlinePassed =
     event.participation_deadline != null &&
     new Date(event.participation_deadline) < new Date();
@@ -84,12 +94,7 @@ export default async function EventDetailsPage({
           .join(" · ")}
       />
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={artwork.src}
-        alt={artwork.alt}
-        className="h-56 w-full rounded-2xl object-cover"
-      />
+      <EventBanner src={artwork.src} alt={artwork.alt} className="h-56 w-full rounded-2xl" />
 
       <div className="card p-6">
         <h2 className="text-lg font-semibold">What you get</h2>
@@ -99,21 +104,20 @@ export default async function EventDetailsPage({
         </p>
 
         <h2 className="mt-6 text-lg font-semibold">How it works</h2>
+        {/* The current model (Testing notes 7 Nov) — no draw, no ticket upload.
+            Interim wording until the client's final copy. */}
         <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-[var(--color-ink-soft)]">
-          <li>Register here, then answer the event&apos;s short survey under <strong>My events</strong>.</li>
+          <li>Register here — it takes a minute.</li>
+          <li>Answer the event&apos;s short survey under <strong>My events</strong>.</li>
           <li>
-            Once your answers pass our quality check and the event&apos;s discount codes have been confirmed, your
-            code appears under My events and My rewards, and we email it to you.
+            We check every response. Once yours passes, your discount code appears under My events and My rewards, and
+            we email it to you.
           </li>
-          <li>The Live·En·Synergy team draws who takes part once registration closes.</li>
-          <li>
-            If you&apos;re selected, buy your ticket as you normally would and upload it under{" "}
-            <strong>My events</strong>.
-          </li>
+          <li>Use your code when you buy your ticket on the event&apos;s ticketing site.</li>
           <li>
             {event.attendance_method
-              ? `On the day, check in at the venue: ${event.attendance_method}`
-              : "On the day, scan the QR code at the venue to check in."}
+              ? `Remember to check in at the venue (${event.attendance_method}) — it adds the event to your Event Passport. Check-in opens 24 hours before the event, and works once you're within about 0.3 miles of the venue.`
+              : "Check in when you're at the venue: tap Check in on the event under My events, or scan the QR code there — it adds the event to your Event Passport. Check-in opens 24 hours before the event, and works once you're within about 0.3 miles of the venue."}
           </li>
         </ol>
 
@@ -155,12 +159,30 @@ export default async function EventDetailsPage({
             Registration for this event has closed.
           </p>
         </div>
+      ) : onWaitlist ? (
+        <div id="waitlist" className="card p-6 text-center">
+          <span className="chip">Waitlist</span>
+          <p className="mt-3 text-lg font-semibold">You&apos;re number {capacity?.my_position} on the waitlist</p>
+          <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+            If a place opens up it&apos;s yours automatically, and we&apos;ll email you.
+          </p>
+          <form action={leaveWaitlist} className="mt-4">
+            <input type="hidden" name="sponsored_event_id" value={event.id} />
+            <button type="submit" className="btn btn-ghost text-sm">Leave the waitlist</button>
+          </form>
+        </div>
+      ) : fullAndWaitlistFull ? (
+        <div className="card p-6">
+          <p className="rounded-lg bg-[var(--color-pink)] px-4 py-3 text-center text-sm font-semibold text-[var(--color-accent)]">
+            {EVENT_AND_WAITLIST_FULL_MESSAGE}
+          </p>
+        </div>
       ) : (
         <RegistrationForm
+          waitlistOnly={full}
           eventId={event.id}
           eventName={event.name}
           defaultName={member?.full_name ?? profile.full_name ?? ""}
-          defaultDateOfBirth={member?.date_of_birth ?? ""}
           defaultPhone={member?.phone ?? ""}
           defaultPhoneCountryCode={member?.phone_country_code ?? "+44"}
         />

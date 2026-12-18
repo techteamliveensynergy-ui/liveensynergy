@@ -1,4 +1,5 @@
 import type { ColumnFigures } from "@/lib/analysis/figures";
+import { marginOfError } from "@/lib/analysis/advanced";
 
 const fmt = (n: number | undefined) =>
   n == null ? "—" : n.toLocaleString("en-GB", { maximumFractionDigits: 2 });
@@ -15,7 +16,15 @@ export function FigureChart({ column, compact = false }: { column: ColumnFigures
       <p className="text-xs text-[var(--color-ink-soft)]">
         {column.answered.toLocaleString("en-GB")} answered
         {column.kind === "multi" ? " · several answers allowed, so percentages add up to more than 100" : ""}
+        {column.counts?.length && marginOfError(column.answered) != null ? (
+          <span title="95% confidence, worst case: a percentage here could be this many points higher or lower in the wider audience">
+            {" "}
+            · margin of error ±{marginOfError(column.answered)} pts
+          </span>
+        ) : null}
       </p>
+
+      {column.note && <p className="mt-1 text-xs text-[var(--color-ink-soft)]">{column.note}</p>}
 
       {column.kind === "number" && (
         <dl className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
@@ -45,15 +54,34 @@ export function FigureChart({ column, compact = false }: { column: ColumnFigures
               <span className="h-3 rounded-full bg-[var(--color-mist)]">
                 <span
                   className="block h-3 rounded-full bg-[var(--color-brand)]"
-                  style={{ width: `${Math.min(100, c.pct)}%`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+                  style={{ width: `${c.masked ? 0 : Math.min(100, c.pct)}%`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
                 />
               </span>
               <span className="text-right tabular-nums">
-                {c.pct}% <span className="text-[var(--color-ink-soft)]">({c.count})</span>
+                {c.masked ? (
+                  <span className="text-[var(--color-ink-soft)]" title="Fewer than 5 people — not shown, so nobody can be singled out">
+                    &lt;5
+                  </span>
+                ) : (
+                  <>
+                    {c.pct}% <span className="text-[var(--color-ink-soft)]">({c.count})</span>
+                  </>
+                )}
               </span>
             </li>
           ))}
         </ul>
+      )}
+
+      {column.kind !== "text" && column.samples && column.samples.length > 0 && (
+        <p className="mt-2 text-xs text-[var(--color-ink-soft)]">
+          Typed under “Other”:{" "}
+          {column.samples
+            .slice(0, compact ? 3 : 6)
+            .map((s) => `“${s}”`)
+            .join(", ")}
+          {column.samples.length > (compact ? 3 : 6) ? "…" : ""}
+        </p>
       )}
 
       {column.kind === "text" && column.samples && (

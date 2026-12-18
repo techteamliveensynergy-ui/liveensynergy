@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { StatusBadge } from "@/components/dashboard/ui";
-import { computePlatformFee } from "@/lib/constants";
 import { formatDate, formatDateTime, ukDayKey, ukLocalInputValue } from "@/lib/format";
 import { codesDeadlineState } from "@/lib/codes-deadline";
-import type { Participation } from "@/lib/types";
+import type { Participation, SponsoredEventCancellationRequest } from "@/lib/types";
 import { setSponsoredStatus } from "../../../actions";
+import { CancellationPanel, CapacityPanel, type PaidInvoice } from "./SafetyPanels";
+import { eventCapacity } from "@/lib/event-safety";
 import {
   adminUpdateParticipation,
   adminMarkNoShow,
@@ -21,11 +22,29 @@ import { attendUrl } from "@/lib/attendance";
 import { qrCodeDataUrl } from "@/lib/qr";
 import { signedUrlFor } from "@/lib/storage";
 import { EventEditForm } from "./EventEditForm";
-import { SelectionDrawForm } from "./SelectionDrawForm";
+import { placesEnabled } from "@/lib/places";
+import { DEFAULT_CHECKIN_RADIUS_M, formatMiles, hasVenueLocation, mapsLink } from "@/lib/venue";
+
+/** " · in app, 0.2 miles away" — how a check-in was made (0126). */
+function checkinMethodLabel(p: { checkin_method?: string | null; checkin_distance_m?: number | null }): string {
+  switch (p.checkin_method) {
+    case "location":
+      return ` · in app${p.checkin_distance_m != null ? `, ${formatMiles(p.checkin_distance_m)} from the venue` : ""}`;
+    case "qr":
+      return " · QR scan";
+    case "artist":
+      return " · by the artist";
+    case "admin":
+      return " · by the team";
+    default:
+      return "";
+  }
+}
 import { ProofsSection } from "./ProofsSection";
+import { AgreementStatus } from "@/components/campaigns/AgreementStatus";
 import { RewardEngineSection } from "./RewardEngineSection";
 import { ChangeRequestsSection } from "./ChangeRequestsSection";
-import { InvoiceSection } from "./InvoiceSection";
+import { InvoiceSection, type ArtistInvoiceInfo } from "./InvoiceSection";
 import { PublicPageSection } from "./PublicPageSection";
 import { FulfilmentFormSection } from "./FulfilmentFormSection";
 import type { FulfilmentForm, FulfilmentPrefill } from "@/lib/fulfilment";
@@ -127,11 +146,19 @@ export default async function AdminSponsoredDetailPage({
     held?: string;
     unplaced?: string;
     msg?: string;
+    cancel_error?: string;
+    cancelled?: string;
+    told?: string;
+    holders?: string;
+    declined?: string;
+    cap_saved?: string;
+    cap_error?: string;
   }>;
 }) {
   await requireRole(["admin"]);
   const { id } = await params;
-  const { notice, drawn, pool, gate: gateNotice, who, issued, held, unplaced, msg } = await searchParams;
+  const sp = await searchParams;
+  const { notice, drawn, pool, gate: gateNotice, who, issued, held, unplaced, msg } = sp;
   const supabase = await createClient();
 
   const { data: event } = await supabase
@@ -151,6 +178,11 @@ export default async function AdminSponsoredDetailPage({
       timezone: string;
       venue_details: string | null;
       location: string | null;
+      venue_address?: string | null;
+      venue_place_id?: string | null;
+      venue_lat?: number | null;
+      venue_lng?: number | null;
+      checkin_radius_m?: number;
       budget_gbp: number | null;
       remaining_budget_gbp: number | null;
       reward_rules: string | null;
@@ -169,6 +201,9 @@ export default async function AdminSponsoredDetailPage({
       artist_remainder_released_at: string | null;
       reward_codes_confirmed_at: string | null;
       codes_due_at?: string | null;
+      cancelled_at?: string | null;
+      cancel_reason?: string | null;
+      registration_cap?: number | null;
       brands: { brand_name: string; profile_id: string } | null;
       campaigns: {
         reference: string;
@@ -239,6 +274,48 @@ export default async function AdminSponsoredDetailPage({
       .order("created_at", { ascending: true }),
   ]);
 
+  // Cancellation + capacity (0114). Each read degrades to "nothing" if the
+  // migration isn't in yet.
+  const [{ data: cancelRows }, regCapacity, { data: waitRows }, { data: paidRows }] = await Promise.all([
+    supabase
+      .from("sponsored_event_cancellation_requests")
+      .select("*")
+      .eq("sponsored_event_id", id)
+      .order("created_at", { ascending: false }),
+    eventCapacity(supabase, id),
+    supabase
+      .from("event_waitlist")
+      .select("id, created_at, profiles(full_name, email)")
+      .eq("sponsored_event_id", id)
+      .is("promoted_at", null)
+      .is("left_at", null)
+      .is("cancelled_at", null)
+      .order("created_at"),
+    event.campaign_id
+      ? supabase
+          .from("invoices")
+          .select("id, reference, amount_gbp, refunded_gbp")
+          .eq("status", "paid")
+          .or(`sponsored_event_id.eq.${id},campaign_id.eq.${event.campaign_id}`)
+      : supabase.from("invoices").select("id, reference, amount_gbp, refunded_gbp").eq("status", "paid").eq("sponsored_event_id", id),
+  ]);
+  const cancellationRequests = (cancelRows ?? []) as SponsoredEventCancellationRequest[];
+  const requesterIds = [...new Set(cancellationRequests.map((r) => r.requested_by).filter((x): x is string => !!x))];
+  const { data: requesterRows } = requesterIds.length
+    ? await supabase.from("profiles").select("id, full_name, email").in("id", requesterIds)
+    : { data: [] };
+  const requesterNames = Object.fromEntries(
+    ((requesterRows ?? []) as { id: string; full_name: string | null; email: string | null }[]).map((p) => [
+      p.id,
+      p.full_name ?? p.email ?? "Unknown",
+    ]),
+  );
+  const waitlist = ((waitRows ?? []) as unknown as {
+    id: string;
+    created_at: string;
+    profiles: { full_name: string | null; email: string | null } | null;
+  }[]).map((w) => ({ id: w.id, created_at: w.created_at, name: w.profiles?.full_name ?? w.profiles?.email ?? "Participant" }));
+
   const [{ data: invoiceRows }, { data: pageCopy }, { data: isPublic }, { data: orderTerms }] = await Promise.all([
     supabase.from("invoices").select("*").eq("sponsored_event_id", id).order("created_at", { ascending: false }),
     // Public event page copy (#48, 0095). Missing table → null, section still renders.
@@ -284,6 +361,25 @@ export default async function AdminSponsoredDetailPage({
   const changeRequests = (changeRows ?? []) as SponsoredEventChangeRequest[];
   const invoices = (invoiceRows ?? []) as Invoice[];
 
+  // What the artist did about their own invoice (0121): files they uploaded for
+  // this partnership. The team never drafts one on their behalf.
+  const { data: artistInvRows } = await supabase
+    .from("artist_files")
+    .select("id, title, file_name, file_path")
+    .eq("sponsored_event_id", id)
+    .eq("kind", "invoice")
+    .order("created_at", { ascending: false });
+  const artistInvoice: ArtistInvoiceInfo = {
+    files: await Promise.all(
+      ((artistInvRows ?? []) as { id: string; title: string; file_name: string; file_path: string }[]).map(async (r) => ({
+        id: r.id,
+        title: r.title,
+        file_name: r.file_name,
+        href: await signedUrlFor(r.file_path, 60 * 60, { downloadName: r.file_name }),
+      })),
+    ),
+  };
+
   const participantsRaw = (partRows ?? []) as Row[];
   const participants = await Promise.all(
     participantsRaw.map(async (p) => ({
@@ -319,9 +415,6 @@ export default async function AdminSponsoredDetailPage({
 
   // Funnel
   const registered = participants.length;
-  const proofed = participants.filter((p) =>
-    ["ticket_uploaded", "attendance_verified", "reward_released"].includes(p.status),
-  ).length;
   const verified = participants.filter((p) =>
     ["attendance_verified", "reward_released"].includes(p.status),
   ).length;
@@ -329,21 +422,9 @@ export default async function AdminSponsoredDetailPage({
   const codesIssued = rewardCodes.filter((c) => c.status !== "void").length;
   const codesRedeemed = rewardCodes.filter((c) => c.status === "redeemed").length;
 
-  const fee = event.budget_gbp != null ? computePlatformFee(Number(event.budget_gbp)) : null;
   const pct = (n: number) => (registered ? Math.round((n / registered) * 100) : 0);
 
-  // The random draw (10 Aug standup). "Waiting" is everyone still registered
-  // and unselected; the suggested number of places is what's left of the
-  // event's capacity. (It used to be the remaining cash budget ÷ ticket price,
-  // from the cash reward model — rewards are discount codes now.)
-  const waiting = participants.filter(
-    (p) => !p.selected && p.status === "registered",
-  ).length;
   const ticketPrice = event.event_listings?.ticket_price_gbp ?? null;
-  const capacity = event.event_listings?.capacity ?? null;
-  const alreadySelected = participants.filter((p) => p.selected).length;
-  const suggestedPlaces =
-    capacity != null ? Math.max(0, Math.min(waiting, Number(capacity) - alreadySelected)) : null;
 
   return (
     <div className="space-y-6">
@@ -383,16 +464,26 @@ export default async function AdminSponsoredDetailPage({
             Raise an enquiry about this ↗
           </a>
         </div>
-        <StatusBadge status={event.status} />
+        {event.cancelled_at ? (
+          <a href="#cancellation" className="chip bg-[var(--color-pink)] text-[var(--color-accent)]">Cancelled</a>
+        ) : (
+          <StatusBadge status={event.status} />
+        )}
       </div>
 
+      {cancellationRequests.some((r) => r.status === "pending") && !event.cancelled_at && (
+        <a href="#cancellation" className="block rounded-xl bg-[var(--color-gold)]/50 px-5 py-3 text-sm font-semibold text-[var(--color-ink)]">
+          ⚠ A party has asked to cancel this partnership — review the request →
+        </a>
+      )}
+
       {/* Money */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         {[
           {
-            label: "Budget (gross)",
+            label: "Package value",
             value: <Money value={event.budget_gbp} />,
-            tint: "bg-[#faf5ee]",
+            tint: "bg-[var(--color-mist)]",
           },
           {
             label: "Codes issued",
@@ -403,11 +494,6 @@ export default async function AdminSponsoredDetailPage({
             label: "Codes redeemed",
             value: codesRedeemed.toLocaleString("en-GB"),
             tint: "bg-[var(--color-lavender)]",
-          },
-          {
-            label: "Platform fee",
-            value: fee ? `£${Math.round(fee.feeIncVat).toLocaleString("en-GB")}` : "—",
-            tint: "bg-[#fbeadd]",
           },
         ].map((s) => (
           <div
@@ -427,10 +513,9 @@ export default async function AdminSponsoredDetailPage({
         <h2 className="font-display text-lg font-semibold text-[var(--color-ink)]">
           Funnel
         </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
             { label: "Registered", n: registered, p: 100 },
-            { label: "Proof uploaded", n: proofed, p: pct(proofed) },
             { label: "Verified", n: verified, p: pct(verified) },
             { label: "Rewarded", n: rewarded, p: pct(rewarded) },
           ].map((s) => (
@@ -493,25 +578,8 @@ export default async function AdminSponsoredDetailPage({
           budget, terms — use Edit event details below.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div
-            className={`rounded-xl px-4 py-3 text-sm ${
-              event.brand_agreed
-                ? "bg-[var(--color-sage)] text-[var(--color-olive-deep)]"
-                : "bg-[var(--color-mint)] text-[var(--color-ink-soft)]"
-            }`}
-          >
-            Brand agreed · {event.brand_agreed ? "✓" : "Pending"}
-          </div>
-          <div
-            className={`rounded-xl px-4 py-3 text-sm ${
-              event.artist_agreed
-                ? "bg-[var(--color-sage)] text-[var(--color-olive-deep)]"
-                : "bg-[var(--color-mint)] text-[var(--color-ink-soft)]"
-            }`}
-          >
-            Artist agreed · {event.artist_agreed ? "✓" : "Pending"}
-          </div>
+        <div className="mt-4">
+          <AgreementStatus brandAgreed={event.brand_agreed} artistAgreed={event.artist_agreed} />
         </div>
 
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -567,6 +635,7 @@ export default async function AdminSponsoredDetailPage({
         form={fulfilment ?? null}
         prefill={fulfilmentPrefill ?? null}
         hasArtist={Boolean(event.artist_profile_id)}
+        eventStatus={event.status}
         notice={notice}
         errorMessage={msg}
       />
@@ -641,7 +710,30 @@ export default async function AdminSponsoredDetailPage({
 
       <ChangeRequestsSection eventId={event.id} requests={changeRequests} />
 
-      <InvoiceSection eventId={event.id} invoices={invoices} />
+      <CapacityPanel
+        eventId={event.id}
+        cap={event.registration_cap ?? null}
+        capacity={regCapacity}
+        waitlist={waitlist}
+        flash={{ saved: sp.cap_saved === "1", error: sp.cap_error }}
+        disabled={Boolean(event.cancelled_at) || event.status === "completed"}
+      />
+
+      <CancellationPanel
+        event={event}
+        requests={cancellationRequests}
+        paidInvoices={(paidRows ?? []) as PaidInvoice[]}
+        requesterNames={requesterNames}
+        flash={{
+          error: sp.cancel_error,
+          cancelled: sp.cancelled === "1",
+          told: sp.told,
+          holders: sp.holders,
+          declined: sp.declined === "1",
+        }}
+      />
+
+      <InvoiceSection eventId={event.id} invoices={invoices} artistInvoice={artistInvoice} />
 
       {/* Admin override of the deal's details. The parties themselves can't
           touch a confirmed partnership, so this is the only route to moving a
@@ -682,7 +774,15 @@ export default async function AdminSponsoredDetailPage({
                 capacity: event.event_listings?.capacity ?? null,
                 category: event.event_listings?.category ?? null,
                 listing_name: event.event_listings?.name ?? null,
+                venue: {
+                  venue_address: event.venue_address ?? null,
+                  venue_place_id: event.venue_place_id ?? null,
+                  venue_lat: event.venue_lat ?? null,
+                  venue_lng: event.venue_lng ?? null,
+                },
+                checkin_radius_m: event.checkin_radius_m ?? null,
               }}
+              placesEnabled={placesEnabled()}
             />
           </>
         )}
@@ -694,10 +794,30 @@ export default async function AdminSponsoredDetailPage({
           Attendance check-in
         </h2>
         <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-          Pass this QR code or link on to the artist (e.g. via Messages) so
-          they can display it at the venue — attendees scan it to confirm
-          their own attendance instead of needing manual verification.
+          Attendees check in from My events on the day, when their phone is
+          near the venue. The QR code is the fallback when location doesn&apos;t
+          work (no signal, location turned off): pass it on to the artist (e.g.
+          via Messages) to display at the venue — scanning it checks people in
+          without needing their location.
         </p>
+        {hasVenueLocation(event) ? (
+          <p className="mt-3 rounded-lg bg-[var(--color-sage)]/50 px-3 py-2 text-sm" data-testid="checkin-area">
+            📍 In-app check-in: within{" "}
+            <strong>{formatMiles(event.checkin_radius_m ?? DEFAULT_CHECKIN_RADIUS_M)}</strong> of{" "}
+            {event.venue_address || "the pinned venue"} ·{" "}
+            <a href={mapsLink(event) ?? "#"} target="_blank" rel="noopener noreferrer" className="underline">
+              check the pin ↗
+            </a>
+          </p>
+        ) : (
+          <p className="mt-3 rounded-lg bg-[var(--color-gold)]/40 px-3 py-2 text-sm" role="alert" data-testid="checkin-area-missing">
+            ⚠ No venue location set, so attendees can&apos;t check in from the app — only by scanning the QR.{" "}
+            <a href="#venue-location" className="font-semibold underline">
+              Set the venue location
+            </a>{" "}
+            in the event details above.
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -727,23 +847,12 @@ export default async function AdminSponsoredDetailPage({
           Participants ({participants.length})
         </h2>
         <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-          Selection is a random draw run here — the brand and the artist can no
-          longer pick participants themselves (10 Aug standup). Verification,
-          no-shows and reward release stay available per person below.
+          Everyone registered for this event. Discount codes are issued
+          automatically when a survey response passes; people check in at the
+          venue from the app (location) or by scanning the QR code. There is no
+          selection step (Testing notes 7 Nov) — use &ldquo;Mark checked
+          in&rdquo; only if neither worked for someone.
         </p>
-
-        {/* Reported here rather than inside the draw form: drawing the last of
-            the pool hides that form, so a message rendered inside it would
-            unmount before it could be read. */}
-        {notice === "draw" && (
-          <p className="mt-4 rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
-            ✓ Drew {drawn} of {pool} waiting
-            {Number(pool) - Number(drawn) > 0
-              ? ` — ${Number(pool) - Number(drawn)} still in the pool for a later round.`
-              : " — the pool is now empty."}{" "}
-            Everyone drawn has been notified.
-          </p>
-        )}
 
         {/* Same "form unmounts on success, so report through the URL instead"
             reasoning as the draw notice above — issueRewardCode() and
@@ -758,22 +867,6 @@ export default async function AdminSponsoredDetailPage({
             })()}
             {GATE_NOTICES[gateNotice] ?? "That action wasn't allowed."}
           </p>
-        )}
-
-        {/* The draw itself. Hidden once there's nobody left to draw, so a
-            finished event doesn't show a dead control. */}
-        {waiting > 0 && (
-          <div className="mt-4 rounded-xl border border-black/10 bg-[var(--color-mist)] p-4">
-            <h3 className="font-semibold text-[var(--color-ink)]">
-              Random selection draw
-            </h3>
-            <SelectionDrawForm
-              eventId={event.id}
-              waiting={waiting}
-              suggestedPlaces={suggestedPlaces}
-              ticketPriceKnown={ticketPrice != null && Number(ticketPrice) > 0}
-            />
-          </div>
         )}
 
         {participants.length === 0 ? (
@@ -794,11 +887,6 @@ export default async function AdminSponsoredDetailPage({
                     </span>
                     <StatusBadge status={p.status} />
                     <SurveyGatePill gate={gates.get(p.id)} />
-                    {p.selected && (
-                      <span className="text-xs text-[var(--color-olive-deep)]">
-                        selected
-                      </span>
-                    )}
                     {p.no_show && (
                       <span className="text-xs text-[var(--color-accent)]">
                         ⚠ no-show
@@ -808,11 +896,12 @@ export default async function AdminSponsoredDetailPage({
                   <p className="truncate text-xs text-[var(--color-ink-soft)]">
                     {p.profiles?.email ?? "—"}
                     {p.attendance_verified_at
-                      ? ` · verified ${formatDateTime(p.attendance_verified_at)}`
+                      ? ` · checked in ${formatDateTime(p.attendance_verified_at)}${checkinMethodLabel(p)}`
                       : ""}
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]/70">
-                    {p.ticketHref ? (
+                    {/* Tickets aren't uploaded any more; older proofs still open. */}
+                    {p.ticketHref && (
                       <a
                         href={p.ticketHref}
                         target="_blank"
@@ -821,33 +910,23 @@ export default async function AdminSponsoredDetailPage({
                       >
                         Ticket proof ↗
                       </a>
-                    ) : (
-                      "No ticket proof"
                     )}
-                    {p.newsletter_opt_in ? " · newsletter opt-in" : ""}
+                    {p.ticketHref && p.newsletter_opt_in ? " · " : ""}
+                    {p.newsletter_opt_in ? "newsletter opt-in" : ""}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Manual selection survives as an admin override — for
-                      fixing a draw, not for running one. */}
-                  {!p.selected && p.status !== "rejected" && (
+                  {/* Selection and Reject are gone (Testing notes 7 Nov). A
+                      manual check-in stays, for a QR scan that didn't work. */}
+                  {(p.status === "registered" || p.status === "ticket_uploaded") && !p.attendance_verified_at && (
                     <AdminBtn
                       eventId={event.id}
                       id={p.id}
-                      op="select"
-                      label="Select by hand"
+                      op="verify"
+                      label="Mark checked in"
                     />
                   )}
-                  {p.selected &&
-                    (p.status === "registered" || p.status === "ticket_uploaded") && (
-                      <AdminBtn
-                        eventId={event.id}
-                        id={p.id}
-                        op="verify"
-                        label="Verify"
-                      />
-                    )}
                   {p.selected &&
                     p.status !== "reward_released" &&
                     !p.no_show && (
@@ -926,15 +1005,6 @@ export default async function AdminSponsoredDetailPage({
                         </form>
                       );
                     })()}
-                  {!p.selected && p.status !== "rejected" && (
-                    <AdminBtn
-                      eventId={event.id}
-                      id={p.id}
-                      op="reject"
-                      label="Reject"
-                      danger
-                    />
-                  )}
                 </div>
               </div>
             ))}

@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqCategoryLink } from "./FaqCategoryLink";
 import { FaqExplorer } from "./FaqExplorer";
 import { JourneySteps } from "./JourneySteps";
 import { HiwEyebrow, HiwIcon } from "./ui";
 import "./how-it-works.css";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * How It Works, ported from the client's Figma Make design ("How It Works
@@ -15,11 +15,12 @@ import "./how-it-works.css";
  * nothing, so those buttons go to /contact instead.
  */
 
-export const metadata: Metadata = {
-  title: "How It Works",
+export const metadata = pageMetadata({
+  path: "/how-it-works",
+  title: "How Live En Synergy Works | From Engagement to Insights",
   description:
-    "From objectives to insight: how Live En Synergy brings brands, artists, event organisers and audiences together through research-led campaigns.",
-};
+    "Discover how Live En Synergy connects brands, artists and audiences through research campaigns, interactive surveys, event incentives and actionable insights.",
+});
 
 const ORBITS = [
   { cx: 250, cy: 235, color: "#30d3bd", x: 250, y: 58, className: "hiw-orbit-a" },

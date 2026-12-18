@@ -44,7 +44,7 @@ export interface Profile {
   onboarding_completed: boolean;
   /** When they ticked the role-specific terms box at sign-up (0021). */
   terms_accepted_at: string | null;
-  /** Which revision of the terms that was — see TERMS_VERSION. */
+  /** Which revision of the terms that was — see currentTermsVersion(). */
   terms_version: string | null;
   created_at: string;
   updated_at: string;
@@ -334,6 +334,12 @@ export interface CampaignIntakeRequest {
   reward_rules: string | null;
   expected_outcomes: string | null;
   additional_info: string | null;
+  /** The package the brand asked for (0117). Null on older requests. */
+  package_id?: string | null;
+  /** Who they want to hear from (0117): age range (18+) and other criteria. */
+  audience_age_min?: number | null;
+  audience_age_max?: number | null;
+  audience_criteria?: string | null;
   suggested_event_note: string | null;
   suggested_event_url: string | null;
   manager_name: string;
@@ -416,6 +422,15 @@ export interface EventListing {
   sponsor_benefits: string | null;
   image_url: string | null;
   status: ListingStatus;
+  /** Archived by its owner (0114): hidden from their list, kept for history. */
+  archived_at?: string | null;
+  /** Venue postcode (0139). */
+  postcode?: string | null;
+  /** Venue as coordinates, for in-app check-in (0126). Picked with Google Places. */
+  venue_address?: string | null;
+  venue_place_id?: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -435,6 +450,18 @@ export interface SponsoredEvent {
   timezone: string;
   venue_details: string | null;
   location: string | null;
+  /** Venue coordinates (0126): copied from the listing, correctable by an admin. */
+  venue_address?: string | null;
+  venue_place_id?: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
+  /** In-app check-in works within this distance of the venue (0126, default 2 miles). */
+  checkin_radius_m?: number;
+  /** The brand declined this proposal (0139); status is then withdrawn. */
+  brand_declined_at?: string | null;
+  /** Set while the brand has accepted another event for the same campaign (0144). */
+  brand_held_at?: string | null;
+  brand_decline_reason?: string | null;
   artist_display_name: string | null;
   budget_gbp: number | null;
   remaining_budget_gbp: number | null;
@@ -464,8 +491,28 @@ export interface SponsoredEvent {
   reward_codes_confirmed_by: string | null;
   /** Discount-code set-up deadline (0091, #58); null = none set. */
   codes_due_at?: string | null;
+  /** Cancelled by the team (0114). Status is then `withdrawn`. */
+  cancelled_at?: string | null;
+  cancelled_by?: string | null;
+  cancel_reason?: string | null;
+  /** Most registrations allowed (0114); null = no limit. Then a 10% waitlist. */
+  registration_cap?: number | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A party's request that the team cancel a partnership (0114). */
+export interface SponsoredEventCancellationRequest {
+  id: string;
+  sponsored_event_id: string;
+  requested_by: string | null;
+  requester_role: "brand" | "artist" | null;
+  reason: string;
+  status: "pending" | "declined" | "accepted";
+  admin_note: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
 }
 
 export interface SponsoredEventAsset {
@@ -625,9 +672,16 @@ export interface Participation {
   no_show: boolean;
   no_show_marked_at: string | null;
   terms_accepted_at: string | null;
+  /** How they were checked in (0126); null for check-ins before it. */
+  checkin_method?: CheckinMethod | null;
+  /** Metres from the venue at a location check-in (never their coordinates). */
+  checkin_distance_m?: number | null;
+  checkin_accuracy_m?: number | null;
   created_at: string;
   updated_at: string;
 }
+
+export type CheckinMethod = "location" | "qr" | "artist" | "admin";
 
 /** `support` threads are with the Live-En-Synergy team rather than a partner. */
 export type ConversationKind = "partner" | "support";
@@ -729,12 +783,19 @@ export interface SurveyQuestionOption {
 }
 
 /** Per-type settings; every key optional, only the ones the type declares are read. */
+/** The demographics a survey can ask (client, 27 Nov). */
+export type SurveyDemographic = "age" | "gender" | "country" | "income";
+
 export interface SurveyQuestionConfig {
   min?: number;
   max?: number;
   step?: number;
   min_label?: string;
   max_label?: string;
+  /** scale only — one label per point, comma-separated and in order (e.g.
+   *  "Poor, Fair, Good, Very good, Excellent"). Valid only when the count
+   *  matches the number of points; otherwise the min/max labels are used. */
+  step_labels?: string;
   /** scale only — when set, an extra opt-out tile is rendered at the end of
    *  the scale with this as its label, emitting SCALE_NA_VALUE
    *  ("__na__", src/lib/surveys.ts). Absent/empty hides it entirely, so
@@ -755,6 +816,10 @@ export interface SurveyQuestionConfig {
   sensitive_ack?: { flags: string[]; reason: string; at: string };
   /** hidden_field — which profile field this question copies at submit time. */
   profile_field?: string;
+  /** A demographic question from the builder's Demographics preset (client,
+   *  27 Nov). Its answer fills the export's Age band / Gender / Country /
+   *  Income band column (survey_export_rows, 0130) instead of a question column. */
+  demographic?: SurveyDemographic;
   /** Universal, any question type — an image (uploaded to the media bucket)
    *  or an embedded video link (YouTube/Vimeo/Loom), shown above the prompt
    *  by default (see media_position). Always renders when set; the
@@ -827,7 +892,7 @@ export interface SurveyTemplate {
   status: SurveyTemplateStatus;
   title: string;
   description: string | null;
-  /** Public/link-shareable pre-event survey — no account required to answer. */
+  /** Public/link-shareable pre-event survey — openable by anyone; answering needs an account (0109). */
   is_public: boolean;
   /** Shown on the public page before the questions start. */
   intro_message: string | null;
@@ -838,7 +903,7 @@ export interface SurveyTemplate {
    *  button — instead of the inline intro_message card + inline T&Cs
    *  checkboxes. Defaults true for every template. */
   show_intro_gate: boolean;
-  /** Response cap (0056): stop at this many + `response_buffer_pct`%. Null = order form figure / no cap. */
+  /** Response cap (0056): the limit is this many (no buffer since 0122; `response_buffer_pct` is unused). Null = order form figure / no cap. */
   expected_participants: number | null;
   response_buffer_pct: number;
   /** All questions on one scrolling page (default), or one at a time with

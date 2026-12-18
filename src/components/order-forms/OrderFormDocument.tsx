@@ -6,6 +6,7 @@ import {
   SURVEY_TYPE_LABELS,
   embedUrl,
   isDirectVideo,
+  ownSurveyIdFromLink,
   type CampaignOrderForm,
   type OrderFormSection,
 } from "@/lib/order-forms";
@@ -104,16 +105,50 @@ function Video({ url }: { url: string }) {
   );
 }
 
+/**
+ * A survey link on the order form. One of our own surveys opens the brand-safe
+ * preview (/order-forms/<form>/survey/<id>) — the admin builder link the team
+ * pastes is admin-only and bounced brands to their dashboard (Testing notes 7 Nov).
+ */
+function surveyLinkNode(formId: string | undefined, link: string | null) {
+  if (!link) return null;
+  // A preview link (0143) is shared as it is: it opens the survey itself, with no
+  // sign-in and no way into the admin portal.
+  if (/\/survey-preview\/[0-9a-f-]{36}/i.test(link)) {
+    return (
+      <a href={link} target="_blank" rel="noopener noreferrer" className="underline">
+        Open the survey preview ↗
+      </a>
+    );
+  }
+  const own = ownSurveyIdFromLink(link);
+  if (own && formId) {
+    return (
+      <a href={`/order-forms/${formId}/survey/${own}`} target="_blank" rel="noopener noreferrer" className="underline">
+        Preview the survey ↗
+      </a>
+    );
+  }
+  return (
+    <a href={link} target="_blank" rel="noopener noreferrer" className="underline">
+      {displayUrl(link)}
+    </a>
+  );
+}
+
 export function OrderFormDocument({
   form,
   sections,
   campaignReference,
   packageName,
+  attachmentUrl,
 }: {
   form: Doc;
   sections: OrderFormSection[];
   campaignReference?: string | null;
   packageName?: string | null;
+  /** A signed link to the form's one attachment (0125), when the viewer may open it. */
+  attachmentUrl?: string | null;
 }) {
   const has = (s: OrderFormSection) => sections.includes(s);
   const images = form.media_image_urls ?? [];
@@ -179,6 +214,15 @@ export function OrderFormDocument({
               ["Date", form.event_date ? formatDate(form.event_date) : null],
               ["Venue", form.event_venue],
               ["Location", form.event_location],
+              ["Capacity", form.event_capacity != null ? `${form.event_capacity.toLocaleString("en-GB")} people` : null],
+              [
+                "Event link",
+                form.event_link ? (
+                  <a href={form.event_link} target="_blank" rel="noopener noreferrer" className="underline">
+                    {displayUrl(form.event_link)}
+                  </a>
+                ) : null,
+              ],
             ]}
           />
         </Slide>
@@ -191,14 +235,8 @@ export function OrderFormDocument({
               ["Approx. number of participants", form.approx_participants?.toLocaleString("en-GB")],
               ["Type of survey", form.survey_type ? SURVEY_TYPE_LABELS[form.survey_type] : null],
               ["Number of survey questions", form.survey_question_count],
-              [
-                "Draft survey link",
-                form.draft_survey_link ? (
-                  <a href={form.draft_survey_link} target="_blank" rel="noopener noreferrer" className="underline">
-                    {displayUrl(form.draft_survey_link)}
-                  </a>
-                ) : null,
-              ],
+              ["Pre-event survey", surveyLinkNode(form.id, form.draft_survey_link ?? null)],
+              ["Post-event survey", surveyLinkNode(form.id, form.post_survey_link ?? null)],
             ]}
           />
           <LongText label="Potential research questions" text={form.research_questions} />
@@ -226,6 +264,27 @@ export function OrderFormDocument({
       {has("other") && form.other_details && (
         <Slide eyebrow="Any other details" title="Notes">
           <p className="whitespace-pre-line text-lg leading-relaxed sm:text-xl">{form.other_details}</p>
+        </Slide>
+      )}
+
+      {has("data_protection") && (form.dpa_details || form.attachment_name) && (
+        <Slide eyebrow="Data protection" title="Data Protection Agreement">
+          {form.dpa_details && (
+            <p className="whitespace-pre-line text-lg leading-relaxed sm:text-xl">{form.dpa_details}</p>
+          )}
+          {form.attachment_name && (
+            <p className={`text-lg ${form.dpa_details ? "mt-6" : ""}`}>
+              <span className="text-sm font-semibold uppercase tracking-[0.15em] text-[var(--color-ink-soft)]">Attachment</span>
+              <br />
+              {attachmentUrl ? (
+                <a href={attachmentUrl} className="font-semibold text-[var(--color-brand-dark)] underline">
+                  {form.attachment_name}
+                </a>
+              ) : (
+                form.attachment_name
+              )}
+            </p>
+          )}
         </Slide>
       )}
 

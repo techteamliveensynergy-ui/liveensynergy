@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { kickSurveyReports } from "@/lib/survey-reports/kick";
 import { redirect } from "next/navigation";
 import {
   netSponsorshipBudget,
@@ -9,6 +10,7 @@ import {
   TEAM_SENDER_NAME,
 } from "@/lib/constants";
 import { notify, notifyAdmins } from "@/lib/notifications";
+import { ARTIST_NEXT_STEP_PREPARING } from "@/lib/agreement-copy";
 import { getOrCreateSupportConversation } from "@/lib/data/messaging";
 import { rewardGateFor, rewardGatesForEvent } from "@/lib/data/reward-gate";
 import {
@@ -30,7 +32,7 @@ import { requireAdmin } from "@/lib/profile";
 import { formatDateTime, ukLocalInputToIso } from "@/lib/format";
 import { normaliseUrl } from "@/lib/urls";
 import { isBillingComplete, type BillingFields } from "@/lib/billing";
-import { draftCampaignInvoice, redraftCampaignInvoice } from "@/lib/billing-server";
+import { redraftCampaignInvoice } from "@/lib/billing-server";
 import { notifyCampaignOpened } from "@/lib/campaign-payment";
 import { CAMPAIGN_STATUS_LABELS } from "@/lib/campaign-stage";
 import { campaignLabel } from "@/lib/campaign-requests";
@@ -130,14 +132,15 @@ export async function matchCampaign(
   ]);
 
   if (!campaign) return { error: "Campaign not found." };
-  // The database refuses this too (sponsored_events trigger, 0049) — this is the
-  // friendly version of the same rule.
-  if (campaign.status === "awaiting_payment") {
-    return {
-      error:
-        "This campaign is awaiting payment, so it can't be matched yet. Mark its invoice paid or waive payment first.",
-    };
+  if (campaign.status !== "awaiting_payment" && campaign.status !== "in_progress") {
+    return { error: "This campaign is closed or completed — events can't be suggested against it." };
   }
+  // Suggesting before payment (client, 11 Nov): the brand can look at the
+  // events and agree to one while the invoice is outstanding. The artist sees
+  // nothing — no proposal, no notification, listing not marked — until the
+  // campaign is paid or waived; 0118 hides the rows from them and notifies
+  // them at that moment.
+  const unpaid = campaign.status === "awaiting_payment";
 
   const listings = (listingRows ?? []) as {
     id: string;
@@ -207,13 +210,17 @@ export async function matchCampaign(
     .eq("id", campaign.id)
     .is("matched_listing_id", null);
 
-  await supabase
-    .from("event_listings")
-    .update({ status: "matched" })
-    .in(
-      "id",
-      listings.map((l) => l.id),
-    );
+  // The artist's listing is marked "matched" only once they can see why
+  // (after payment — 0118 does it then for a pre-payment suggestion).
+  if (!unpaid) {
+    await supabase
+      .from("event_listings")
+      .update({ status: "matched" })
+      .in(
+        "id",
+        listings.map((l) => l.id),
+      );
+  }
 
   const budgetLabel =
     budget != null ? `£${Number(budget).toLocaleString("en-GB")}` : undefined;
@@ -242,7 +249,22 @@ export async function matchCampaign(
     });
   }
 
-  for (const listing of listings) {
+  // Before payment the artist can't see the partnership (0118), but they are told
+  // their event has been put forward — no brand name or budget yet (0126). The
+  // full proposal follows once the campaign is paid (0118's trigger).
+  if (unpaid) {
+    for (const listing of listings) {
+      await notify({
+        eventKey: "offer.event_pitched",
+        recipientProfileId: listing.owner_profile_id,
+        link: "/dashboard/events",
+        variables: { event_name: listing.name },
+      });
+    }
+  }
+
+  // Artists get the full proposal once the campaign is paid (0118's trigger).
+  for (const listing of unpaid ? [] : listings) {
     const proposal = createdByListing.get(listing.id);
     await notify({
       eventKey: "offer.proposal_received",
@@ -255,7 +277,10 @@ export async function matchCampaign(
         // The proposal's own reference, not the campaign's — that's the number
         // the artist will quote back at us.
         reference: proposal?.reference ?? campaign.reference,
-        budget: budgetLabel ?? "to be agreed",
+        // Artists never see the package value (Testing notes 7 Nov); kept as a
+        // harmless filler for any template that still quotes it.
+        budget: "as agreed with our team",
+        next_step: ARTIST_NEXT_STEP_PREPARING,
       },
     });
   }
@@ -288,7 +313,8 @@ export async function matchCampaign(
       });
     }
 
-    for (const listing of listings) {
+    // Not relayed to artists before payment — they can't see the campaign yet.
+    for (const listing of unpaid ? [] : listings) {
       const conversationId = await getOrCreateSupportConversation({
         userProfileId: listing.owner_profile_id,
         adminProfileId: userId,
@@ -406,6 +432,10 @@ export async function changeCampaignStatus(formData: FormData) {
     withdrawn: { id: string; reference: string | null; name: string; artist_profile_id: string | null }[];
     cancelled_invoices: { id: string; reference: string; status: string }[];
   };
+
+  // Completed / closed: the campaign's surveys stop taking responses, so their
+  // reports start now rather than at the next 15-minute sweep (0127).
+  if (result.to === "completed" || result.to === "closed") kickSurveyReports();
 
   const brandProfileId = campaign!.brands?.profile_id;
   if (brandProfileId) {
@@ -750,29 +780,24 @@ export async function createCampaignFromAdmin(
   // for the reward pool isn't viable, package price or not.
   const net = netForCampaign(money);
   if (net == null || net <= 0) {
-    return { error: "This budget leaves nothing available for partnership after the platform margin." };
+    return { error: "This budget is too small to run a campaign on." };
   }
 
   const { data: created, error } = await supabase
     .from("campaigns")
     // Starts hidden from artists: it opens when its invoice is paid, or an
-    // admin waives payment (0048/0049). Failing closed is deliberate — if the
-    // invoice couldn't be drafted the campaign simply waits, visibly, for the
-    // Draft invoice button rather than going live unbilled.
+    // admin waives payment (0048/0049). The invoice follows the brand's
+    // approval of the Campaign Order Form, so the campaign waits until then.
     .insert({ ...p, brand_id: brandId, ...money, status: "awaiting_payment" })
     .select("id, reference, campaign_name")
     .single();
   if (error) return { error: error.message };
 
-  // Draft the invoice for an admin to review and send. A failure here must not
-  // fail the campaign (it exists now); it is logged, and the campaign list
-  // shows "No invoice" with a Draft invoice button — see draftCampaignInvoice.
-  const drafted = await draftCampaignInvoice(supabase, created.id);
-  if (!drafted.ok) {
-    console.error("[campaign] invoice draft failed", created.reference, drafted.error);
-  } else {
-    // Tell the brand now if we can't invoice them yet, rather than discovering
-    // it when an admin tries to send.
+  // No invoice yet (client, 8 Dec): it's created from the Campaign Order Form
+  // once the brand approves it (approveOrderForm), so the brand never sees
+  // "awaiting payment" before they've agreed the terms. Tell the brand now if
+  // their billing details are incomplete, rather than at approval time.
+  {
     const { data: billing } = await supabase
       .from("brands")
       .select(
@@ -1866,38 +1891,78 @@ export async function releaseArtistRemainder(formData: FormData) {
 
 // --- Event change requests ---------------------------------------------------
 
-export async function resolveEventChangeRequest(formData: FormData) {
+export interface ChangeDecisionState {
+  error?: string;
+  message?: string;
+}
+
+/**
+ * Approve / Decline a party's change request (0115). Runs as one admin-checked
+ * database call that says why when it can't, tells the requester the decision
+ * with the admin's reply, and is audited. QA 9 Nov: the old direct update's
+ * result was never checked, so a decision that didn't land left the request
+ * "Pending" with nothing on screen and the requester never heard.
+ */
+export async function resolveEventChangeRequest(
+  _prev: ChangeDecisionState,
+  formData: FormData,
+): Promise<ChangeDecisionState> {
   const { supabase, userId } = await requireAdmin();
-  const id = str(formData.get("id"));
+  const id = str(formData.get("request_id"));
   const eventId = str(formData.get("event_id"));
   const op = str(formData.get("op")); // "approve" | "decline"
-  if (!id || !op) return;
+  const response = str(formData.get("admin_response"));
+  if (!id) return { error: "That request couldn't be found — refresh the page and try again." };
+  if (op !== "approve" && op !== "decline") return { error: "Choose Approve or Decline." };
 
-  const { data: updated } = await supabase
-    .from("sponsored_event_change_requests")
-    .update({
-      status: op === "approve" ? "approved" : "declined",
-      admin_response: str(formData.get("admin_response")),
-      resolved_by: userId,
-      resolved_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select("requested_by, sponsored_events(name)")
-    .maybeSingle<{ requested_by: string; sponsored_events: { name: string } | null }>();
+  const { data: status, error } = await supabase.rpc("admin_resolve_change_request", {
+    p_request_id: id,
+    p_op: op,
+    p_response: response,
+  });
 
-  if (updated) {
-    await notify({
-      eventKey: "sponsored.change_resolved",
-      recipientProfileId: updated.requested_by,
-      link: eventId ? `/dashboard/sponsored/${eventId}` : "/dashboard/sponsored",
-      variables: {
-        event_name: updated.sponsored_events?.name ?? "your partnership",
-        status: op === "approve" ? "approved" : "declined",
-      },
-    });
+  if (error) {
+    // Before 0115 is applied: the old direct update, but checked this time.
+    if (/admin_resolve_change_request/.test(error.message) && /function|schema cache/i.test(error.message)) {
+      const { data: rows, error: updError } = await supabase
+        .from("sponsored_event_change_requests")
+        .update({
+          status: op === "approve" ? "approved" : "declined",
+          admin_response: response,
+          resolved_by: userId,
+          resolved_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .eq("status", "pending")
+        .select("requested_by, sponsored_event_id");
+      if (updError) return { error: updError.message };
+      const row = (rows ?? [])[0] as { requested_by: string; sponsored_event_id: string } | undefined;
+      if (!row) return { error: "That request couldn't be updated — it may already have been decided. Refresh the page." };
+      const { data: ev } = await supabase
+        .from("sponsored_events")
+        .select("name, reference")
+        .eq("id", row.sponsored_event_id)
+        .maybeSingle<{ name: string; reference: string }>();
+      await notify({
+        eventKey: "sponsored.change_resolved",
+        recipientProfileId: row.requested_by,
+        link: `/dashboard/sponsored/${row.sponsored_event_id}#change-requests`,
+        variables: {
+          event_name: ev?.name ?? "your partnership",
+          reference: ev?.reference ?? "",
+          status: op === "approve" ? "approved" : "declined",
+          response: response ?? "",
+        },
+      });
+    } else {
+      return { error: error.message };
+    }
   }
 
   if (eventId) revalidatePath(`/dashboard/admin/events/sponsored/${eventId}`);
+  if (eventId) revalidatePath(`/dashboard/sponsored/${eventId}`);
+  const decided = (status as string | null) ?? (op === "approve" ? "approved" : "declined");
+  return { message: `Request ${decided} — the requester has been told.` };
 }
 
 /** "yes" / "no" / "" from a not-stated/yes/no select. */

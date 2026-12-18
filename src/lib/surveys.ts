@@ -1,4 +1,5 @@
 import type {
+  SurveyDemographic,
   SurveyAnswerValue,
   SurveyContradictionRule,
   SurveyQualitySignalKey,
@@ -42,9 +43,18 @@ export const HIDDEN_FIELD_SOURCES: { value: string; label: string }[] = [
   { value: "profiles.full_name", label: "Full name" },
   { value: "profiles.email", label: "Email" },
   { value: "audience_members.phone", label: "Phone" },
-  { value: "audience_members.country_of_residence", label: "Country of residence" },
-  { value: "audience_members.gender", label: "Gender" },
-  { value: "audience_members.date_of_birth", label: "Date of birth" },
+];
+
+/**
+ * Profile fields we no longer collect (Testing notes 7 Nov / retest 11 Nov,
+ * GDPR): not offered for a new hidden field, but a survey that already has one
+ * must still validate and save, so they stay accepted. They simply fill in
+ * empty for anyone registered since.
+ */
+export const RETIRED_HIDDEN_FIELD_SOURCES: { value: string; label: string }[] = [
+  { value: "audience_members.country_of_residence", label: "Country of residence (no longer collected)" },
+  { value: "audience_members.gender", label: "Gender (no longer collected)" },
+  { value: "audience_members.date_of_birth", label: "Date of birth (no longer collected)" },
 ];
 
 /**
@@ -104,6 +114,12 @@ export const SURVEY_QUESTION_TYPES: readonly SurveyQuestionSpec[] = [
       },
       { name: "min_label", label: "Label at minimum", type: "text" },
       { name: "max_label", label: "Label at maximum", type: "text" },
+      {
+        name: "step_labels",
+        label: "Label for every point (optional)",
+        type: "text",
+        hint: "One label per point, separated by commas and in order — e.g. “Poor, Fair, Good, Very good, Excellent” for a 1–5 scale. Needs exactly one label per point; when it does, it replaces the minimum / maximum labels.",
+      },
       {
         name: "na_label",
         label: '"Not applicable" option label',
@@ -319,6 +335,89 @@ export function newLikertQuestionDraft(): SurveyQuestionDraft {
 }
 
 /**
+ * Demographic questions (client, 27 Nov: "gender, country, age range and income
+ * range need to be in the survey results"). Answered inside the survey — never
+ * taken from the profile, which no longer collects them (7 Nov). Each is a
+ * required single choice with "Prefer not to say", so nobody has to share it;
+ * the export and the automatic report read them into their own columns and the
+ * brand only ever sees totals (groups under 5 masked).
+ */
+const OPT = (label: string) => ({ label, value: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") });
+export const DEMOGRAPHIC_PRESETS: Record<
+  SurveyDemographic,
+  { label: string; prompt: string; options: string[] }
+> = {
+  age: {
+    label: "Age range",
+    prompt: "Which age range are you in?",
+    options: [...AGE_RANGE_OPTIONS, "Prefer not to say"],
+  },
+  gender: {
+    label: "Gender",
+    prompt: "How do you describe your gender?",
+    options: ["Woman", "Man", "Non-binary", "Another gender", "Prefer not to say"],
+  },
+  country: {
+    label: "Country",
+    prompt: "Where do you live?",
+    options: ["England", "Scotland", "Wales", "Northern Ireland", "Outside the UK", "Prefer not to say"],
+  },
+  income: {
+    label: "Income range",
+    prompt: "What is your annual personal income, before tax?",
+    options: [
+      "Under £15,000",
+      "£15,000 – £24,999",
+      "£25,000 – £39,999",
+      "£40,000 – £59,999",
+      "£60,000 – £99,999",
+      "£100,000 or more",
+      "Prefer not to say",
+    ],
+  },
+};
+export const DEMOGRAPHIC_ORDER: SurveyDemographic[] = ["age", "gender", "country", "income"];
+export const DEMOGRAPHIC_HELP =
+  "Used only in anonymised totals — never with your name. Choose “Prefer not to say” if you'd rather not.";
+
+export function newDemographicDraft(kind: SurveyDemographic): SurveyQuestionDraft {
+  const preset = DEMOGRAPHIC_PRESETS[kind];
+  const base = newQuestionDraft("single_choice");
+  base.prompt = preset.prompt;
+  base.help_text = DEMOGRAPHIC_HELP;
+  base.options = preset.options.map(OPT);
+  base.config = { demographic: kind };
+  base.required = true;
+  return base;
+}
+
+/** The points of a scale, min..max by step (the same walk the field renders). */
+export function scalePoints(config: { min?: number; max?: number; step?: number }): number[] {
+  const min = config.min ?? 1;
+  const max = config.max ?? 5;
+  const rawStep = config.step ?? 1;
+  const step = rawStep > 0 && (max - min) % rawStep === 0 ? rawStep : 1;
+  const points: number[] = [];
+  for (let v = min; v <= max; v += step) points.push(v);
+  return points;
+}
+
+/** The comma-separated labels an admin typed, trimmed ("a, b,, c" → a, b, c). */
+function parseStepLabels(text: string | undefined | null): string[] {
+  return (text ?? "").split(",").map((l) => l.trim()).filter(Boolean);
+}
+
+/**
+ * One label per point (0125 era, Testing notes 15 Nov: "rating matrix —
+ * labelling 5 steps"), or null when none are set or the count doesn't match the
+ * points (then the minimum / maximum labels apply as before).
+ */
+export function scaleStepLabels(config: { min?: number; max?: number; step?: number; step_labels?: string }): string[] | null {
+  const labels = parseStepLabels(config.step_labels);
+  return labels.length > 0 && labels.length === scalePoints(config).length ? labels : null;
+}
+
+/**
  * Settings a rating group's rows always share (FB-00028) — editing one on
  * any row applies it to every row, so the scale, its labels and the card's
  * look can't drift apart. Each row keeps its own prompt (the item label) and
@@ -331,6 +430,7 @@ export const RATING_GROUP_SHARED_KEYS: readonly (keyof SurveyQuestionConfig)[] =
   "step",
   "min_label",
   "max_label",
+  "step_labels",
   "na_label",
   "question_size",
   "font_family",
@@ -421,6 +521,9 @@ export function questionProblem(d: SurveyQuestionDraft): string | null {
       return `"${SURVEY_OTHER_VALUE}" is reserved for the Other option — rename that option.`;
     }
   }
+  if (offersOther(d) && d.options.some((o) => duplicatesOther(o.label, d.config))) {
+    return `Remove the typed “Other” option — “${otherLabel(d.config)}” is already added automatically (with a box to say what).`;
+  }
   if (d.type === "attention_check" && !d.config.expected_answer) {
     return "Set the expected answer for the attention check.";
   }
@@ -434,10 +537,20 @@ export function questionProblem(d: SurveyQuestionDraft): string | null {
     if (step <= 0 || (max - min) % step !== 0) {
       return "Step must divide evenly into the range (e.g. min 1, max 10, step 1).";
     }
+    if (d.type === "scale" && parseStepLabels(d.config.step_labels).length > 0) {
+      const points = scalePoints(d.config).length;
+      const given = parseStepLabels(d.config.step_labels).length;
+      if (given !== points) {
+        return `Point labels: give one label for each of the ${points} points (you have ${given}), separated by commas — or clear the field.`;
+      }
+    }
   }
   if (d.type === "hidden_field") {
     const source = d.config.profile_field;
-    if (!source || !HIDDEN_FIELD_SOURCES.some((s) => s.value === source)) {
+    if (
+      !source ||
+      ![...HIDDEN_FIELD_SOURCES, ...RETIRED_HIDDEN_FIELD_SOURCES].some((s) => s.value === source)
+    ) {
       return "Pick which profile field this hidden field maps to.";
     }
   }
@@ -452,7 +565,18 @@ export function questionProblemAt(drafts: SurveyQuestionDraft[], i: number): str
     questionProblem(d) ??
     logicProblem(
       d,
-      drafts.slice(i + 1).map((x) => x.key),
+      // Later questions a jump may land on. A rating group is one card, so a
+      // jump into its middle would show a half group and skip its first rows
+      // (audit, 18 Nov): only a group's first row is a valid target — the
+      // builder's dropdown already offers only those; this catches a rule left
+      // pointing into a group after rows were reordered or grouped.
+      drafts
+        .slice(i + 1)
+        .filter((x, n, rest) => {
+          const prev = n === 0 ? drafts[i] : rest[n - 1];
+          return !(x.type === "scale" && x.config.group_id && prev?.config.group_id === x.config.group_id);
+        })
+        .map((x) => x.key),
     )
   );
 }
@@ -527,6 +651,23 @@ export function offersOther(q: { type: SurveyQuestionType; config: SurveyQuestio
   return OTHER_CAPABLE_TYPES.includes(q.type) && q.config.allow_other === true && q.config.display_style !== "likert";
 }
 
+/** An authored option that just says "Other" while the question already adds its own "Other — please specify". */
+function duplicatesOther(label: string | undefined, config: SurveyQuestionConfig): boolean {
+  const l = (label ?? "").trim().toLowerCase();
+  return l !== "" && (l === "other" || l === otherLabel(config).trim().toLowerCase());
+}
+
+/**
+ * The options a respondent is shown. When the question switches on "Other —
+ * please specify" (which adds its own, with a text box), an option someone also
+ * typed as plain "Other" would list it twice (audit, 18 Nov: Q2 of a live
+ * survey), so that typed one is left out.
+ */
+export function shownOptions(q: Pick<SurveyQuestion, "type" | "config" | "options">) {
+  const options = q.options ?? [];
+  return offersOther(q) ? options.filter((o) => !duplicatesOther(o.label, q.config)) : options;
+}
+
 /**
  * What a respondent sees as one card (one step, in stepped layout): a single
  * question, or a rating group — consecutive scale questions sharing a
@@ -568,6 +709,40 @@ export function blockProblem(
     if (offersOther(q) && choseOther(v) && !(otherTexts[q.id] ?? "").trim()) {
       return `Please say what "${otherLabel(q.config)}" is.`;
     }
+    // The limits the full check enforces at the very end (validateAnswers):
+    // checked here too, so a rule like "choose at least 3" stops the person on
+    // the question itself instead of surfacing pages later, where it reads as
+    // the survey getting stuck. Only for an answer that is there (an optional
+    // question may still be skipped).
+    if (!isAnswerEmpty(v)) {
+      const limit = answerLimitProblem(q, v);
+      if (limit) return limit;
+    }
+  }
+  return null;
+}
+
+/** Selection counts, ranking completeness, number range and text length — in the respondent's words. */
+function answerLimitProblem(q: SurveyQuestion, v: SurveyAnswerValue): string | null {
+  if (Array.isArray(v)) {
+    const min = q.config.min_select;
+    const max = q.config.max_select;
+    if (q.type === "ranking" && v.length !== (q.options ?? []).length) return "Please rank every option.";
+    if (min != null && v.length < min) {
+      return `Please choose at least ${min} option${min === 1 ? "" : "s"} (you've chosen ${v.length}).`;
+    }
+    if (max != null && v.length > max) {
+      return `Please choose no more than ${max} option${max === 1 ? "" : "s"} (you've chosen ${v.length}).`;
+    }
+    return null;
+  }
+  if (typeof v === "number") {
+    if (q.config.min != null && v < q.config.min) return `Please enter ${q.config.min} or more.`;
+    if (q.config.max != null && v > q.config.max) return `Please enter ${q.config.max} or less.`;
+    return null;
+  }
+  if (typeof v === "string" && (!q.options || q.options.length === 0) && q.config.max_length != null && v.length > q.config.max_length) {
+    return `Please keep this to ${q.config.max_length} characters or fewer.`;
   }
   return null;
 }

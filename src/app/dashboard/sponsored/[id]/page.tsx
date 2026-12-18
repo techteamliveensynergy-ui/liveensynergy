@@ -1,3 +1,6 @@
+import { EventBanner } from "@/components/EventBanner";
+import { DeclineProposal } from "./DeclineProposal";
+import { campaignTitle } from "@/lib/campaign-requests";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
@@ -10,6 +13,7 @@ import type {
   SponsoredEvent,
   SponsoredEventAsset,
   SponsoredEventChangeRequest,
+  SponsoredEventCancellationRequest,
   SponsoredEventProof,
   SponsoredEventRewardTier,
   RewardCode,
@@ -31,11 +35,15 @@ import {
 import { ProofUploadSection } from "./ProofUploadSection";
 import { RewardEngineDisplay } from "./RewardEngineDisplay";
 import { ArtistDetailsCard, type ArtistDetails } from "./ArtistDetailsCard";
-import { FulfilmentCards, FulfilmentConsent } from "./FulfilmentSection";
+import { BrandPromoCard, FulfilmentCards, FulfilmentConsent, type BrandPromoCommitments } from "./FulfilmentSection";
+import { signedUrlFor } from "@/lib/storage";
+import { ArtistInvoiceCard, type InvoiceFile } from "./ArtistInvoiceCard";
 import type { FulfilmentForm } from "@/lib/fulfilment";
 import { ARTIST_TYPES } from "@/lib/constants";
 import { ChangeRequestSection } from "./ChangeRequestSection";
-import { UK_TIME_ZONE } from "@/lib/format";
+import { CancellationRequestSection } from "./CancellationRequestSection";
+import { isCancelledEvent } from "@/lib/event-safety";
+import { UK_TIME_ZONE, formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Partnered event" };
 
@@ -80,6 +88,7 @@ export default async function SponsoredEventPage({
     { data: tierRows },
     { data: changeRows },
     { data: reportRows },
+    { data: cancelRows },
   ] =
     await Promise.all([
       supabase.from("brands").select("id").eq("profile_id", profile.id).maybeSingle(),
@@ -110,10 +119,16 @@ export default async function SponsoredEventPage({
       event.campaign_id
         ? supabase
             .from("campaigns")
-            .select("package_participant_count")
+            .select("package_participant_count, status, reference, campaign_name, target_name, category, category_other")
             .eq("id", event.campaign_id)
             .maybeSingle<{
               package_participant_count: number | null;
+              status: string;
+              reference: string;
+              campaign_name: string | null;
+              target_name: string | null;
+              category: string | null;
+              category_other: string | null;
             }>()
         : Promise.resolve({ data: null }),
       supabase
@@ -133,6 +148,12 @@ export default async function SponsoredEventPage({
         .order("created_at", { ascending: false }),
       supabase
         .from("ticket_sales_reports")
+        .select("*")
+        .eq("sponsored_event_id", id)
+        .order("created_at", { ascending: false }),
+      // Cancellation requests (0114). Missing table → none.
+      supabase
+        .from("sponsored_event_cancellation_requests")
         .select("*")
         .eq("sponsored_event_id", id)
         .order("created_at", { ascending: false }),
@@ -201,6 +222,8 @@ export default async function SponsoredEventPage({
   const proofs = (proofRows ?? []) as SponsoredEventProof[];
   const rewardTiers = (tierRows ?? []) as SponsoredEventRewardTier[];
   const changeRequests = (changeRows ?? []) as SponsoredEventChangeRequest[];
+  const cancellationRequests = (cancelRows ?? []) as SponsoredEventCancellationRequest[];
+  const cancelled = isCancelledEvent(event);
   const salesReports = (reportRows ?? []) as TicketSalesReport[];
 
   const isBrand = !!brand && brand.id === event.brand_id;
@@ -251,6 +274,20 @@ export default async function SponsoredEventPage({
   // no artist_display_name. Read through the public views — `artists` is
   // owner-only under RLS, so the brand would get nothing from the table.
   let actName: string | null = event.artist_display_name || (isArtist ? artistDetails?.name ?? null : null);
+  // The brand can look at who the artist is before choosing — and before
+  // paying (client, 11 Nov): their public profile, artist or organiser.
+  let actProfileHref: string | null = null;
+  if (isBrand && event.artist_profile_id) {
+    const [{ data: pa }, { data: po }] = await Promise.all([
+      supabase.from("public_artist_profiles").select("profile_id").eq("profile_id", event.artist_profile_id).maybeSingle(),
+      supabase.from("public_organiser_profiles").select("profile_id").eq("profile_id", event.artist_profile_id).maybeSingle(),
+    ]);
+    actProfileHref = pa
+      ? `/artists/${event.artist_profile_id}`
+      : po
+        ? `/organisers/${event.artist_profile_id}`
+        : null;
+  }
   if (!actName && event.artist_profile_id) {
     const [{ data: a }, { data: o }] = await Promise.all([
       supabase
@@ -267,6 +304,15 @@ export default async function SponsoredEventPage({
     actName = a?.stage_name || a?.artist_name || o?.event_name || null;
   }
 
+  // The agreed social-media commitments, for the brand (0137) — the promotional
+  // part of the artist's fulfilment form only. Null until the team has it ready
+  // (or on a database without 0137).
+  let brandPromo: BrandPromoCommitments | null = null;
+  if (isBrand) {
+    const { data: promoData, error: promoError } = await supabase.rpc("brand_promo_commitments", { p_event_id: event.id });
+    if (!promoError && promoData) brandPromo = promoData as BrandPromoCommitments;
+  }
+
   // The artist's fulfilment form (0104). RLS returns it only once the team
   // has marked it ready, so "no row" means "being prepared".
   const { data: fulfilment } = isArtist
@@ -276,6 +322,29 @@ export default async function SponsoredEventPage({
         .eq("sponsored_event_id", event.id)
         .maybeSingle<FulfilmentForm>()
     : { data: null };
+
+  // The artist's invoice (0121): what they uploaded for this partnership. A
+  // database without 0121 reads as "nothing yet" (the query just returns no rows).
+  let invoiceFiles: InvoiceFile[] = [];
+  if (isArtist) {
+    const { data: invRows } = await supabase
+      .from("artist_files")
+      .select("id, title, file_name, file_path, created_at")
+      .eq("sponsored_event_id", event.id)
+      .eq("kind", "invoice")
+      .order("created_at", { ascending: false });
+    invoiceFiles = await Promise.all(
+      ((invRows ?? []) as { id: string; title: string; file_name: string; file_path: string; created_at: string }[]).map(
+        async (r) => ({
+          id: r.id,
+          title: r.title,
+          file_name: r.file_name,
+          created_at: r.created_at,
+          href: await signedUrlFor(r.file_path, 60 * 60, { downloadName: r.file_name }),
+        }),
+      ),
+    );
+  }
 
   const myAgreed = isBrand ? event.brand_agreed : event.artist_agreed;
   const otherPartyAgreed = isBrand ? event.artist_agreed : event.brand_agreed;
@@ -303,7 +372,11 @@ export default async function SponsoredEventPage({
   // campaign's package margin. Rewards are discount codes now.
   const ticketPrice = listing?.ticket_price_gbp ?? null; // discount-cost estimate in the codes panel
   const registeredCount = participations.length;
-  const selectedCount = participations.filter((p) => p.selected).length;
+  // Issued codes, counted from the party view (which hides who holds which).
+  const codesIssuedCount = Math.max(
+    rewardCodes.length,
+    participations.filter((p) => p.status === "reward_released").length,
+  );
   const checkedInCount = participations.filter((p) =>
     ["attendance_verified", "reward_released"].includes(p.status),
   ).length;
@@ -312,7 +385,10 @@ export default async function SponsoredEventPage({
   const checkInQr = locked && isArtist ? await qrCodeDataUrl(checkInUrl) : null;
 
   const proofSection = (isBrand || isArtist) && (
-    <ProofUploadSection eventId={event.id} proofs={proofs} />
+    <>
+    {isBrand && <BrandPromoCard promo={brandPromo} />}
+    <ProofUploadSection eventId={event.id} proofs={proofs} canUpload={isArtist} />
+    </>
   );
   const rewardSection = (
     <RewardEngineDisplay
@@ -340,13 +416,57 @@ export default async function SponsoredEventPage({
 
       <PageHeader
         title={event.name}
-        subtitle={
-          actName
-            ? `Partnership ref ${event.reference} · with ${actName}`
-            : `Partnership ref ${event.reference}`
+        subtitle={[
+          `Partnership ref ${event.reference}`,
+          actName ? `with ${actName}` : null,
+          // Which of the brand's campaigns this is for (Testing notes 6 Dec).
+          campaignRow ? `for ${campaignTitle(campaignRow, `campaign ${campaignRow.reference}`)} (${campaignRow.reference})` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        action={
+          cancelled ? (
+            <span className="chip bg-[var(--color-pink)] text-[var(--color-accent)]">Cancelled</span>
+          ) : (
+            <StatusBadge status={event.status} />
+          )
         }
-        action={<StatusBadge status={event.status} />}
       />
+
+      {cancelled && (
+        <div role="status" className="rounded-xl bg-[var(--color-pink)] px-5 py-4 text-sm text-[var(--color-ink)]">
+          <p className="font-semibold text-[var(--color-accent)]">
+            The team cancelled this partnership on {formatDateTime(event.cancelled_at)}.
+          </p>
+          {event.cancel_reason && <p className="mt-1">Reason: {event.cancel_reason}</p>}
+          <p className="mt-1 text-[var(--color-ink-soft)]">
+            Registrations, surveys and discount codes for it have stopped and everyone registered has been told.
+            The team will be in touch about what happens next.
+          </p>
+        </div>
+      )}
+
+      {/* Where the artist's fulfilment form stands, at the top, so it can't be
+          missed among the event, codes and branding cards below (QA 6 Nov). */}
+      {isArtist && fulfilment?.ready_at && !fulfilment.artist_ack_at && notice !== "consented" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-gold)]/50 px-4 py-3 text-sm text-[var(--color-ink)]">
+          <span>
+            <strong>Your fulfilment form is ready</strong> — sent {formatDateTime(fulfilment.ready_at)}. Review it and give
+            your consent.
+          </span>
+          <a href="#fulfilment" className="font-semibold text-[var(--color-brand-dark)] underline">
+            Review the fulfilment form ↓
+          </a>
+        </div>
+      )}
+      {isArtist && fulfilment?.artist_ack_at && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-sage)]/60 px-4 py-3 text-sm text-[var(--color-olive-deep)]">
+          <span>✓ Fulfilment form: you gave your consent on {formatDateTime(fulfilment.artist_ack_at)}.</span>
+          <a href="#fulfilment" className="font-semibold underline">
+            View the form ↓
+          </a>
+        </div>
+      )}
 
       {/* An agreement that couldn't be honoured — the campaign was settled on
           another event, or this listing is already committed elsewhere. Says
@@ -376,13 +496,24 @@ export default async function SponsoredEventPage({
             ? "The fulfilment form isn't ready yet — the team will let you know."
             : reason === "closed"
               ? "This partnership is no longer open."
-              : "We couldn't record your consent. Please try again, or contact the Live·En·Synergy team."}
+              : "We couldn't record your consent. Please try again, or contact the Live En Synergy team."}
+        </div>
+      )}
+      {notice === "checkin-failed" && (
+        <div className="rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]" role="alert">
+          {reason === "too_early"
+            ? "Check-in opens 24 hours before the event."
+            : reason === "event_not_live"
+              ? "This event isn't confirmed, so nobody can be checked in yet."
+              : reason === "not_registered"
+                ? "That registration can't be checked in."
+                : "We couldn't check that person in. Please try again, or contact the Live En Synergy team."}
         </div>
       )}
       {notice === "agree-failed" && (
         <div className="rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
           Something went wrong recording your agreement. Please try again, or
-          contact the Live·En·Synergy team.
+          contact the Live En Synergy team.
         </div>
       )}
 
@@ -425,12 +556,7 @@ export default async function SponsoredEventPage({
       )}
 
       {event.banner_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={event.banner_url}
-          alt=""
-          className="h-48 w-full rounded-2xl object-cover"
-        />
+        <EventBanner src={event.banner_url} className="h-48 w-full rounded-2xl" />
       )}
 
       {/* Sponsorship management */}
@@ -441,7 +567,7 @@ export default async function SponsoredEventPage({
             <Stat label="Campaign budget" value={money(event.budget_gbp)} hint="what you committed" />
           )}
           <Stat label="Registered" value={registeredCount.toLocaleString("en-GB")} hint="audience sign-ups" />
-          <Stat label="Selected" value={selectedCount.toLocaleString("en-GB")} hint="chosen in the draw" />
+          <Stat label="Codes issued" value={codesIssuedCount.toLocaleString("en-GB")} hint="to participants" />
           <Stat label="Checked in" value={checkedInCount.toLocaleString("en-GB")} hint="at the venue" />
           <Stat
             label="Participation deadline"
@@ -467,10 +593,18 @@ export default async function SponsoredEventPage({
         <h2 className="text-lg font-semibold">Event details</h2>
         <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <Detail label="Event name" value={event.name} />
-          <Detail
-            label="Artist / act"
-            value={actName}
-          />
+          <div>
+            <Detail label="Artist / act" value={actName} />
+            {actProfileHref && (
+              <Link
+                href={actProfileHref}
+                target="_blank"
+                className="mt-1 inline-block text-sm font-semibold text-[var(--color-brand-dark)] underline"
+              >
+                View artist profile ↗
+              </Link>
+            )}
+          </div>
           <Detail
             label={event.start_time ? "Date & time" : "Date"}
             value={formatEventDateTime(
@@ -535,6 +669,27 @@ export default async function SponsoredEventPage({
       {/* Promotional commitments + special terms, filled in by the team (0104). */}
       {isArtist && <FulfilmentCards form={fulfilment ?? null} />}
 
+      {/* Consent for events the Terms card below doesn't offer it on: already
+          confirmed (the form can be sent after both sides agreed — every event
+          confirmed before 0104), or the artist agreed before the form was sent.
+          Without this the admin's "waiting for the artist's consent" never ends.
+          The database already accepts it for in_progress and confirmed events. */}
+      {isArtist &&
+        fulfilment &&
+        (event.status === "confirmed" || (event.status === "in_progress" && myAgreed)) && (
+          <div id="fulfilment-consent" className="card p-6">
+            <h2 className="text-lg font-semibold">Your consent</h2>
+            <FulfilmentConsent
+              eventId={event.id}
+              eventName={event.name}
+              form={fulfilment}
+              brandAgreed={event.brand_agreed}
+              artistAgreed={event.artist_agreed}
+              alreadyConfirmed={event.status === "confirmed"}
+            />
+          </div>
+        )}
+
       {/* Branding */}
       {(event.branding_guidelines || assets.length > 0) && (
         <div className="card p-6">
@@ -568,6 +723,10 @@ export default async function SponsoredEventPage({
 
       {isArtist && proofSection}
 
+      {isArtist && (event.status === "confirmed" || event.status === "completed") && (
+        <ArtistInvoiceCard eventId={event.id} uploaded={invoiceFiles} />
+      )}
+
       {/* Terms & agreement */}
       <div className="card p-6">
         <h2 className="text-lg font-semibold">Terms &amp; confirmation</h2>
@@ -577,16 +736,40 @@ export default async function SponsoredEventPage({
             commitments live in the fulfilment form above. */}
         {locked && (
           <p className="mt-2 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
-            {event.status === "withdrawn"
+            {event.status === "withdrawn" && event.brand_declined_at
+              ? `${isBrand ? "You" : "The brand"} declined this event on ${formatDateTime(event.brand_declined_at)}${isBrand && event.brand_decline_reason ? ` — “${event.brand_decline_reason}”` : ""}. Our team will suggest another.`
+              : event.status === "withdrawn"
               ? "This proposal was withdrawn — the partner confirmed a different event for the same campaign."
-              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live·En·Synergy team."}
+              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live En Synergy team."}
+          </p>
+        )}
+
+        {/* Chosen before payment (client, 11 Nov): the artist isn't asked yet. */}
+        {isBrand && !locked && campaignRow?.status === "awaiting_payment" && (
+          <p className="mt-2 rounded-lg bg-[var(--color-gold)]/40 px-4 py-3 text-sm text-[var(--color-ink)]">
+            You can agree to this event now. The artist is asked to confirm once your invoice is paid — registration
+            and the survey open after that.
           </p>
         )}
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <AgreeCard label="Brand agreed" agreed={event.brand_agreed} />
-          <AgreeCard label="Artist agreed" agreed={event.artist_agreed} />
+          <AgreeCard label="Brand" agreed={event.brand_agreed} />
+          <AgreeCard label="Artist" agreed={event.artist_agreed} />
         </div>
+
+        {/* Where the agreement stands and what happens next, in words — the two
+            cards above alone only say "Pending" (Testing notes 15 Nov). */}
+        {!locked && (isBrand || isArtist) && (
+          <p className="mt-3 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink)]" data-testid="agreement-next-step">
+            {agreementNextStep({
+              viewer: isBrand ? "brand" : "artist",
+              brandAgreed: event.brand_agreed,
+              artistAgreed: event.artist_agreed,
+              campaignUnpaid: campaignRow?.status === "awaiting_payment",
+              formReady: !!fulfilment?.ready_at,
+            })}
+          </p>
+        )}
 
         {(isBrand || isArtist) && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -601,7 +784,13 @@ export default async function SponsoredEventPage({
                 />
               </div>
             )}
-            {!locked && (isBrand || myAgreed) && (
+            {!locked && isBrand && !myAgreed && event.brand_held_at && (
+              <p className="w-full rounded-xl bg-[var(--color-mist)] p-3 text-sm text-[var(--color-ink-soft)]">
+                You&apos;ve accepted another event for this campaign, so this one is on hold. It comes back here if that
+                one falls through.
+              </p>
+            )}
+            {!locked && (isBrand || myAgreed) && !(isBrand && !myAgreed && event.brand_held_at) && (
               <form action={toggleAgreement}>
                 <input type="hidden" name="id" value={event.id} />
                 {myAgreed ? (
@@ -613,12 +802,12 @@ export default async function SponsoredEventPage({
                   // sponsorship outright, and there's no undo — so it asks
                   // first (3 Aug standup).
                   <ConfirmSubmit
-                    label="I agree to these terms"
+                    label="I agree to partner with this event"
                     pendingLabel="Agreeing…"
                     title={
                       otherPartyAgreed
                         ? "Confirm this sponsorship?"
-                        : "Agree to these terms?"
+                        : "Agree to partner with this event?"
                     }
                     body={
                       otherPartyAgreed ? (
@@ -628,7 +817,7 @@ export default async function SponsoredEventPage({
                           <strong>This can&apos;t be undone</strong> — the terms
                           lock, and any other events suggested for this campaign
                           are withdrawn. Changing anything afterwards means
-                          contacting the Live·En·Synergy team.
+                          contacting the Live En Synergy team.
                         </>
                       ) : (
                         <>
@@ -647,11 +836,12 @@ export default async function SponsoredEventPage({
                 )}
               </form>
             )}
+            {!locked && isBrand && !cancelled && <DeclineProposal eventId={event.id} eventName={event.name} />}
             <form action={contactSupport}>
               <input type="hidden" name="id" value={event.id} />
               <input type="hidden" name="event_name" value={event.name} />
               <button type="submit" className="btn btn-ghost">
-                Contact Live·En·Synergy
+                Contact Live En Synergy
               </button>
             </form>
             {/* New tab, with the reference already filled in — following the
@@ -685,7 +875,11 @@ export default async function SponsoredEventPage({
       {!isArtist && proofSection}
       {!isArtist && rewardSection}
 
-      {locked && (isBrand || isArtist) && (
+      {!cancelled && (isBrand || isArtist) && (event.status === "in_progress" || event.status === "confirmed") && (
+        <CancellationRequestSection eventId={event.id} requests={cancellationRequests} />
+      )}
+
+      {locked && !cancelled && (isBrand || isArtist) && (
         <ChangeRequestSection
           eventId={event.id}
           requests={changeRequests}
@@ -702,10 +896,10 @@ export default async function SponsoredEventPage({
         <div id="check-in" className="card p-6">
           <h2 className="text-lg font-semibold">Attendance check-in</h2>
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-            Display this QR code at the venue — audience members who scan it
-            (or follow the link) confirm their own attendance, no manual
-            verification needed. Share the image or link with the artist,
-            e.g. by pasting it into your conversation under Messages.
+            Attendees check in from the app on the day when their phone is near
+            the venue. Display this QR code at the venue as well — it&apos;s the
+            fallback for anyone whose location isn&apos;t working (no signal,
+            location turned off): scanning it checks them in.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -747,98 +941,28 @@ export default async function SponsoredEventPage({
             )}
           </h2>
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-            Who takes part is drawn at random by the Live·En·Synergy team once
-            the participation deadline passes — it isn&apos;t picked by hand on
-            either side. Selected attendees check in by scanning the event QR
-            code{isArtist ? " (or you can verify them here)" : ""}, then receive a
-            discount code after the post-event survey.
+            Anyone can register for this event. Each person answers the survey,
+            receives a discount code once their response passes our check, and
+            checks in on the day at the venue — from the app (their phone shares
+            its location once) or by scanning the event QR code. You see totals
+            only — who takes part stays private (Testing notes 7 Nov).
           </p>
 
-          {isBrand && !isArtist ? (
-            // Aggregates only for a brand (QA 31 Oct M-01) — no names, no
-            // per-person rows.
-            <dl className="mt-4 grid gap-3 sm:grid-cols-4">
-              {[
-                ["Registered", registeredCount],
-                ["Selected in the draw", selectedCount],
-                ["Checked in", checkedInCount],
-                ["Surveys completed", completedParticipations.size],
-              ].map(([k, v]) => (
-                <div key={k as string} className="rounded-xl bg-[var(--color-mist)] px-4 py-3">
-                  <dt className="text-xs text-[var(--color-ink-soft)]">{k}</dt>
-                  <dd className="mt-0.5 text-lg font-semibold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-          <>
-          {participations.length === 0 ? (
-            <p className="mt-4 text-sm text-[var(--color-ink-soft)]">
-              No registrations yet.
-            </p>
-          ) : (
-            <div className="mt-4 space-y-2">
-              {participations.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-black/10 px-4 py-3"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {p.profiles?.full_name ?? `Participant #${p.id.slice(0, 8)}`}
-                    </p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <StatusBadge status={p.status} />
-                      {completedParticipations.has(p.id) && (
-                        <span className="text-xs text-[var(--color-olive-deep)]">
-                          ✓ Survey completed
-                        </span>
-                      )}
-                      {p.selected && (
-                        <span className="text-xs text-[var(--color-olive-deep)]">selected</span>
-                      )}
-                      {p.status === "reward_released" && (
-                        <span className="text-xs text-[var(--color-ink-soft)]">code issued</span>
-                      )}
-                    </div>
-                  </div>
-                  {/* No Select / Reject: the draw is random and run by the
-                      team (10 Aug standup). Verification stays with whoever is
-                      actually at the venue. */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Only before verification — otherwise a released reward
-                        could be regressed back to "attendance verified". */}
-                    {/* Artist only: the 9 Oct brief keeps check-in with the
-                        artist and the audience, and the participations guard
-                        (0061) refuses it from the brand. */}
-                    {isArtist &&
-                      p.selected &&
-                      (p.status === "registered" ||
-                        p.status === "ticket_uploaded") && (
-                        <ParticipationBtn
-                          eventId={event.id}
-                          id={p.id}
-                          op="verify"
-                          label="Verify attendance"
-                        />
-                      )}
-                    {p.status === "attendance_verified" && (
-                      <span className="text-xs text-[var(--color-ink-soft)]">
-                        Checked in — discount code follows the post-event survey
-                      </span>
-                    )}
-                    {!p.selected && p.status !== "rejected" && (
-                      <span className="text-xs text-[var(--color-ink-soft)]">
-                        Awaiting the random draw
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          </>
-          )}
+          {/* Totals only, for the brand and the artist alike (Testing notes
+              7 Nov; brand since QA 31 Oct M-01) — no names, no per-person rows. */}
+          <dl className="mt-4 grid gap-3 sm:grid-cols-4">
+            {[
+              ["Registered", registeredCount],
+              ["Surveys completed", completedParticipations.size],
+              ["Codes issued", codesIssuedCount],
+              ["Checked in", checkedInCount],
+            ].map(([k, v]) => (
+              <div key={k as string} className="rounded-xl bg-[var(--color-mist)] px-4 py-3">
+                <dt className="text-xs text-[var(--color-ink-soft)]">{k}</dt>
+                <dd className="mt-0.5 text-lg font-semibold">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       )}
     </div>
@@ -890,13 +1014,40 @@ function Detail({
   );
 }
 
+function agreementNextStep(p: {
+  viewer: "brand" | "artist";
+  brandAgreed: boolean;
+  artistAgreed: boolean;
+  campaignUnpaid: boolean;
+  formReady: boolean;
+}): string {
+  if (p.viewer === "brand") {
+    if (p.brandAgreed && !p.artistAgreed) {
+      return p.campaignUnpaid
+        ? "You've agreed to this event. The artist is asked to confirm once your invoice is paid."
+        : "You've agreed to this event. Now waiting for the artist: they confirm after reviewing their fulfilment form, which our team is preparing. We'll tell you when they have.";
+    }
+    if (!p.brandAgreed && p.artistAgreed) return "The artist has agreed to this event. Review the details and agree to make the partnership live.";
+    if (!p.brandAgreed) return "Review the details and agree if you'd like to partner with this event.";
+    return "You've both agreed.";
+  }
+  if (p.brandAgreed && !p.artistAgreed) {
+    return p.formReady
+      ? "The brand has agreed. Review your fulfilment form below and confirm to make the partnership live."
+      : "The brand has agreed. Our team is preparing your fulfilment form — we'll notify you as soon as it's ready to review and confirm. Nothing for you to do yet.";
+  }
+  if (!p.brandAgreed && p.artistAgreed) return "You've agreed. Now waiting for the brand to agree.";
+  if (!p.brandAgreed) return "The brand hasn't agreed yet. We'll tell you as soon as they do.";
+  return "You've both agreed.";
+}
+
 function AgreeCard({ label, agreed }: { label: string; agreed: boolean }) {
   return (
     <div
       className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm ${agreed ? "bg-[var(--color-sage)] text-[var(--color-olive-deep)]" : "bg-[var(--color-mint)] text-[var(--color-ink-soft)]"}`}
     >
       <span className="font-medium">{label}</span>
-      <span>{agreed ? "✓ Agreed" : "Pending"}</span>
+      <span className="font-semibold">{agreed ? "✓ Confirmed" : "Awaiting"}</span>
     </div>
   );
 }

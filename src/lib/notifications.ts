@@ -1,7 +1,10 @@
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { neutraliseMarkup } from "@/lib/email/rich-text";
+import { createServiceClient } from "@/lib/supabase/service";
 import { drainOutbox } from "@/lib/email/drain";
+import { safeAppPath } from "@/lib/notification-links";
 
 /**
  * Notification dispatch.
@@ -53,12 +56,14 @@ export function renderTemplate(
   if (!template) return "";
   return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, key: string) => {
     const v = variables[key];
-    return v === undefined || v === null || v === "" ? match : String(v);
+    return v === undefined || v === null || v === "" ? match : neutraliseMarkup(String(v));
   });
 }
 
 export interface NotifyOptions {
   client?: SupabaseClient;
+  /** Internal: the caller sends the email batch itself (notifyAdmins). */
+  skipDrain?: boolean;
 }
 
 export async function notify(
@@ -67,7 +72,10 @@ export async function notify(
 ): Promise<void> {
   try {
     const supabase = opts.client ?? (await createClient());
-    const { eventKey, recipientProfileId, variables = {}, link } = input;
+    const { eventKey, recipientProfileId, variables = {} } = input;
+    // A same-site path or nothing: the link becomes the in-app row's target AND
+    // the email's action button (0112), so it must never point off-site.
+    const link = safeAppPath(input.link);
 
     const [{ data: settings }, { data: templateRows }, { data: profile }] =
       await Promise.all([
@@ -113,7 +121,9 @@ export async function notify(
         ? renderTemplate(inApp!.subject, vars) || eventKey
         : null,
       p_in_app_body: wantsInApp ? renderTemplate(inApp!.body, vars) : null,
-      p_link: wantsInApp ? (link ?? null) : null,
+      // Whichever channel is on: the in-app row uses it as its target, the
+      // email as its action button.
+      p_link: link,
       p_email_to: wantsEmail ? toEmail : null,
       p_email_cc: wantsEmail ? (settings.email_cc ?? null) : null,
       p_email_bcc: wantsEmail ? (settings.email_bcc ?? null) : null,
@@ -128,7 +138,7 @@ export async function notify(
     // Send right after the response goes out, without slowing the user's
     // action. Its own try/catch keeps rule 1 (never throw). Concurrent drains
     // are safe — claims use `skip locked`.
-    if (wantsEmail) {
+    if (wantsEmail && !opts.skipDrain) {
       try {
         after(async () => {
           try {
@@ -148,23 +158,55 @@ export async function notify(
   }
 }
 
-/** Fans an event out to every admin (e.g. "a new campaign needs matching"). */
+/**
+ * Fans an event out to every admin (e.g. "a new campaign needs matching").
+ *
+ * Uses the service client when the caller didn't pass one: the person whose
+ * action triggers this (a brand submitting a request, an artist agreeing…)
+ * can't see admin profiles under RLS, so with their own session the admin list
+ * came back empty and no admin was ever told (Testing notes 7 Nov: "new
+ * campaign request submitted but no notification"). The service client is used
+ * for this fan-out only — reading admin ids/emails and queuing their rows.
+ */
 export async function notifyAdmins(
   input: Omit<NotifyInput, "recipientProfileId">,
   opts: NotifyOptions = {},
 ): Promise<void> {
-  try {
-    const supabase = opts.client ?? (await createClient());
-    const { data } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("role", "admin")
-      .eq("is_active", true);
-
-    for (const admin of (data ?? []) as { id: string }[]) {
-      await notify({ ...input, recipientProfileId: admin.id }, opts);
+  // The fan-out runs AFTER the response (QA 1 Dec: Approve / Upload proof /
+  // brand Send "hang until a reload"). Done inline it cost several database
+  // round trips per admin, one admin after another, while the person's button
+  // spun. Now: every admin in parallel, then one email batch. Outside a request
+  // (a script, a cron) `after()` throws and it runs inline instead.
+  let deferred = false;
+  const run = async () => {
+    try {
+      const service = opts.client ? null : createServiceClient();
+      const o: NotifyOptions = { ...(service ? { ...opts, client: service } : opts), skipDrain: deferred };
+      const supabase = o.client ?? (await createClient());
+      const { data } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("role", "admin")
+        .eq("is_active", true);
+      await Promise.all(
+        ((data ?? []) as { id: string }[]).map((admin) => notify({ ...input, recipientProfileId: admin.id }, o)),
+      );
+      if (deferred) {
+        try {
+          await drainOutbox({ limit: 25 });
+        } catch (err) {
+          console.error("[notifyAdmins] drain failed", err);
+        }
+      }
+    } catch (err) {
+      console.error("[notifyAdmins] failed", input.eventKey, err);
     }
-  } catch (err) {
-    console.error("[notifyAdmins] failed", input.eventKey, err);
+  };
+  try {
+    deferred = true;
+    after(run);
+  } catch {
+    deferred = false;
+    await run();
   }
 }

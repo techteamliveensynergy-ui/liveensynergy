@@ -2,9 +2,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { INVOICE } from "./constants";
 import { buildInvoiceLines } from "./billing";
+import type { InvoiceLine } from "./types";
 
 /**
- * Drafts the package invoice for a campaign. Shared by campaign creation, the
+ * Drafts the package invoice for a campaign. Called when the brand approves
+ * the order form (client, 8 Dec — no longer at campaign creation), by the
  * admin "Draft invoice" repair button and the campaign-edit path.
  *
  * Idempotent: a live (draft / sent / overdue) campaign_package invoice already
@@ -134,4 +136,48 @@ export async function redraftCampaignInvoice(
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Could not rebuild invoice." };
   }
+}
+
+/**
+ * Writes a Campaign Order Form's agreed terms (fee, VAT, payment date,
+ * package) onto a DRAFT package invoice — the order form is the source of
+ * truth for what the brand is billed. Used when an admin saves the form (an
+ * existing draft is kept in step) and when the brand approves it, which is
+ * when the invoice is created (client, 8 Dec). Returns an error string, or null.
+ */
+export async function applyOrderFormTermsToInvoice(
+  supabase: SupabaseClient,
+  invoiceId: string,
+  terms: { campaignReference: string; packageId: string | null; fee: number; vat: number; paymentDate: string | null },
+): Promise<string | null> {
+  let packageName: string | null = null;
+  if (terms.packageId) {
+    const { data: pkg } = await supabase
+      .from("campaign_packages")
+      .select("name")
+      .eq("id", terms.packageId)
+      .maybeSingle<{ name: string }>();
+    packageName = pkg?.name ?? null;
+  }
+  const total = Math.round((terms.fee + terms.vat) * 100) / 100;
+  const line: InvoiceLine = {
+    kind: "package",
+    description: `${packageName ? `Partnership package: ${packageName}` : "Partnership campaign"} (${terms.campaignReference})`,
+    net_gbp: terms.fee,
+    vat_rate: terms.vat === 0 ? 0 : INVOICE.vatRate,
+    vat_gbp: terms.vat,
+    total_gbp: total,
+  };
+  const { error } = await supabase
+    .from("invoices")
+    .update({
+      lines: [line],
+      subtotal_gbp: terms.fee,
+      vat_gbp: terms.vat,
+      amount_gbp: total,
+      due_date: terms.paymentDate,
+    })
+    .eq("id", invoiceId)
+    .eq("status", "draft");
+  return error ? `Couldn't update the draft invoice: ${error.message}` : null;
 }

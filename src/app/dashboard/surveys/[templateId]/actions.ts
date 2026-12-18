@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSurveyClosedError, surveyCapacityState } from "@/lib/survey-capacity";
+import { isEmailNotVerifiedError } from "@/lib/survey-verify";
 import { isSurveyNotOpenError, SURVEY_NOT_OPEN_TITLE, surveyNotOpenBody } from "@/lib/campaign-opening";
+import { surveyEndedError } from "@/lib/event-safety";
 import { requireRole } from "@/lib/profile";
 import { validateAnswers, type SurveyAnswerDraft } from "@/lib/surveys";
 import { SURVEY_HONEYPOT_FIELD, SURVEY_RATE_LIMITS } from "@/lib/survey-abuse-constants";
@@ -72,10 +74,12 @@ async function submitSurveyResponseInner(
   // Turnstile (the only outbound network call in the whole pipeline) ->
   // submit_survey_response().
 
-  // 1. Honeypot. A filled trap is conclusive, so the response looks
-  // identical to a real success — nothing tips off the bot operator. The
-  // redirect must stay outside any try/catch: it works by throwing, and
-  // swallowing that would turn the fake success into a hang.
+  // 1. Honeypot. Every caller here is a signed-in, verified audience account
+  // (requireRole above), and a browser's autofill can fill an off-screen field,
+  // so a filled trap is NOT conclusive: silently dropping the response while
+  // showing "received" lost a real tester's answers on 5 Nov. The hit is still
+  // logged for the audit, then the submission is processed normally — the rate
+  // limit and the bot check below still apply.
   const honeypot = String(formData.get(SURVEY_HONEYPOT_FIELD) ?? "").trim();
   if (honeypot) {
     await supabase.rpc("log_survey_attempt", {
@@ -84,8 +88,6 @@ async function submitSurveyResponseInner(
       p_outcome: "honeypot",
       p_detail: null,
     });
-    revalidatePath("/dashboard/participations");
-    redirect("/dashboard/participations?notice=survey-submitted");
   }
 
   // A deployment missing its bot-check keys can't accept anything — say so
@@ -176,6 +178,11 @@ async function submitSurveyResponseInner(
   if (error) {
     if (isSurveyClosedError(error.message)) redirect("/dashboard/participations?notice=survey-closed");
     if (isSurveyNotOpenError(error.message)) return { error: `${SURVEY_NOT_OPEN_TITLE}. ${surveyNotOpenBody(null)}` };
+    const ended = surveyEndedError(error.message);
+    if (ended) return { error: ended };
+    // 0108: an unverified account can't submit. The middleware already keeps such an
+    // account out of /dashboard/surveys, so this is the backstop — the same screen.
+    if (isEmailNotVerifiedError(error.message)) redirect("/dashboard?verify=required");
     return { error: error.message };
   }
 

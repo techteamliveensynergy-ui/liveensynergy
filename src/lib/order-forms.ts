@@ -32,16 +32,26 @@ export interface CampaignOrderForm {
   event_date: string | null;
   event_venue: string | null;
   event_location: string | null;
+  /** Linked event's capacity and event / ticket link (0118). */
+  event_capacity?: number | null;
+  event_link?: string | null;
   approx_participants: number | null;
   survey_type: SurveyType | null;
   survey_question_count: number | null;
   research_questions: string | null;
   draft_survey_link: string | null;
+  /** Post-event survey (0117). Absent before 0117 is applied. */
+  post_survey_link?: string | null;
   discount_reward: string | null;
   rewards_available: number | null;
   redemption_arrangements: string | null;
   social_media_details: string | null;
   other_details: string | null;
+  /** Data Protection Agreement box + one attachment (0125). Absent before 0125 is applied. */
+  dpa_details?: string | null;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_size?: number | null;
   media_image_urls: string[];
   media_video_url: string | null;
   campaign_package_id: string | null;
@@ -86,6 +96,7 @@ export type OrderFormSection =
   | "benefit"
   | "social"
   | "other"
+  | "data_protection"
   | "media"
   | "commercial";
 
@@ -100,6 +111,7 @@ export const ALL_SECTIONS: OrderFormSection[] = [
   "benefit",
   "social",
   "other",
+  "data_protection",
   "commercial",
 ];
 
@@ -137,3 +149,14 @@ export function embedUrl(url: string | null | undefined): string | null {
 
 export const isDirectVideo = (url: string | null | undefined) =>
   !!url && /\.(mp4|webm|mov)(\?|$)/i.test(url);
+
+/**
+ * The id of one of OUR surveys in a pasted link (the admin builder, its preview
+ * or the public /survey/<id> page) — so the order form can show the brand a
+ * preview they can open instead of an admin-only page. Null for other links.
+ */
+export function ownSurveyIdFromLink(link: string | null | undefined): string | null {
+  if (!link) return null;
+  const m = link.match(/\/(?:dashboard\/admin\/surveys|survey)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  return m ? m[1].toLowerCase() : null;
+}

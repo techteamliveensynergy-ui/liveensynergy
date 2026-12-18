@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AnalysisFigures } from "@/lib/analysis/figures";
-import type { AnalysisNarrative } from "@/lib/analysis/narrative";
+import { uniqueCharts, type AnalysisNarrative } from "@/lib/analysis/narrative";
 import { formatDate } from "@/lib/format";
 import { campaignLabel } from "@/lib/campaign-requests";
 
@@ -14,9 +14,16 @@ export interface AnalysisReportRow {
   figures: AnalysisFigures;
   narrative: AnalysisNarrative | null;
   model: string | null;
-  status: "complete" | "figures_only";
+  status: "generating" | "complete" | "figures_only";
   error: string | null;
   created_at: string;
+  /** Published to the campaign's brand (0115). */
+  shared_with_brand_at?: string | null;
+  /** 'auto' = generated when a survey closed (0127). */
+  source?: "manual" | "auto";
+  survey_template_id?: string | null;
+  report_version?: number | null;
+  format?: string | null;
   campaigns: { id: string; reference: string; campaign_name: string | null; brands: { brand_name: string } | null } | null;
 }
 
@@ -26,7 +33,12 @@ export async function loadReport(supabase: SupabaseClient, id: string): Promise<
     .select("*, campaigns(id, reference, campaign_name, brands(brand_name))")
     .eq("id", id)
     .maybeSingle();
-  return (data as AnalysisReportRow | null) ?? null;
+  const report = (data as AnalysisReportRow | null) ?? null;
+  // Reports written before charts were de-duplicated read the same as new ones.
+  if (report?.narrative?.sections) {
+    report.narrative = { ...report.narrative, sections: uniqueCharts(report.narrative.sections) };
+  }
+  return report;
 }
 
 /** "Northwave · “Summer push” (CMP-00010) · 120 responses · 15 Oct 2026" */

@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { submitContactMessage, type ContactState } from "./actions";
-import { CONTACT_SENDER_TYPES } from "@/lib/contact";
+import { CONTACT_SENDER_TYPES, type ContactSenderType } from "@/lib/contact";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -20,12 +20,15 @@ export function ContactForm({
   defaultSubject = null,
   defaultName = null,
   defaultEmail = null,
+  defaultSenderType = null,
 }: {
   /** SPE-/CMP-/EVT- number the enquiry was opened from, if any. */
   reference?: string | null;
   defaultSubject?: string | null;
   defaultName?: string | null;
   defaultEmail?: string | null;
+  /** From a signed-in account's role. */
+  defaultSenderType?: ContactSenderType | null;
 } = {}) {
   const [state, formAction] = useActionState<ContactState, FormData>(
     submitContactMessage,
@@ -87,9 +90,15 @@ export function ContactForm({
         </Field>
       </div>
       <Field label="I’m messaging as" htmlFor="sender_type" required>
-        <select id="sender_type" name="sender_type" className="select" defaultValue="" required>
+        <select
+          id="sender_type"
+          name="sender_type"
+          className="select"
+          defaultValue={defaultSenderType ?? ""}
+          required
+        >
           <option value="" disabled>
-            Choose one…
+            Choose one
           </option>
           {CONTACT_SENDER_TYPES.map((t) => (
             <option key={t.value} value={t.value}>

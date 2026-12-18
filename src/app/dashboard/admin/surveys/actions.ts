@@ -1,6 +1,8 @@
 "use server";
 
 import { randomUUID } from "crypto";
+import { kickSurveyReports } from "@/lib/survey-reports/kick";
+import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminOrNull, requireAdmin } from "@/lib/profile";
@@ -90,15 +92,14 @@ function brandingFields(formData: FormData) {
 }
 
 /**
- * Response cap (GitHub #8, 0056): expected participants + a buffer %. Blank
- * expected = fall back to the campaign order form's figure (or no cap).
+ * Response cap (GitHub #8, 0056; no buffer since 0122): the expected
+ * participants. Blank = fall back to the campaign order form's figure (or no
+ * cap). The old buffer column is no longer set from the form.
  */
 function capFields(formData: FormData) {
   const expected = Number(String(formData.get("expected_participants") ?? "").trim());
-  const buffer = Number(String(formData.get("response_buffer_pct") ?? "").trim());
   return {
     expected_participants: Number.isInteger(expected) && expected > 0 ? expected : null,
-    response_buffer_pct: Number.isInteger(buffer) && buffer >= 0 && buffer <= 100 ? buffer : 10,
   };
 }
 
@@ -404,6 +405,22 @@ export async function publishSurveyTemplate(_prev: SurveyState, formData: FormDa
     return { error: "This survey has no saved questions. Add questions and click “Save changes” before publishing." };
   }
 
+  // A rating-group row still named "Item 3" is the builder's placeholder, left
+  // behind (audit, 18 Nov: a live survey). Name it or delete it first.
+  const { data: groupRows } = await supabase
+    .from("survey_questions")
+    .select("prompt, config")
+    .eq("template_id", id)
+    .eq("type", "scale");
+  const placeholder = ((groupRows ?? []) as { prompt: string | null; config: { group_id?: string } | null }[]).find(
+    (r) => r.config?.group_id && /^item\s*\d+$/i.test((r.prompt ?? "").trim()),
+  );
+  if (placeholder) {
+    return {
+      error: `A rating row is still called “${(placeholder.prompt ?? "").trim()}” — that's a placeholder. Rename it or delete the row, save, then publish.`,
+    };
+  }
+
   const { count: conflicting } = await supabase
     .from("survey_templates")
     .select("id", { count: "exact", head: true })
@@ -442,8 +459,62 @@ export async function archiveSurveyTemplate(formData: FormData) {
   const id = str(formData.get("id"));
   if (!id) return;
   await supabase.from("survey_templates").update({ status: "archived" }).eq("id", id);
+  // An archived survey has closed: its report starts now (0127).
+  kickSurveyReports();
   revalidatePath("/dashboard/admin/surveys");
   revalidatePath(`/dashboard/admin/surveys/${id}`);
+}
+
+/**
+ * "Generate report now" (0127): queue a Campaign Performance Report for this
+ * survey whether or not it has closed — for a survey that closed before
+ * automatic reports existed, a re-run, or a report while it's still open.
+ */
+export async function requestSurveyReport(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = str(formData.get("id"));
+  if (!id) return;
+  const back = `/dashboard/admin/surveys/${id}/results`;
+  const { data, error } = await supabase.rpc("request_survey_report", { p_template_id: id });
+  const result = error ? "error" : String((data as { result?: string } | null)?.result ?? "error");
+  if (error) console.error("[requestSurveyReport] rpc failed", error.message);
+  // Also on "already_queued": a run that stopped without finishing (its function
+  // ran out of time) stays "running" until the worker next starts, and the
+  // worker restarts it (claim_survey_report_job, 0127) — so this unsticks it.
+  if (result === "queued" || result === "already_queued") kickSurveyReports();
+  revalidatePath(back);
+  redirect(`${back}?report=${encodeURIComponent(result)}#auto-report`);
+}
+
+/**
+ * Share a survey's results and anonymised data with the campaign's brand
+ * before it closes (0138) — or stop sharing. Once the survey closes the brand
+ * has it anyway; stopping only matters while it's still open.
+ */
+export async function setSurveyBrandSharing(formData: FormData) {
+  const { supabase, userId } = await requireAdmin();
+  const id = str(formData.get("id"));
+  if (!id) return;
+  const share = formData.get("share") === "1";
+  const back = `/dashboard/admin/surveys/${id}/results`;
+  const { error } = await supabase
+    .from("survey_templates")
+    .update(share ? { brand_shared_at: new Date().toISOString(), brand_shared_by: userId } : { brand_shared_at: null, brand_shared_by: null })
+    .eq("id", id);
+  if (error) {
+    console.error("[setSurveyBrandSharing]", id, error.message);
+    redirect(`${back}?brand=error#brand-access`);
+  }
+  await supabase.rpc("log_admin_action", {
+    p_action: share ? "survey.brand_share" : "survey.brand_unshare",
+    p_target_type: "survey_template",
+    p_target_id: id,
+    p_detail: {},
+  });
+  if (share) await notifyBrandSurveyDataReady(supabase, id);
+  revalidatePath(back);
+  revalidatePath("/dashboard/admin/reports");
+  redirect(`${back}?brand=${share ? "shared" : "unshared"}#brand-access`);
 }
 
 export async function unarchiveSurveyTemplate(formData: FormData) {

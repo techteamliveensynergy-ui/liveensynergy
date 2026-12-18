@@ -45,7 +45,7 @@
   --color-les-muted: #a7b2a2;
   --font-poster: var(--font-big-shoulders), var(--font-display);
   --font-condensed: var(--font-barlow-condensed), var(--font-poster);
-  --font-accent: var(--font-barrio), var(--font-poster);
+  --font-wordmark: var(--font-barrio), var(--font-display);
 }
 
 :root {
@@ -414,12 +414,50 @@ body {
 }
 
 
+/* Dark-themed pages print on white (Testing notes 6 Dec: the order form, the
+   survey and onboarding moved to the dark theme; a printed order form or
+   report must not come out as a black page). Resets the shared tokens to the
+   light palette — .card / .bg-white / .chip read them — only for print. */
+@media print {
+  /* Two classes, so it beats .les-site / .les-dash further down. */
+  .les-site.les-print-light {
+    --color-ink: #2c2422;
+    --color-ink-soft: #6f6360;
+    --color-mist: #ffffff;
+    --color-lavender: #edebf2;
+    --color-purple-deep: #8b76c2;
+    --color-brand: #c96f1f;
+    --color-brand-dark: #c96f1f;
+    --color-sage: #dee2c6;
+    --color-mint: #ecf3f2;
+    --color-pink: #ffecf1;
+    --color-olive: #c0cf72;
+    --color-gold: #f6e092;
+    --color-olive-deep: #4f6b15;
+    --color-accent: #a02c4a;
+    --color-purple: #baaae1;
+    --color-les-panel: #ffffff;
+    --color-les-cream: #2c2422;
+    --color-les-muted: #504644;
+    --color-les-lime: #4f6b15;
+    --color-les-line: rgba(44, 36, 34, 0.15);
+    background: #ffffff !important;
+    color: #504644 !important;
+    color-scheme: light;
+  }
+  .les-site.les-print-light .bg-\[var\(--color-les-ink\)\] {
+    background: #ffffff !important;
+  }
+}
+
 /* Public site theme (#82) ------------------------------------------------- */
 /* Applied by the marketing layout and the home page. Re-points the shared
    tokens so every existing public page reads light-on-dark without being
    rewritten: "ink" (headings/strong text) becomes cream, "mist" panels
-   become the dark panel, the CTA colour becomes lime. The dashboard, auth,
-   onboarding and surveys never sit inside .les-site and keep their look. */
+   become the dark panel, the CTA colour becomes lime. Since the dark redesign
+   (27 Nov) the dashboard, auth, onboarding, order forms and the survey page
+   use it too (with .les-dash); survey cards keep their own light styling
+   (.survey-scope). */
 .les-site {
   --color-ink: var(--color-les-cream);
   --color-ink-soft: var(--color-les-muted);
@@ -441,7 +479,10 @@ body {
     border-color: var(--color-les-line);
   }
 }
+/* .les-poster is layered, so the unlayered `h1, h2, h3 { font-family }` base
+   rule beat it on every poster h2/h3; restate the font here, unlayered. */
 .les-site .font-poster,
+.les-site .les-poster,
 .les-site h1 {
   font-family: var(--font-poster);
   font-weight: 900;
@@ -479,6 +520,199 @@ body {
 }
 
 /* .card and .chip are unlayered as well. */
+/* Rendered legal documents (/terms/<party>, src/lib/legal-doc.ts). Unlayered on
+   purpose: the HTML comes from Markdown, so there are no utilities to beat,
+   and the unlayered base h2/h3 font rule would otherwise win. */
+/* Blog articles (0141): long-form reading on the dark site. */
+.blog-prose {
+  color: var(--color-les-muted);
+  font-size: 17px;
+  line-height: 1.8;
+}
+.blog-prose > * + * {
+  margin-top: 1.1em;
+}
+.blog-prose h2,
+.blog-prose h3,
+.blog-prose h4 {
+  color: var(--color-les-cream);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.25;
+  scroll-margin-top: 6rem;
+}
+.blog-prose h2 {
+  font-size: 28px;
+  margin-top: 2em;
+}
+.blog-prose h3 {
+  font-size: 21px;
+  margin-top: 1.6em;
+}
+.blog-prose strong {
+  color: var(--color-les-cream);
+}
+.blog-prose a {
+  color: var(--color-les-lime);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.blog-prose ul,
+.blog-prose ol {
+  padding-left: 1.4em;
+}
+.blog-prose ul {
+  list-style: disc;
+}
+.blog-prose ol {
+  list-style: decimal;
+}
+.blog-prose li + li {
+  margin-top: 0.4em;
+}
+.blog-prose blockquote {
+  border-left: 3px solid var(--color-les-lime);
+  padding-left: 1em;
+  color: var(--color-les-cream);
+  font-style: italic;
+}
+.blog-prose img {
+  border-radius: 1rem;
+  margin: 1.6em 0;
+  width: 100%;
+}
+.blog-prose code {
+  background: var(--color-les-panel);
+  border-radius: 0.3rem;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+.blog-prose pre {
+  background: var(--color-les-panel);
+  border: 1px solid var(--color-les-line);
+  border-radius: 0.8rem;
+  padding: 1em;
+  overflow-x: auto;
+}
+.blog-prose pre code {
+  background: none;
+  padding: 0;
+}
+.blog-prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.blog-prose th,
+.blog-prose td {
+  border: 1px solid var(--color-les-line);
+  padding: 0.5em 0.8em;
+}
+.blog-prose hr {
+  border-color: var(--color-les-line);
+  margin: 2.4em 0;
+}
+
+.legal-prose {
+  color: var(--color-ink-soft);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.legal-prose > * + * {
+  margin-top: 0.9em;
+}
+.legal-prose h2,
+.legal-prose h3,
+.legal-prose h4,
+.legal-prose h5 {
+  color: var(--color-ink);
+  scroll-margin-top: 6rem;
+}
+.legal-prose h2 {
+  font-family: var(--font-poster);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1;
+  margin-top: 2.6em;
+  padding-top: 1em;
+  border-top: 1px solid var(--color-les-line);
+  text-transform: uppercase;
+}
+.legal-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  margin-top: 2em;
+}
+.legal-prose h4,
+.legal-prose h5 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  margin-top: 1.6em;
+}
+.legal-prose > h2:first-child,
+.legal-prose > h3:first-child {
+  margin-top: 0;
+}
+.legal-prose strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.legal-prose a {
+  color: var(--color-les-lime);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.legal-prose ul,
+.legal-prose ol {
+  padding-left: 1.4em;
+}
+.legal-prose ul {
+  list-style: disc;
+}
+.legal-prose ol {
+  list-style: decimal;
+}
+.legal-prose li + li {
+  margin-top: 0.35em;
+}
+.legal-prose li::marker {
+  color: var(--color-les-lime);
+}
+.legal-prose .legal-table {
+  overflow-x: auto;
+  border: 1px solid var(--color-les-line);
+  border-radius: 12px;
+}
+.legal-prose table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.legal-prose th,
+.legal-prose td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--color-les-line);
+}
+.legal-prose thead th {
+  border-top: 0;
+  background: var(--color-les-panel);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.legal-prose hr {
+  border-color: var(--color-les-line);
+}
+.legal-prose blockquote {
+  border-left: 2px solid var(--color-les-lime);
+  padding-left: 1em;
+}
+
 .les-site .card {
   background: var(--color-les-panel);
   border: 1px solid var(--color-les-line);
@@ -492,6 +726,137 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 0.68rem;
+}
+
+/* Sign-in and sign-up (client, 27 Nov): the dark theme on the auth screens. The
+   blanket border colour above would flatten a selected option's brand border,
+   so put the lime back on it (more specific than ".les-site *"). */
+.les-auth .border-\[var\(--color-brand\)\] {
+  border-color: var(--color-les-lime);
+}
+.les-auth h1,
+.les-auth h2 {
+  font-family: var(--font-poster);
+  letter-spacing: -0.01em;
+}
+/* Dashboard navigation (client, 27 Nov): the sidebar and the phone top bar are
+   dark with lime accents; the working area stays light. */
+.les-chrome {
+  color: var(--color-les-cream);
+}
+/* Dashboard pages (client, 27 Nov: "apply dark theme to dashboard pages too").
+   Used with .les-site on the dashboard root: that re-points ink/mist/brand and
+   darkens .card/.btn/.input; this adds the pastel status tokens (so chips and
+   banners stay readable) and the few hard-coded light colours. Survey previews
+   inside the builder keep their own light card (.survey-scope, restored below). */
+.les-dash {
+  --color-sage: #172a1b;
+  --color-mint: #11261f;
+  --color-pink: #2e1519;
+  --color-olive: #35450f;
+  --color-gold: #5a4710; /* dark amber: gold panels and tints carry cream text */
+  --color-olive-deep: #c8e66a;
+  --color-accent: #ff7b93;
+  --color-purple: #2b2347;
+  --color-role-brand: #0f2f2b;
+  --color-role-artist: #3a1b16;
+  --color-role-audience: #26330f;
+}
+.les-dash .bg-white {
+  background-color: var(--color-les-panel);
+}
+/* "hover:bg-white" (list rows and event cards on the dashboards) would turn a
+   row pure white under cream text — unreadable on hover (client, 1 Dec). In the
+   dark dashboard it lifts to a slightly lighter panel with a faint lime edge. */
+.les-dash .hover\:bg-white:hover {
+  background-color: color-mix(in srgb, var(--color-les-panel) 88%, var(--color-les-lime) 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-les-lime) 35%, transparent);
+}
+.les-dash .survey-scope .hover\:bg-white:hover {
+  background-color: #ffffff;
+  box-shadow: none;
+}
+/* Lime and cream fills carry dark text, whatever the markup says. */
+.les-dash [class*="bg-[var(--color-brand)]"][class*="text-white"],
+.les-dash [class*="bg-[var(--color-ink)]"] {
+  color: var(--color-les-ink);
+}
+.les-dash .shadow-sm,
+.les-dash .shadow-md,
+.les-dash .shadow {
+  box-shadow: none;
+}
+/* A survey card shown inside the dashboard (builder preview) is light, as respondents see it. */
+.les-dash .survey-scope {
+  --color-ink: #2c2422;
+  --color-ink-soft: #6f6360;
+  --color-mist: #fcf7f0;
+  --color-brand: #ed9a4e;
+  --color-brand-dark: #e08a39;
+  --color-lavender: #edebf2;
+  --color-purple-deep: #8b76c2;
+  --color-sage: #dee2c6;
+  --color-mint: #ecf3f2;
+  --color-pink: #ffecf1;
+  --color-accent: #a02c4a;
+  --color-olive-deep: #4f6b15;
+  --color-gold: #f6e092;
+  color: #504644;
+}
+.les-dash .survey-scope .card,
+.les-dash .survey-scope.card {
+  background-color: #ffffff;
+  border-color: rgba(44, 36, 34, 0.1);
+}
+.les-dash .survey-scope h1,
+.les-dash .survey-scope h2 {
+  font-family: var(--font-display);
+}
+.les-dash .survey-scope * {
+  border-color: rgba(44, 36, 34, 0.1);
+}
+.les-dash .survey-scope .btn-primary {
+  background: #ed9a4e;
+  color: #ffffff;
+}
+/* Secondary buttons and chips on a light survey card (the "Back" between
+   questions, "Send it again"): the dark theme's cream text would vanish. */
+.les-dash .survey-scope .btn-ghost {
+  background: transparent;
+  color: #2c2422;
+  border-color: rgba(44, 36, 34, 0.2);
+}
+.les-dash .survey-scope .btn-ghost:hover:not(:disabled) {
+  border-color: #ed9a4e;
+  color: #c96f1f;
+}
+.les-dash .survey-scope .btn-white {
+  background: #ffffff;
+  color: #2c2422;
+}
+.les-dash .survey-scope .chip {
+  color: #2c2422;
+  border-color: rgba(44, 36, 34, 0.15);
+}
+.les-dash .survey-scope .input,
+.les-dash .survey-scope .textarea,
+.les-dash .survey-scope .select {
+  background: #ffffff;
+  color: #2c2422;
+  border-color: rgba(44, 36, 34, 0.15);
+}
+/* Needs-attention cards (AttentionCard): ".les-site *" sets every border to the
+   line colour, so the overdue border and the hover need a more specific rule. */
+.les-site .attn-overdue {
+  border-color: var(--color-les-coral);
+}
+.les-site .attn-card:hover {
+  border-color: var(--color-les-lime);
+}
+.font-wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 @layer components {

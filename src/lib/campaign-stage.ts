@@ -1,4 +1,4 @@
-import { campaignSteps, currentStep, type CampaignProgressInput } from "./campaign-progress";
+import { awaitingOrderForm, campaignSteps, currentStep, type CampaignProgressInput } from "./campaign-progress";
 import { formatDate } from "./format";
 import type { CampaignStatus } from "./types";
 
@@ -11,7 +11,7 @@ import type { CampaignStatus } from "./types";
  * the platform already has — the same checklist brands see
  * (campaignSteps()) — and nobody has to remember to update it:
  *
- *   Awaiting payment → Needs matching → Awaiting artist → Awaiting survey
+ *   Awaiting Campaign Order Form → Awaiting payment → Needs matching → Awaiting artist → Awaiting survey
  *     → Ready to open → Live
  *
  * "Ready to open" (14 Oct standup, 0070): everything is in place but the team
@@ -24,6 +24,7 @@ import type { CampaignStatus } from "./types";
  */
 
 export type CampaignStageKey =
+  | "awaiting_order_form"
   | "awaiting_payment"
   | "needs_matching"
   | "awaiting_artist"
@@ -39,6 +40,7 @@ export interface CampaignStage {
 }
 
 export const CAMPAIGN_STAGE_LABELS: Record<CampaignStageKey, string> = {
+  awaiting_order_form: "Awaiting Campaign Order Form",
   awaiting_payment: "Awaiting payment",
   needs_matching: "Needs matching",
   awaiting_artist: "Awaiting artist",
@@ -52,6 +54,7 @@ export const CAMPAIGN_STAGE_LABELS: Record<CampaignStageKey, string> = {
 /** Badge colours: lavender while unpaid, amber while setting up, green once
  *  live, dark green when completed, grey when closed. */
 export const CAMPAIGN_STAGE_STYLES: Record<CampaignStageKey, string> = {
+  awaiting_order_form: "bg-[var(--color-lavender)] text-[var(--color-purple-deep)]",
   awaiting_payment: "bg-[var(--color-lavender)] text-[var(--color-purple-deep)]",
   needs_matching: "bg-[var(--color-gold)] text-[var(--color-ink)]",
   awaiting_artist: "bg-[var(--color-gold)] text-[var(--color-ink)]",
@@ -64,6 +67,7 @@ export const CAMPAIGN_STAGE_STYLES: Record<CampaignStageKey, string> = {
 
 /** The order stages appear in filters and the legend. */
 export const CAMPAIGN_STAGE_ORDER: CampaignStageKey[] = [
+  "awaiting_order_form",
   "awaiting_payment",
   "needs_matching",
   "awaiting_artist",
@@ -76,8 +80,12 @@ export const CAMPAIGN_STAGE_ORDER: CampaignStageKey[] = [
 
 /** What each badge means and how a campaign gets there — the admin legend. */
 export const CAMPAIGN_STAGE_HELP: Record<CampaignStageKey, { meaning: string; how: string }> = {
+  awaiting_order_form: {
+    meaning: "Created from a brand's request; the Campaign Order Form hasn't been approved yet, so there's no invoice. Hidden from artists.",
+    how: "Automatic. Send the order form from the campaign page; when the brand approves it the invoice is created and sent, and the stage moves to Awaiting payment.",
+  },
   awaiting_payment: {
-    meaning: "Created from a brand's request; hidden from artists and can't be matched.",
+    meaning: "The order form is approved and the invoice sent; hidden from artists and can't be matched.",
     how: "Automatic. Moves on when the invoice is paid (Stripe or Mark paid) or payment is waived with a reason.",
   },
   needs_matching: {
@@ -122,9 +130,11 @@ export function campaignStage(input: CampaignProgressInput): CampaignStage {
 function stageKey(input: CampaignProgressInput): CampaignStageKey {
   if (input.status === "completed") return "completed";
   if (input.status === "closed") return "closed";
-  if (input.status === "awaiting_payment") return "awaiting_payment";
+  if (input.status === "awaiting_payment") return awaitingOrderForm(input) ? "awaiting_order_form" : "awaiting_payment";
   const current = currentStep(campaignSteps(input));
   switch (current?.key) {
+    case "order_form":
+      return "awaiting_order_form";
     case "payment":
       return "awaiting_payment";
     case "match":

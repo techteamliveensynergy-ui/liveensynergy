@@ -3,13 +3,20 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteWordmark } from "./SiteWordmark";
 import { MobileNav } from "./MobileNav";
 
+/** Desktop header links (Figma site nav, Nov 2026). About and Contact live in
+ *  the footer and the mobile menu (MORE_MOBILE), which shows below `lg`. */
 const NAV = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/brands", label: "Brands" },
-  { href: "/artists", label: "Artists & Organisers" },
-  { href: "/audiences", label: "Audiences" },
   { href: "/packages", label: "Packages" },
+  { href: "/artists", label: "Artists & organisers" },
+  { href: "/audience", label: "Audiences" },
   { href: "/events", label: "Events" },
+];
+const MORE_MOBILE = [
+  { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
 /** Public site header with auth-aware CTAs (dark theme, #82). */
@@ -28,7 +35,7 @@ export async function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-[13px] text-[var(--color-les-muted)] transition-colors hover:text-[var(--color-les-lime)]"
+              className="whitespace-nowrap text-[13px] text-[var(--color-les-muted)] transition-colors hover:text-[var(--color-les-lime)]"
             >
               {item.label}
             </Link>
@@ -52,7 +59,7 @@ export async function SiteHeader() {
               </Link>
             </>
           )}
-          <MobileNav items={user ? NAV : [...NAV, { href: "/auth/sign-in", label: "Sign in" }]} />
+          <MobileNav items={user ? [...NAV, ...MORE_MOBILE] : [...NAV, ...MORE_MOBILE, { href: "/auth/sign-in", label: "Sign in" }]} />
         </div>
       </div>
     </header>

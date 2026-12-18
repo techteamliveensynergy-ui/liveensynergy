@@ -3,8 +3,6 @@
 import { useActionState } from "react";
 import { Field } from "@/components/ui/Field";
 import { PhoneInput } from "@/components/ui/PhoneInput";
-import { CountrySelect } from "@/components/ui/CountrySelect";
-import { GenderField } from "@/components/ui/GenderField";
 import { FormSection } from "@/components/OnboardingShell";
 import {
   ErrorBanner,
@@ -49,7 +47,7 @@ export function AudienceForm({
 
       <FormSection
         title="Your details"
-        description="We use these to verify your attendance and release your rewards. Your details are never shared without your consent."
+        description="Your personal details are never shared with any partner without your consent."
       >
         <Field label="Full name" htmlFor="full_name" required>
           <input
@@ -74,47 +72,9 @@ export function AudienceForm({
               required
             />
           </Field>
-          <Field label="Date of birth" htmlFor="date_of_birth">
-            <input
-              id="date_of_birth"
-              name="date_of_birth"
-              type="date"
-              className="input"
-              defaultValue={d.date_of_birth ?? ""}
-            />
-          </Field>
-          <GenderField
-            key={`gender-${attempt}`}
-            defaultGender={d.gender}
-            defaultSelfDescribe={d.gender_self_describe}
-          />
-          <Field
-            label="Country of residence"
-            htmlFor="country_of_residence"
-            hint="Start typing to search the list."
-          >
-            <CountrySelect
-              key={`country-${attempt}`}
-              defaultValue={d.country_of_residence}
-            />
-          </Field>
+          {/* No date of birth, gender, country, address or postcode (Testing notes
+              7 Nov, retest 11 Nov): name and phone are all we need. */}
         </div>
-        <Field label="Address" htmlFor="address">
-          <textarea
-            id="address"
-            name="address"
-            className="textarea"
-            defaultValue={d.address ?? ""}
-          />
-        </Field>
-        <Field label="Postcode" htmlFor="postcode">
-          <input
-            id="postcode"
-            name="postcode"
-            className="input"
-            defaultValue={d.postcode ?? ""}
-          />
-        </Field>
       </FormSection>
 
       {/* --- Not yet built. Flows still to be decided — see docs/PLATFORM.md.

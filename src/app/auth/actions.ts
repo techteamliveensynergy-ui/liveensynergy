@@ -5,13 +5,17 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/urls";
 import { siteUrl } from "@/lib/site-url";
+import { sendPasswordResetEmail, sendSignInLinkEmail, SURVEY_RETURN_RE } from "@/lib/password-reset";
+import { accountHoldByEmail, holdFromProfile, holdMessage } from "@/lib/account-hold";
 import { ROLE_LABELS, SIGNUP_ROLE_OPTIONS, type Role, type SignupRole } from "@/lib/constants";
-import { TERMS_VERSION } from "@/lib/terms";
+import { currentTermsVersion } from "@/lib/terms";
 import { notify, notifyAdmins } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendVerificationEmail } from "@/lib/email-verification";
 import { callerIpHash } from "@/lib/survey-abuse";
 import { passwordProblem } from "@/lib/password";
+import { googleSignInEnabled } from "@/lib/google-auth";
+import { signupRoleOrNull } from "@/lib/google-signin";
 
 export interface AuthState {
   error?: string;
@@ -36,6 +40,10 @@ export async function signUp(
   // by saveAudience() (src/app/onboarding/actions.ts) once onboarding
   // completes.
   const pendingEventReference = String(formData.get("event") ?? "").trim() || null;
+  // Came from a survey (Testing notes 7 Nov): the welcome email's link and the
+  // page after sign-up both go back to it, not to profile set-up.
+  const surveyReturn = safeRedirectPath(String(formData.get("redirectTo") ?? ""), "");
+  const returnToSurvey = surveyReturn.startsWith("/survey/") ? surveyReturn : null;
 
   if (!fullName || !email || !password) {
     return { error: "Please fill in your name, email and password." };
@@ -54,7 +62,7 @@ export async function signUp(
   if (String(formData.get("terms_accepted") ?? "") !== "on") {
     return {
       error:
-        "Please confirm you agree to the Terms & Conditions for your account type.",
+        "Please confirm you agree to the Terms of Service for your account type (and, for an audience account, that you're 18 or over).",
     };
   }
 
@@ -63,7 +71,7 @@ export async function signUp(
     full_name: fullName,
     role,
     terms_accepted_at: new Date().toISOString(),
-    terms_version: TERMS_VERSION,
+    terms_version: currentTermsVersion(),
     ...(pendingEventReference ? { pending_event_reference: pendingEventReference } : {}),
   };
 
@@ -100,7 +108,7 @@ export async function signUp(
       return { error: "Your account was created, but we couldn't sign you in. Please sign in." };
     }
 
-    await sendVerificationEmail(supabase, created.user.id, ROLE_LABELS[role]);
+    await sendVerificationEmail(supabase, created.user.id, ROLE_LABELS[role], returnToSurvey);
     await notify({
       eventKey: "account.welcome",
       recipientProfileId: created.user.id,
@@ -114,14 +122,23 @@ export async function signUp(
     });
 
     revalidatePath("/", "layout");
-    redirect("/onboarding");
+    redirect(returnToSurvey ?? "/onboarding");
+  }
+
+  // Below is Supabase's own sign-up, which sends Supabase's unbranded
+  // confirmation email. It exists only for a local checkout without the
+  // service key; on a deployment (production or preview) all account email
+  // must go through our outbox and Resend, so refuse rather than fall back.
+  if (process.env.VERCEL) {
+    console.error("[sign-up] SUPABASE_SERVICE_ROLE_KEY is not set on this deployment — refusing Supabase's own email");
+    return { error: "Sign-up is temporarily unavailable. Please try again shortly." };
   }
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${await siteUrl()}/auth/callback?next=${encodeURIComponent(returnToSurvey ?? "/onboarding")}`,
       // The profile row is created by the `handle_new_user` trigger, not here,
       // so the terms acceptance travels with the sign-up metadata — there's no
       // session to write with yet when email confirmation is on (0021).
@@ -186,6 +203,12 @@ export async function signIn(
   });
 
   if (error) {
+    // Blocked/suspended accounts are also banned in Supabase Auth (syncAuthBan):
+    // say "on hold", with the date for a suspension, not Supabase's wording.
+    if (error.code === "user_banned") {
+      const hold = await accountHoldByEmail(email);
+      return { error: holdMessage(hold.onHold ? hold.until : null) };
+    }
     if (error.code === "email_not_confirmed") {
       return {
         error:
@@ -216,17 +239,23 @@ export async function signIn(
 
     if (profile && !active) {
       await supabase.auth.signOut();
-      return {
-        error:
-          "This account has been blocked. Please contact the Live·En·Synergy team if you think this is a mistake.",
-      };
+      const hold = holdFromProfile(profile);
+      return { error: holdMessage(hold.onHold ? hold.until : null) };
     }
 
     // Not confirmed yet and no live link out there (an account from before
     // 0074, or the link expired): send the welcome email now.
     if (profile && profile.role !== "admin" && profile.email_verified_at === null) {
       const { data: pending } = await supabase.rpc("email_verification_pending");
-      if (pending === false) await sendVerificationEmail(supabase, data.user.id, ROLE_LABELS[profile.role]);
+      if (pending === false) {
+        await sendVerificationEmail(
+          supabase,
+          data.user.id,
+          ROLE_LABELS[profile.role],
+          // Someone signing in from a survey comes back to it after confirming.
+          redirectTo.startsWith("/survey/") ? redirectTo : null,
+        );
+      }
     }
 
     // Admins have no /dashboard home of their own — land them on the admin
@@ -240,9 +269,12 @@ export async function signIn(
 }
 
 /**
- * Sends the sign-up confirmation email again. Always answers the same way so
- * it can't be used to discover which addresses have accounts. Supabase rate-
- * limits these per address on its side as well.
+ * "Send a new confirmation link" for someone whose sign-up was never
+ * confirmed (an account from before our own confirmation step). Sends OUR
+ * branded sign-in link — opening it proves the inbox is theirs, signs them in
+ * and carries on to profile set-up — never Supabase's unbranded email. Always
+ * answers the same way so it can't be used to discover which addresses have
+ * accounts; ours is limited to one a minute per account.
  */
 export async function resendConfirmation(
   _prev: AuthState,
@@ -251,17 +283,11 @@ export async function resendConfirmation(
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { error: "Please enter your email address." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email,
-    options: { emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding` },
-  });
-  if (error && (error.code === "over_email_send_rate_limit" || /rate|too many|seconds/i.test(error.message))) {
-    return { error: "We've just sent one — please wait a minute before asking for another." };
+  if ((await sendSignInLinkEmail(email.toLowerCase(), "/onboarding")) === "unavailable") {
+    return { error: "We couldn't send the link just now. Please try again in a few minutes." };
   }
   return {
-    message: `If ${email} is waiting to be confirmed, a new confirmation link is on its way. Check your spam folder too.`,
+    message: `If ${email} has an account waiting to be confirmed, a new link is on its way. Check your spam folder too.`,
   };
 }
 
@@ -272,8 +298,11 @@ export async function resendConfirmation(
  */
 export async function resendVerification(
   _prev: AuthState,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<AuthState> {
+  // A survey's "confirm your email" step sends its own path so the new link
+  // brings the respondent back to the survey, signed in.
+  const returnTo = safeRedirectPath(String(formData.get("next") ?? ""), "");
   const supabase = await createClient();
   const {
     data: { user },
@@ -297,7 +326,12 @@ export async function resendVerification(
   if (profile?.email_verified_at) {
     return { message: "Your email is already confirmed — refresh the page." };
   }
-  const sent = await sendVerificationEmail(supabase, user.id, ROLE_LABELS[profile?.role ?? "audience"]);
+  const sent = await sendVerificationEmail(
+    supabase,
+    user.id,
+    ROLE_LABELS[profile?.role ?? "audience"],
+    returnTo.startsWith("/survey/") ? returnTo : null,
+  );
   if (!sent) {
     return { error: "We couldn't send the email just now. Please try again in a few minutes." };
   }
@@ -320,13 +354,22 @@ export async function requestPasswordReset(
     return { error: "Please enter your email address." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${await siteUrl()}/auth/callback?next=/auth/reset-password`,
-  });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "That email address doesn't look right." };
+  }
 
-  if (error) {
-    return { error: error.message };
+  // Our own branded email (works on any device, no Supabase redirect settings
+  // involved). Never Supabase's unbranded one: if ours can't go out we say so.
+  // On hold (blocked, or suspended until a date): no reset link — tell them
+  // why instead (client, 1 Dec). This does reveal that the address has an
+  // account on hold; the client chose that over the generic answer.
+  const hold = await accountHoldByEmail(email.toLowerCase());
+  if (hold.onHold) return { error: holdMessage(hold.until) };
+
+  // From a survey's "Forgot password?": the link returns them to that survey.
+  const returnTo = String(formData.get("next") ?? "").trim() || null;
+  if ((await sendPasswordResetEmail(email.toLowerCase(), returnTo)) === "unavailable") {
+    return { error: "We couldn't send the reset email just now. Please try again in a few minutes." };
   }
 
   // Don't reveal whether the email exists.
@@ -369,5 +412,44 @@ export async function updatePassword(
   }
 
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  // A reset started from a survey goes back to it; otherwise the dashboard.
+  const next = String(formData.get("next") ?? "");
+  redirect(SURVEY_RETURN_RE.test(next) ? next : "/dashboard");
+}
+
+/**
+ * "Continue with Google" — sign-in, sign-up and the survey's account step all
+ * post here. Hands the browser to Google; Google (via Supabase) returns to
+ * /auth/callback?provider=google, which secures the account and, for a new
+ * one, sends it on to /auth/complete.
+ *
+ * `role` is the sign-up card the person picked (or "audience", locked, from a
+ * survey) and only travels as a hint for /auth/complete — the role is written
+ * there, after Terms are accepted, never from this URL alone.
+ */
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  const next = safeRedirectPath(String(formData.get("next") ?? ""), "/onboarding");
+  if (!googleSignInEnabled()) {
+    redirect(`/auth/sign-in?error=google&redirectTo=${encodeURIComponent(next)}`);
+  }
+
+  const params = new URLSearchParams({ provider: "google", next });
+  const role = signupRoleOrNull(String(formData.get("role") ?? ""));
+  if (role) params.set("role", role);
+  if (formData.get("locked") === "1") params.set("locked", "1");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${await siteUrl()}/auth/callback?${params.toString()}`,
+      // Always show the account chooser — a shared computer shouldn't silently
+      // continue as whoever Google last signed in.
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error || !data.url) {
+    redirect(`/auth/sign-in?error=google&redirectTo=${encodeURIComponent(next)}`);
+  }
+  redirect(data.url);
 }

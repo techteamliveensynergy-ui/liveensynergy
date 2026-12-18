@@ -8,11 +8,11 @@ import { PhoneInput } from "@/components/ui/PhoneInput";
 import { ErrorBanner } from "@/components/onboarding/parts";
 import { confirmRegistration, type RegistrationState } from "../actions";
 
-function Submit() {
+function Submit({ waitlist }: { waitlist: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className="btn btn-primary w-full" disabled={pending}>
-      {pending ? "Registering…" : "Confirm registration"}
+      {pending ? (waitlist ? "Joining…" : "Registering…") : waitlist ? "Join the waitlist" : "Confirm registration"}
     </button>
   );
 }
@@ -26,16 +26,17 @@ export function RegistrationForm({
   eventId,
   eventName,
   defaultName,
-  defaultDateOfBirth,
   defaultPhone,
   defaultPhoneCountryCode,
+  waitlistOnly = false,
 }: {
   eventId: string;
   eventName: string;
   defaultName: string;
-  defaultDateOfBirth: string;
   defaultPhone: string;
   defaultPhoneCountryCode: string;
+  /** The event is at its registration limit (0114): this joins the waitlist. */
+  waitlistOnly?: boolean;
 }) {
   const [state, formAction] = useActionState<RegistrationState, FormData>(
     confirmRegistration,
@@ -46,6 +47,12 @@ export function RegistrationForm({
     <form action={formAction} className="card space-y-4 p-6">
       <input type="hidden" name="sponsored_event_id" value={eventId} />
       <ErrorBanner error={state.error} />
+      {waitlistOnly && (
+        <p className="rounded-lg bg-[var(--color-gold)]/40 px-4 py-3 text-sm text-[var(--color-ink)]">
+          This event is full. Confirming puts you on its waitlist — if a place opens up it&apos;s yours
+          automatically and we&apos;ll email you. You can still answer the survey in the meantime.
+        </p>
+      )}
 
       <div>
         <h2 className="text-lg font-semibold">Confirm your details</h2>
@@ -65,22 +72,8 @@ export function RegistrationForm({
         />
       </Field>
 
+      {/* No date of birth or gender anywhere (Testing notes 7 Nov, GDPR). */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Date of birth"
-          htmlFor="date_of_birth"
-          required
-          hint="Some partners set an age requirement for their rewards."
-        >
-          <input
-            id="date_of_birth"
-            name="date_of_birth"
-            type="date"
-            className="input"
-            required
-            defaultValue={defaultDateOfBirth}
-          />
-        </Field>
         <Field label="Contact phone" htmlFor="phone" required>
           <PhoneInput
             defaultCountryCode={defaultPhoneCountryCode}
@@ -101,7 +94,7 @@ export function RegistrationForm({
         <span>
           I agree to the{" "}
           <Link
-            href="/policies#terms"
+            href="/terms/audience"
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-[var(--color-brand-dark)] underline"
@@ -112,7 +105,7 @@ export function RegistrationForm({
         </span>
       </label>
 
-      <Submit />
+      <Submit waitlist={waitlistOnly} />
     </form>
   );
 }

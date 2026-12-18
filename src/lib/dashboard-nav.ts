@@ -74,6 +74,7 @@ const BY_ROLE: Record<Role, NavItem[]> = {
   audience: [
     { href: "/dashboard/discover", label: "Discover events", icon: "🔎" },
     { href: "/dashboard/participations", label: "My events", icon: "🎟️" },
+    { href: "/dashboard/passport", label: "Event Passport", icon: "🎫" },
     { href: "/dashboard/rewards", label: "My rewards", icon: "🎁" },
   ],
   // Admin order follows the Admin Portal brief (9 Oct). Admin gets its own
@@ -86,8 +87,10 @@ const BY_ROLE: Record<Role, NavItem[]> = {
     // Artists replaces Events in the nav; the events pages stay reachable
     // from Artists and from each live campaign.
     { href: "/dashboard/admin/artists", label: "Artists", icon: "🎤" },
+    { href: "/dashboard/admin/artist-pending", label: "Waiting on artists", icon: "⏳" },
     { href: "/dashboard/admin/participants", label: "Participants", icon: "🎟️" },
-    { href: "/dashboard/admin/marketing", label: "Marketing list", icon: "💌" },
+    { href: "/dashboard/admin/marketing", label: "Marketing", icon: "💌" },
+    { href: "/dashboard/admin/blog", label: "Blog", icon: "✍️" },
     { href: "/dashboard/admin/campaigns/intake", label: "Campaign requests", icon: "📥" },
     { href: "/dashboard/admin/campaigns", label: "Campaigns live", icon: "📣" },
     { href: "/dashboard/admin/surveys", label: "Surveys", icon: "📝" },

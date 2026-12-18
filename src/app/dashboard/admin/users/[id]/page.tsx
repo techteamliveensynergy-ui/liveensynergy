@@ -11,6 +11,7 @@ import { toggleUserActive } from "../../actions";
 import { AccountForm } from "./AccountForm";
 import { RoleProfileForm } from "./RoleProfileForm";
 import { ConsentsSection } from "./ConsentsSection";
+import { SendResetLinkForm, SuspendUserForm } from "./AccessActions";
 
 export const metadata = { title: "User · Admin" };
 
@@ -19,7 +20,7 @@ export default async function AdminUserDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireRole(["admin"]);
+  const { profile: me } = await requireRole(["admin"]);
   const { id } = await params;
   const supabase = await createClient();
 
@@ -191,6 +192,10 @@ export default async function AdminUserDetailPage({
                 them signing back in. They&apos;ll see an explanation and a link
                 to contact the team.
               </p>
+              {user.id === me.id ? (
+                <p className="mt-3 text-sm text-[var(--color-ink-soft)]">This is your own account — you can&apos;t block or suspend it.</p>
+              ) : (
+              <>
               <form action={toggleUserActive} className="mt-4 flex flex-wrap items-end gap-3">
                 <input type="hidden" name="user_id" value={user.id} />
                 <input type="hidden" name="next" value="false" />
@@ -212,14 +217,21 @@ export default async function AdminUserDetailPage({
                   Block this user
                 </button>
               </form>
+              <SuspendUserForm
+                userId={user.id}
+                minDate={new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}
+              />
+              </>
+              )}
             </>
           ) : (
             <>
               <p className="text-sm text-[var(--color-ink)]">
-                <span className="font-semibold">Blocked</span>
+                <span className="font-semibold">{user.suspended_until ? "Suspended" : "Blocked"}</span>
                 {user.blocked_at
                   ? ` on ${formatDateTime(user.blocked_at)}`
                   : ""}
+                {user.suspended_until ? ` — access returns ${formatDateTime(user.suspended_until)}` : ""}
                 .
               </p>
               {user.blocked_reason && (
@@ -239,6 +251,22 @@ export default async function AdminUserDetailPage({
               </form>
             </>
           )}
+        </div>
+      </section>
+
+      {/* Password — our own reset email (0135), never Supabase's */}
+      <section>
+        <h2 className="mb-3 font-display text-lg font-semibold text-[var(--color-ink)]">Password</h2>
+        <div className="card p-6">
+          <SendResetLinkForm
+            userId={user.id}
+            email={user.email}
+            disabledReason={
+              !user.is_active
+                ? "Restore access first — while the account is blocked or suspended, the link would only show the blocked page."
+                : undefined
+            }
+          />
         </div>
       </section>
 

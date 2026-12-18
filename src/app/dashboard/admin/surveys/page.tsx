@@ -13,6 +13,10 @@ import { PublishSurveyForm } from "./PublishSurveyForm";
 
 export const metadata = { title: "Surveys · Admin" };
 
+// Starting a survey report runs the worker after the response (kickSurveyReports,
+// 0127) — it needs up to 5 minutes, or it stops part-way and the run looks stuck.
+export const maxDuration = 300;
+
 interface Row {
   id: string;
   title: string;
@@ -40,6 +44,16 @@ export default async function AdminSurveysPage() {
   const capacities = new Map(
     await Promise.all(
       templates.map(async (t) => [t.id, await surveyCapacity(supabase, t.id)] as const),
+    ),
+  );
+  // Extra responses per survey (0131): over the limit, and without a code.
+  const extras = new Map(
+    await Promise.all(
+      templates.map(async (t) => {
+        const { data } = await supabase.rpc("survey_code_summary", { p_template_id: t.id });
+        const row = ((data ?? []) as { over_limit: number; without_code: number }[])[0];
+        return [t.id, row ?? null] as const;
+      }),
     ),
   );
   const questionCounts = new Map<string, number>();
@@ -95,6 +109,20 @@ export default async function AdminSurveysPage() {
                       {cap.responses} response{cap.responses === 1 ? "" : "s"}
                       {cap.response_limit != null ? ` received · limit ${cap.response_limit}` : " received · no limit"}
                       {cap.is_full ? " · closed" : ""}
+                    </p>
+                  );
+                })()}
+                {(() => {
+                  const x = extras.get(t.id);
+                  if (!x || (x.over_limit === 0 && x.without_code === 0)) return null;
+                  return (
+                    <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                      {x.over_limit > 0 && (
+                        <span className="chip bg-[var(--color-gold)]">{x.over_limit} extra (over the limit)</span>
+                      )}
+                      {x.without_code > 0 && (
+                        <span className="chip bg-[var(--color-pink)]">{x.without_code} without a code</span>
+                      )}
                     </p>
                   );
                 })()}

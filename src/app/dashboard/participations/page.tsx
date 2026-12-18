@@ -6,18 +6,19 @@ import {
   ParticipationProgress,
   isImagePath,
   participationBadge,
-  participationSteps,
-} from "@/components/dashboard/ParticipationProgress";
+  participationSteps, type CodeWait } from "@/components/dashboard/ParticipationProgress";
 import { signedUrlFor } from "@/lib/storage";
-import { FileDrop } from "@/components/ui/FileDrop";
-import { ATTACHMENT_HINT, MAX_ATTACHMENT_BYTES } from "@/lib/upload-limits";
-import type { Participation, RewardCode, SponsoredEvent, SurveyTemplate } from "@/lib/types";
+import type { Participation, SponsoredEvent } from "@/lib/types";
 import { platformLabel } from "@/lib/discount-codes";
+import { loadAudienceProgress } from "@/lib/data/audience-progress";
+import { eventCapacity, isCancelledEvent, waitlistedMessage } from "@/lib/event-safety";
+import { leaveWaitlist } from "../discover/actions";
 import { SURVEY_HELD_FOR_REVIEW_MESSAGE, SURVEY_RECEIVED_MESSAGE, SURVEY_UNDER_REVIEW_MESSAGE } from "@/lib/survey-capacity";
 import { formatEventDateTime } from "@/lib/event-time";
-import { addDays, formatDateTime, UK_TIME_ZONE } from "@/lib/format";
+import { formatDateTime, UK_TIME_ZONE } from "@/lib/format";
+import { DEFAULT_CHECKIN_RADIUS_M, checkInWindow, formatMiles, hasVenueLocation } from "@/lib/venue";
+import { CheckInButton } from "./CheckInButton";
 import {
-  uploadTicketProof,
   provideConsent,
   withdrawParticipation,
 } from "./actions";
@@ -42,6 +43,15 @@ export default async function ParticipationsPage({
     .order("created_at", { ascending: false });
   const allRows = (data ?? []) as Row[];
 
+  // One opt-in for every partner brand (0119). Once on, the tick is hidden here
+  // and turned off in the profile. A database without 0119 reads as "off".
+  const { data: marketingRow } = await supabase
+    .from("audience_members")
+    .select("partner_marketing_all")
+    .eq("profile_id", profile.id)
+    .maybeSingle<{ partner_marketing_all: boolean }>();
+  const partnerMarketingAll = marketingRow?.partner_marketing_all === true;
+
   // "Past" is keyed on the event date, not the participation status — a reward
   // can still be outstanding on an event that has already happened, and that's
   // exactly what someone checking their history is looking for.
@@ -58,62 +68,27 @@ export default async function ParticipationsPage({
   const tab: "upcoming" | "past" = rawTab === "past" ? "past" : "upcoming";
   const rows = tab === "past" ? past : upcoming;
 
-  // Surveys tied to this audience member's campaigns. RLS (migration 0033)
-  // already scopes survey_templates reads to eligible respondents, so no
-  // extra campaign filter is needed on the query itself.
-  const campaignIds = Array.from(
-    new Set(allRows.map((r) => r.sponsored_events?.campaign_id).filter((id): id is string => Boolean(id))),
-  );
-  const participationIds = allRows.map((r) => r.id);
-  const [{ data: surveyTemplateRows }, { data: surveyResponseRows }, { data: codeRows }] = await Promise.all([
-    campaignIds.length > 0
-      ? supabase
-          .from("survey_templates")
-          .select("id, campaign_id, kind, title, is_public")
-          .in("campaign_id", campaignIds)
-          .eq("status", "published")
-      : Promise.resolve({ data: [] as SurveyTemplate[] }),
-    // Dashboard responses carry the participation; public-link ones (0043)
-    // only the respondent — readable by them since 0076.
-    supabase
-      .from("survey_responses")
-      .select("template_id, participation_id")
-      .or(
-        participationIds.length > 0
-          ? `participation_id.in.(${participationIds.join(",")}),respondent_profile_id.eq.${profile.id}`
-          : `respondent_profile_id.eq.${profile.id}`,
-      ),
-    // Codes are released as soon as a survey passes (0075), so they belong on
-    // the event card too — "they can see the discount code anytime" (16 Oct).
-    participationIds.length > 0
-      ? supabase
-          .from("reward_codes")
-          .select("id, participation_id, code, value_label, code_type, redemption_platform, redemption_url, expires_at, status")
-          .in("participation_id", participationIds)
-          .neq("status", "void")
-      : Promise.resolve({ data: [] }),
-  ]);
-  const surveyTemplates = (surveyTemplateRows ?? []) as Pick<
-    SurveyTemplate,
-    "id" | "campaign_id" | "kind" | "title" | "is_public"
-  >[];
-  const responses = (surveyResponseRows ?? []) as { template_id: string; participation_id: string | null }[];
-  const respondedKeys = new Set(responses.map((r) => `${r.template_id}:${r.participation_id}`));
-  const respondedPublicly = new Set(responses.filter((r) => !r.participation_id).map((r) => r.template_id));
-  // Answered any of this event's surveys — on the dashboard (carries the
-  // participation) or through the public link (carries only the person).
-  const surveyDone = (p: Row) =>
-    responses.some(
-      (r) =>
-        r.participation_id === p.id ||
-        (!r.participation_id &&
-          surveyTemplates.some((t) => t.id === r.template_id && t.campaign_id === p.sponsored_events?.campaign_id)),
-    );
-  const codeByParticipation = new Map(
-    ((codeRows ?? []) as Pick<
-      RewardCode,
-      "id" | "participation_id" | "code" | "value_label" | "code_type" | "redemption_platform" | "redemption_url" | "expires_at" | "status"
-    >[]).map((c) => [c.participation_id, c]),
+  // Surveys, responses and codes for these events — shared with the Overview
+  // (src/lib/data/audience-progress.ts) so both say the same thing.
+  const { surveyTemplates, respondedKeys, respondedPublicly, surveyDone, codeWaitFor, codeByParticipation } =
+    await loadAudienceProgress(supabase, profile.id, allRows);
+
+  // Waitlist places (0114) — with the event and the person's place in the queue.
+  const { data: waitRows } = await supabase
+    .from("event_waitlist")
+    .select("id, sponsored_event_id, created_at, sponsored_events(name, event_date, start_time, timezone)")
+    .eq("profile_id", profile.id)
+    .is("promoted_at", null)
+    .is("left_at", null)
+    .is("cancelled_at", null)
+    .order("created_at");
+  const waiting = await Promise.all(
+    ((waitRows ?? []) as unknown as {
+      id: string;
+      sponsored_event_id: string;
+      created_at: string;
+      sponsored_events: Pick<SponsoredEvent, "name" | "event_date" | "start_time" | "timezone"> | null;
+    }[]).map(async (w) => ({ ...w, position: (await eventCapacity(supabase, w.sponsored_event_id))?.my_position ?? null })),
   );
 
   // Ticket proofs sit in the private bucket — each thumbnail needs its own
@@ -149,8 +124,18 @@ export default async function ParticipationsPage({
           which read as the button having done nothing. */}
       {notice === "registered" && (
         <p className="mb-5 rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
-          ✓ You&apos;re registered. Buy your ticket, then come back here and add
-          your ticket reference so your attendance can be verified.
+          ✓ You&apos;re registered. Next: answer the event&apos;s short survey below — your
+          discount code follows once your response passes our check.
+        </p>
+      )}
+      {notice === "waitlisted" && (
+        <p className="mb-5 rounded-lg bg-[var(--color-gold)]/40 px-4 py-3 text-sm text-[var(--color-ink)]">
+          {waitlistedMessage(waiting[waiting.length - 1]?.position)}
+        </p>
+      )}
+      {notice === "left-waitlist" && (
+        <p className="mb-5 rounded-lg bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
+          You&apos;ve left the waitlist.
         </p>
       )}
       {notice === "already-registered" && (
@@ -204,6 +189,61 @@ export default async function ParticipationsPage({
         </p>
       )}
 
+      {waiting.length > 0 && (
+        <div id="waitlist" className="card mb-5 scroll-mt-6 p-5">
+          <h2 className="font-semibold">On the waitlist</h2>
+          <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+            These events are full. If a place opens up it&apos;s yours automatically — we&apos;ll email you, and any
+            discount code you&apos;ve earned follows.
+          </p>
+          <ul className="mt-3 divide-y divide-black/5">
+            {waiting.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <div>
+                  <p className="font-medium">{w.sponsored_events?.name ?? "Event"}</p>
+                  <p className="text-xs text-[var(--color-ink-soft)]">
+                    {w.position ? `Number ${w.position} in the queue` : "Waiting"}
+                    {w.sponsored_events?.event_date
+                      ? ` · ${formatEventDateTime({ date: w.sponsored_events.event_date, time: w.sponsored_events.start_time, timeZone: w.sponsored_events.timezone })}`
+                      : ""}
+                  </p>
+                </div>
+                <form action={leaveWaitlist}>
+                  <input type="hidden" name="sponsored_event_id" value={w.sponsored_event_id} />
+                  <button type="submit" className="btn btn-ghost text-sm">Leave waitlist</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Event Passport (Testing notes 7 Nov): every event they've checked in
+          at, newest first. Check-in = the in-app button at the venue (0126),
+          the venue QR, or the artist/team confirming them — recorded as
+          attendance_verified_at. */}
+      {(() => {
+        const stamps = allRows
+          .filter((r) => r.attendance_verified_at || ["attendance_verified", "reward_released"].includes(r.status))
+          .sort((a, b) => String(b.attendance_verified_at ?? "").localeCompare(String(a.attendance_verified_at ?? "")));
+        return (
+          <div className="card mb-5 flex flex-wrap items-center justify-between gap-3 p-5" id="event-passport" data-testid="event-passport">
+            <div>
+              <h2 className="font-semibold">🎫 Your Event Passport</h2>
+              <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+                {stamps.length === 0
+                  ? "Check in at an event — tap Check in here when you're at the venue, or scan the QR code there — and it's stamped here."
+                  : `${stamps.length} event${stamps.length === 1 ? "" : "s"} checked in.`}{" "}
+                Check-in opens 24 hours before the event.
+              </p>
+            </div>
+            <Link href="/dashboard/passport" className="btn btn-ghost text-sm">
+              View my Event Passport
+            </Link>
+          </div>
+        );
+      })()}
+
       <div className="mb-5 flex flex-wrap gap-2">
         <TabLink
           href="/dashboard/participations"
@@ -243,12 +283,17 @@ export default async function ParticipationsPage({
           {rows.map((p) => {
             const ev = p.sponsored_events;
             return (
-              <div key={p.id} className="card p-5">
+              // Anchor for the Overview's "What's next" links.
+              <div key={p.id} id={`event-${p.id}`} className="card scroll-mt-6 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold">{ev?.name ?? "Event"}</h3>
-                      <StatusBadge status={participationBadge(p, codeByParticipation.has(p.id))} />
+                      {isCancelledEvent(ev) ? (
+                        <span className="chip bg-[var(--color-pink)] text-[var(--color-accent)]">Cancelled</span>
+                      ) : (
+                        <StatusBadge status={participationBadge(p, codeByParticipation.has(p.id))} />
+                      )}
                     </div>
                     <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
                       {[
@@ -282,6 +327,16 @@ export default async function ParticipationsPage({
                   )}
                 </div>
 
+                {isCancelledEvent(ev) && (
+                  <p className="mt-3 rounded-lg bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-ink)]">
+                    This event has been cancelled{ev?.cancel_reason ? `: ${ev.cancel_reason}` : "."} There&apos;s nothing
+                    you need to do.
+                    {codeByParticipation.has(p.id)
+                      ? " Your discount code may no longer be usable — the organiser's ticketing platform decides that."
+                      : ""}
+                  </p>
+                )}
+
                 {/* Book → selected → upload → attend → reward, with ticks
                     (3 Aug standup). */}
                 <div className="mt-4 rounded-xl border border-black/10 p-4">
@@ -289,12 +344,44 @@ export default async function ParticipationsPage({
                     steps={participationSteps(p, {
                       surveyDone: surveyDone(p),
                       hasCode: codeByParticipation.has(p.id),
+                      codeWait: codeByParticipation.has(p.id) ? null : codeWaitFor(p),
                     })}
                     rejected={p.status === "rejected"}
                     ticketHref={ticketLinks.get(p.id)}
                     ticketIsImage={isImagePath(p.ticket_proof_url)}
                   />
                 </div>
+
+                {/* In-app check-in (0126, 0129): opens 24 hours before the event, at the venue. */}
+                {(() => {
+                  if (!ev || isCancelledEvent(ev)) return null;
+                  if (!["confirmed", "completed"].includes(String(ev.status))) return null;
+                  if (!["registered", "ticket_uploaded"].includes(p.status) || p.attendance_verified_at) return null;
+                  const radius = ev.checkin_radius_m ?? DEFAULT_CHECKIN_RADIUS_M;
+                  const win = checkInWindow(ev);
+                  if (win.state === "closed") return null;
+                  if (win.state === "early") {
+                    return (
+                      <p className="mt-4 text-sm text-[var(--color-ink-soft)]">
+                        📍 Check-in opens 24 hours before the event. Then, when you&apos;re at the venue
+                        {hasVenueLocation(ev) ? ` (within ${formatMiles(radius)})` : ""}, tap Check in here — or scan the QR
+                        code there.
+                      </p>
+                    );
+                  }
+                  if (!hasVenueLocation(ev)) {
+                    return (
+                      <p className="mt-4 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm">
+                        📍 Check-in is open! Scan the QR code at the venue to check in.
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="mt-4">
+                      <CheckInButton participationId={p.id} radiusM={radius} eventDate={ev.event_date} />
+                    </div>
+                  );
+                })()}
 
                 {ev?.reward_rules && (
                   <div className="mt-3 rounded-xl bg-[var(--color-mist)] px-3 py-2 text-sm">
@@ -304,9 +391,7 @@ export default async function ParticipationsPage({
                     {ev.reward_rules}
                     {ev.participation_deadline && (
                       <span className="mt-1 block text-xs text-[var(--color-ink-soft)]">
-                        Participation deadline: {formatDateTime(ev.participation_deadline)}
-                        {" · "}Selection to be confirmed by:{" "}
-                        {formatDateTime(addDays(ev.participation_deadline, 7))}
+                        Register by: {formatDateTime(ev.participation_deadline)}
                       </span>
                     )}
                   </div>
@@ -330,6 +415,7 @@ export default async function ParticipationsPage({
                               ✓ {t.kind === "pre_event" ? "Pre-event" : "Post-event"} survey
                               completed — thank you!
                               {!codeByParticipation.has(p.id) &&
+                                !codeWaitFor(p) &&
                                 " Your discount code appears here as soon as it's released."}
                             </p>
                           ) : (
@@ -353,6 +439,32 @@ export default async function ParticipationsPage({
                         </div>
                       );
                     })}
+
+                {(() => {
+                  // Answered, no code: say plainly what happens next.
+                  if (codeByParticipation.has(p.id) || !surveyDone(p)) return null;
+                  const wait = codeWaitFor(p);
+                  if (!wait) return null;
+                  const copy: Record<CodeWait, { tone: string; text: string }> = {
+                    review: {
+                      tone: "bg-[var(--color-gold)]/40",
+                      text: "⏳ Your survey response is under review. We'll get back to you shortly — if everything is fine, your discount code will be emailed to you and will appear in My rewards. There's nothing you need to do.",
+                    },
+                    setup: {
+                      tone: "bg-[var(--color-sage)]/60",
+                      text: "✓ Your response passed. Your discount code is being set up — we'll email it to you as soon as it's issued, and it will appear in My rewards.",
+                    },
+                    declined: {
+                      tone: "bg-[var(--color-mist)]",
+                      text: "We reviewed your survey response and weren't able to approve it, so no discount code was issued for it. If you think that's wrong, tell us using the Feedback button.",
+                    },
+                  };
+                  return (
+                    <p className={`mt-4 rounded-xl px-4 py-3 text-sm text-[var(--color-ink)] ${copy[wait].tone}`} data-testid="code-wait" data-reason={wait}>
+                      {copy[wait].text}
+                    </p>
+                  );
+                })()}
 
                 {(() => {
                   const c = codeByParticipation.get(p.id);
@@ -380,42 +492,12 @@ export default async function ParticipationsPage({
                   );
                 })()}
 
-                {/* Not yet selected — nothing to do until the sponsor confirms who's in. */}
-                {p.status === "registered" && !p.selected && (
+                {/* Registered, survey not answered yet (Testing notes 7 Nov: no draw or
+                    ticket upload any more — the survey is the next step). */}
+                {p.status === "registered" && !surveyDone(p) && !codeByParticipation.has(p.id) && (
                   <p className="mt-4 text-sm text-[var(--color-ink-soft)]">
-                    ⏳ You&apos;re registered. We&apos;ll email you if you&apos;re
-                    selected for the reward — it&apos;ll also show here.
+                    ⏳ You&apos;re registered — answer the survey above to get your discount code.
                   </p>
-                )}
-
-                {/* Next step — only relevant once selection is confirmed. */}
-                {p.status === "registered" && p.selected && (
-                  <form action={uploadTicketProof} className="mt-4 space-y-3">
-                    <input type="hidden" name="id" value={p.id} />
-                    <div>
-                      <p className="field-label">
-                        Next Step: upload your ticket proof if and after your
-                        selection has been confirmed
-                      </p>
-                      {p.selected_at && (
-                        <p className="field-hint">
-                          Upload by {formatDateTime(addDays(p.selected_at, 7))}
-                        </p>
-                      )}
-                    </div>
-                    <FileDrop
-                      name="ticket_file"
-                      accept="image/*,application/pdf"
-                      allowedTypes={null}
-                      maxBytes={MAX_ATTACHMENT_BYTES}
-                      preview={false}
-                      label="Upload your ticket (PDF or photo)"
-                      hint={ATTACHMENT_HINT}
-                    />
-                    <button type="submit" className="btn btn-primary">
-                      Upload ticket
-                    </button>
-                  </form>
                 )}
 
                 {p.status === "ticket_uploaded" && (
@@ -425,9 +507,10 @@ export default async function ParticipationsPage({
                   </p>
                 )}
 
-                {p.status === "attendance_verified" && !codeByParticipation.has(p.id) && (
+                {p.status === "attendance_verified" && !codeByParticipation.has(p.id) && !surveyDone(p) && (
                   <p className="mt-4 text-sm text-[var(--color-purple-deep)]">
-                    🎉 Attendance verified — complete the survey to receive your discount code.
+                    🎉 You&apos;re checked in — this event is now in your Event Passport. Complete the survey to receive
+                    your discount code.
                   </p>
                 )}
 
@@ -446,13 +529,26 @@ export default async function ParticipationsPage({
 
                 {/* Marketing consent. The payout-details consent went with the
                     cash reward (9 Oct standup: rewards are discount codes). */}
-                {p.selected && (
+                {/* Everyone registered can change this — not just "selected"
+                    people (selection is gone; marketing unsubscribe pages point
+                    here to opt back in, 0116). */}
+                {p.status !== "rejected" && partnerMarketingAll && (
+                  <p className="mt-4 rounded-xl border border-black/10 p-4 text-sm text-[var(--color-ink-soft)]">
+                    You&apos;re signed up for newsletters &amp; promotions from our partner brands. You can turn that
+                    off any time in your{" "}
+                    <Link href="/dashboard/profile#partner-marketing" className="underline">
+                      profile
+                    </Link>
+                    .
+                  </p>
+                )}
+                {p.status !== "rejected" && !partnerMarketingAll && (
                   <form
                     action={provideConsent}
                     className="mt-4 grid gap-2 rounded-xl border border-black/10 p-4 text-sm"
                   >
                     <input type="hidden" name="id" value={p.id} />
-                    <p className="font-semibold">You&apos;ve been selected 🎯</p>
+                    <p className="font-semibold">Hear from our partner brands</p>
                     <label className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -460,9 +556,12 @@ export default async function ParticipationsPage({
                         defaultChecked={p.newsletter_opt_in}
                         className="h-4 w-4"
                       />
-                      Sign me up for the partner&apos;s newsletter &amp;
-                      promotions
+                      Sign me up for newsletters &amp; promotions from all Live En Synergy partner brands
                     </label>
+                    <p className="text-xs text-[var(--color-ink-soft)]">
+                      One choice for every brand whose events you join. Turn it off any time in your profile, or with
+                      the unsubscribe link in any email.
+                    </p>
                     <div>
                       <button type="submit" className="btn btn-ghost text-sm">
                         Save preferences
@@ -481,31 +580,18 @@ export default async function ParticipationsPage({
           A few quick things to note
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[var(--color-ink-soft)]">
+          <li>Answer each event&apos;s short survey here once it opens — the button appears on the event.</li>
           <li>
-            You&apos;ll be notified by email if you&apos;re selected for the
-            reward — it&apos;ll also show on your Overview page when you log
-            in to the Live·En·Synergy website.
+            We check every response. When yours passes, your discount code shows on the event and under My rewards,
+            and we email it to you.
           </li>
+          <li>Use the code when you buy your ticket on the event&apos;s ticketing site, before it expires.</li>
           <li>
-            Selection happens within one week of the participation deadline.
-            For example, if the participation deadline is 1 Jan 2026,
-            selection is carried out before 8 Jan 2026 and selected
-            participants are informed accordingly. If you don&apos;t hear
-            anything by then, please assume you weren&apos;t selected on that
-            occasion.
+            On the day, check in when you&apos;re at the venue: tap <strong>Check in</strong> on the event here (your
+            phone shares its location once), or scan the QR code at the venue. Every event you check in at is added to
+            your Event Passport above. Check-in opens 24 hours before the event, and works once you're within about 0.3 miles of the venue.
           </li>
-          <li>
-            If you&apos;re selected, buy your ticket as you normally would and
-            upload the ticket proof. Your ticket upload window is open for one
-            week (e.g. until 15 Jan 2026) — after that it expires and the spot
-            is offered to someone else.
-          </li>
-          <li>
-            Attend the event and confirm your presence — either by scanning a
-            QR code at the venue, or the artist confirming directly when your
-            ticket is scanned. The method for each event is noted on its event
-            details.
-          </li>
+          <li>Your personal details are never shared with any partner without your consent.</li>
         </ul>
       </div>
     </div>

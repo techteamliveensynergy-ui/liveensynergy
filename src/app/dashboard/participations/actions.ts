@@ -86,19 +86,33 @@ export async function uploadTicketProof(formData: FormData) {
   redirect("/dashboard/participations?notice=upload-success");
 }
 
-/** Audience records consent and that they've supplied payout details. */
+/**
+ * The partner newsletter & promotions tick. It is one choice for every partner
+ * brand (0119): ticking turns it on for all the events they are in and the
+ * ones they join later. It is only shown while off; switching it off is in the
+ * profile. If 0119 isn't applied yet this falls back to the old per-event tick
+ * so the screen keeps working.
+ */
 export async function provideConsent(formData: FormData) {
   const { supabase, userId } = await requireUser();
   const id = str(formData.get("id"));
   if (!id) return;
+  const on = formData.get("newsletter_opt_in") ? true : false;
+
+  if (on) {
+    const { data, error } = await supabase.rpc("set_partner_marketing_all", { p_on: true });
+    if (!error && (data as { ok?: boolean } | null)?.ok) {
+      revalidatePath("/dashboard/participations");
+      revalidatePath("/dashboard/profile");
+      return;
+    }
+  }
 
   await supabase
     .from("participations")
     // Newsletter only. bank_details_provided belonged to the cash payout and
     // is left as recorded; the form no longer offers it.
-    .update({
-      newsletter_opt_in: formData.get("newsletter_opt_in") ? true : false,
-    })
+    .update({ newsletter_opt_in: on })
     .eq("id", id)
     .eq("audience_profile_id", userId);
 
@@ -125,4 +139,81 @@ export async function withdrawParticipation(formData: FormData) {
     .eq("audience_profile_id", userId)
     .is("selected", false);
   revalidatePath("/dashboard/participations");
+}
+
+export type LocationCheckInResult = {
+  result:
+    | "verified"
+    | "already"
+    | "too_far"
+    | "low_accuracy"
+    | "invalid_location"
+    | "no_venue"
+    | "too_early"
+    | "too_late"
+    | "event_not_live"
+    | "not_registered"
+    | "not_found"
+    | "rate_limited"
+    | "signed_out"
+    | "error";
+  distance_m?: number | null;
+  radius_m?: number | null;
+  accuracy_m?: number | null;
+  max_accuracy_m?: number | null;
+  event_date?: string | null;
+};
+
+/**
+ * In-app check-in (0126): the phone's location goes to check_in_at_location(),
+ * which decides — distance to the venue, precision of the reading, the event's
+ * own day — and records the attempt. Called directly from <CheckInButton>, not
+ * as a form action, because the location is only known in the browser.
+ */
+export async function checkInWithLocation(
+  participationId: string,
+  lat: number,
+  lng: number,
+  accuracy: number,
+): Promise<LocationCheckInResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { result: "signed_out" };
+  if (!/^[0-9a-f-]{36}$/i.test(String(participationId))) return { result: "not_found" };
+
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const { data, error } = await supabase.rpc("check_in_at_location", {
+    p_participation_id: participationId,
+    p_lat: num(lat),
+    p_lng: num(lng),
+    p_accuracy_m: num(accuracy),
+  });
+  if (error || !data) {
+    console.error("[checkInWithLocation] rpc failed", error?.message);
+    return { result: "error" };
+  }
+  const out = data as LocationCheckInResult & { event_name?: string };
+
+  if (out.result === "verified") {
+    await notify({
+      eventKey: "participation.verified",
+      recipientProfileId: user.id,
+      link: "/dashboard/participations",
+      variables: { event_name: out.event_name ?? "your event" },
+    });
+  }
+  if (out.result === "verified" || out.result === "already") {
+    revalidatePath("/dashboard/participations");
+    revalidatePath("/dashboard");
+  }
+  return {
+    result: out.result,
+    distance_m: out.distance_m ?? null,
+    radius_m: out.radius_m ?? null,
+    accuracy_m: out.accuracy_m ?? null,
+    max_accuracy_m: out.max_accuracy_m ?? null,
+    event_date: out.event_date ?? null,
+  };
 }

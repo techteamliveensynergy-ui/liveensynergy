@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/profile";
+import { publicOrigin } from "@/lib/public-origin";
 import { notify } from "@/lib/notifications";
-import { uploadImage } from "@/lib/storage";
-import { normaliseUrl } from "@/lib/urls";
-import { draftCampaignInvoice } from "@/lib/billing-server";
+import { uploadImage, uploadPrivateFile } from "@/lib/storage";
+import { normaliseUrl, type NormalisedUrl } from "@/lib/urls";
+import { applyOrderFormTermsToInvoice } from "@/lib/billing-server";
 import { formatGbp } from "@/lib/billing";
 import { INVOICE } from "@/lib/constants";
 import { missingForSend, vatFor, type SurveyType } from "@/lib/order-forms";
-import type { InvoiceLine } from "@/lib/types";
 
 export interface OrderFormState {
   error?: string;
@@ -38,7 +38,7 @@ function orderFormLink(id: string): string {
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   return origin
     ? `${origin}/order-forms/${id}`
-    : "your Live·En·Synergy dashboard, under Campaigns";
+    : "your Live En Synergy dashboard, under Campaigns";
 }
 
 /**
@@ -79,9 +79,16 @@ export async function saveOrderForm(
 
   const { data: existing } = await supabase
     .from("campaign_order_forms")
-    .select("id, status, media_image_urls")
+    .select("id, status, media_image_urls, attachment_path, attachment_name, attachment_size")
     .eq("campaign_id", campaignId)
-    .maybeSingle<{ id: string; status: string; media_image_urls: string[] }>();
+    .maybeSingle<{
+      id: string;
+      status: string;
+      media_image_urls: string[];
+      attachment_path?: string | null;
+      attachment_name?: string | null;
+      attachment_size?: number | null;
+    }>();
   if (existing?.status === "approved") {
     return { error: "This order form has been approved by the brand, so it can no longer be changed." };
   }
@@ -116,7 +123,7 @@ export async function saveOrderForm(
   }
   const margin = campaign.package_platform_margin_gbp != null ? Number(campaign.package_platform_margin_gbp) : null;
   if (fee != null && margin != null && fee <= margin) {
-    return { error: `The campaign fee must be more than the platform margin (${formatGbp(margin)}).` };
+    return { error: `The campaign fee must be more than ${formatGbp(margin)} for this package.` };
   }
 
   // --- Media (large imagery for the brand's review screen)
@@ -127,9 +134,50 @@ export async function saveOrderForm(
     if (up.error) return { error: `Image upload failed: ${up.error}` };
     if (up.url) uploaded.push(up.url);
   }
+
+  // --- The one attachment (0125): keep it, replace it, or remove it. The
+  // original file name is kept for the download. A database without 0125 simply
+  // never has the columns, so nothing here is written then.
+  let attachment: { attachment_path: string | null; attachment_name: string | null; attachment_size: number | null } | null =
+    existing && "attachment_path" in existing
+      ? {
+          attachment_path: existing.attachment_path ?? null,
+          attachment_name: existing.attachment_name ?? null,
+          attachment_size: existing.attachment_size ?? null,
+        }
+      : null;
+  const newAttachment = formData.get("attachment");
+  const removeAttachment = formData.get("attachment_remove") === "1";
+  if (newAttachment instanceof File && newAttachment.size > 0) {
+    const up = await uploadPrivateFile(newAttachment, "order-form-files", { supabase, userId });
+    if (up.error || !up.path) return { error: `Attachment upload failed: ${up.error ?? "try again"}` };
+    attachment = { attachment_path: up.path, attachment_name: newAttachment.name.slice(0, 255), attachment_size: newAttachment.size };
+  } else if (removeAttachment) {
+    attachment = { attachment_path: null, attachment_name: null, attachment_size: null };
+  }
   const surveyType = str(formData.get("survey_type"));
-  const surveyLink = normaliseUrl(formData.get("draft_survey_link"), "The draft survey link");
+  // A survey picked from the campaign's own surveys arrives as "survey:<id>".
+  // It becomes that survey's preview link (0143): an unguessable address that
+  // opens the survey as a participant sees it — draft or published, no sign-in,
+  // nothing saved, no way into the admin portal — which the admin can share
+  // with the brand or colleagues.
+  const ownSurveyPath = async (v: FormDataEntryValue | null) => {
+    const m = String(v ?? "").trim().match(/^survey:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if (!m) return null;
+    const { data: token } = await supabase.rpc("survey_preview_token", { p_template_id: m[1] });
+    return token ? ({ url: `${publicOrigin()}/survey-preview/${token}` } as NormalisedUrl) : ({ error: "That survey no longer exists — pick another." } as NormalisedUrl);
+  };
+  const surveyLink =
+    (await ownSurveyPath(formData.get("draft_survey_link"))) ??
+    normaliseUrl(formData.get("draft_survey_link"), "The pre-event survey link");
   if (surveyLink.error) return { error: surveyLink.error };
+  // Post-event survey (Testing notes 7 Nov) — needs 0117.
+  const postLink =
+    (await ownSurveyPath(formData.get("post_survey_link"))) ??
+    normaliseUrl(formData.get("post_survey_link"), "The post-event survey link");
+  if (postLink.error) return { error: postLink.error };
+  const eventLink = normaliseUrl(formData.get("event_link"), "The event link");
+  if (eventLink.error) return { error: eventLink.error };
   const videoLink = normaliseUrl(formData.get("media_video_url"), "The video link");
   if (videoLink.error) return { error: videoLink.error };
 
@@ -150,17 +198,22 @@ export async function saveOrderForm(
     event_reference: str(formData.get("event_reference")),
     event_date: str(formData.get("event_date")),
     event_venue: str(formData.get("event_venue")),
+    event_capacity: int(formData.get("event_capacity")),
+    event_link: eventLink.url,
     event_location: str(formData.get("event_location")),
     approx_participants: int(formData.get("approx_participants")),
     survey_type: surveyType && (SURVEY_TYPES as string[]).includes(surveyType) ? (surveyType as SurveyType) : null,
     survey_question_count: int(formData.get("survey_question_count")),
     research_questions: str(formData.get("research_questions")),
     draft_survey_link: surveyLink.url,
+    post_survey_link: postLink.url,
     discount_reward: str(formData.get("discount_reward")),
     rewards_available: int(formData.get("rewards_available")),
     redemption_arrangements: str(formData.get("redemption_arrangements")),
     social_media_details: str(formData.get("social_media_details")),
     other_details: str(formData.get("other_details")),
+    ...(formData.has("dpa_details") ? { dpa_details: str(formData.get("dpa_details")) } : {}),
+    ...(attachment ?? {}),
     media_image_urls: [...keep, ...uploaded].slice(0, 8),
     media_video_url: videoLink.url,
     campaign_package_id: str(formData.get("campaign_package_id")),
@@ -259,50 +312,24 @@ async function syncCampaignBilling(
     if (error) return `Couldn't update the campaign budget: ${error.message}`;
   }
 
-  let { data: draft } = await supabase
+  // The invoice itself is created when the brand approves the order form
+  // (client, 8 Dec) — approveOrderForm(). Before that there is normally no
+  // invoice; if an older campaign already has a draft, keep it in step.
+  const { data: draft } = await supabase
     .from("invoices")
     .select("id")
     .eq("campaign_id", campaign.id)
     .eq("kind", "campaign_package")
     .eq("status", "draft")
     .maybeSingle<{ id: string }>();
-  if (!draft) {
-    const drafted = await draftCampaignInvoice(supabase, campaign.id);
-    if (!drafted.ok) return `Couldn't draft the invoice: ${drafted.error}`;
-    if (drafted.invoiceId) draft = { id: drafted.invoiceId };
-  }
   if (!draft) return null;
-
-  let packageName = campaign.campaign_packages?.name ?? null;
-  if (packageId && packageId !== campaign.campaign_package_id) {
-    const { data: pkg } = await supabase
-      .from("campaign_packages")
-      .select("name")
-      .eq("id", packageId)
-      .maybeSingle<{ name: string }>();
-    packageName = pkg?.name ?? null;
-  }
-  const line: InvoiceLine = {
-    kind: "package",
-    description: `${packageName ? `Partnership package: ${packageName}` : "Partnership campaign"} (${campaign.reference})`,
-    net_gbp: fee,
-    vat_rate: vat === 0 ? 0 : INVOICE.vatRate,
-    vat_gbp: vat,
-    total_gbp: total,
-  };
-  const { error } = await supabase
-    .from("invoices")
-    .update({
-      lines: [line],
-      subtotal_gbp: fee,
-      vat_gbp: vat,
-      amount_gbp: total,
-      due_date: paymentDate,
-    })
-    .eq("id", draft.id)
-    .eq("status", "draft");
-  if (error) return `Couldn't update the draft invoice: ${error.message}`;
-  return null;
+  return applyOrderFormTermsToInvoice(supabase, draft.id, {
+    campaignReference: campaign.reference,
+    packageId,
+    fee,
+    vat,
+    paymentDate,
+  });
 }
 
 /** Pulls a sent form back to draft so it can be reworked before the brand approves. */

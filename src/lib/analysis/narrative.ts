@@ -49,7 +49,7 @@ export interface AnalysisNarrative {
 
 /** The playground's own system prompt. Lives here, server-side — the page
  *  only adds optional extra instructions on top. */
-const SYSTEM_PROMPT = `You are the insights analyst for Live·En·Synergy, a UK platform where brands partner with live events (gigs, festivals, conferences) and the audience answers short pre- and post-event surveys in return for discount codes.
+const SYSTEM_PROMPT = `You are the insights analyst for Live En Synergy, a UK platform where brands partner with live events (gigs, festivals, conferences) and the audience answers short pre- and post-event surveys in return for discount codes.
 
 You write the survey report a brand receives after its partnered event. Write for a marketing manager: plain British English, short paragraphs, concrete, no jargon, no hype.
 
@@ -58,7 +58,7 @@ Rules:
 - Quotes may come only from the "samples" of written answers, word for word, and must stay anonymous.
 - Say how many people answered when a finding rests on a small number (under 30), and treat it as indicative.
 - Connect findings to the brand's partnership: awareness, perception, purchase intent, fit between the brand and the event's audience.
-- Each section may chart up to three columns by their id (e.g. "c3"), choosing the ones that best support its point. Only use ids that exist.
+- Each section may chart up to three columns by their id (e.g. "c3"), choosing the ones that best support its point. Only use ids that exist. Chart each column at most ONCE in the whole report — a section that refers back to a figure already charted should give no chart for it.
 - 3 to 6 sections. 3 to 6 recommendations, each one sentence, actionable for the brand's next partnership.
 - caveats: data limitations worth stating (sample size, skipped questions, self-selection). Empty if none matter.`;
 
@@ -109,7 +109,17 @@ const SCHEMA = {
 
 export class AnalysisError extends Error {}
 
-export async function writeNarrative(ctx: AnalysisContext, figures: AnalysisFigures): Promise<AnalysisNarrative> {
+/**
+ * One structured call to the OpenAI Responses API: a system + user prompt in,
+ * JSON matching `schema` out. Shared by the playground report and the
+ * automatic Campaign Performance Report (0127).
+ */
+export async function requestStructured<T>(
+  system: string,
+  user: string,
+  name: string,
+  schema: Record<string, unknown>,
+): Promise<T> {
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new AnalysisError("OpenAI isn't set up yet (OPENAI_API_KEY).");
 
@@ -121,10 +131,10 @@ export async function writeNarrative(ctx: AnalysisContext, figures: AnalysisFigu
       // Don't keep the request on OpenAI's side for later retrieval.
       store: false,
       input: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: userPrompt(ctx, figures) },
+        { role: "system", content: system },
+        { role: "user", content: user },
       ],
-      text: { format: { type: "json_schema", name: "survey_report", schema: SCHEMA, strict: true } },
+      text: { format: { type: "json_schema", name, schema, strict: true } },
     }),
     signal: AbortSignal.timeout(240_000),
   });
@@ -144,14 +154,42 @@ export async function writeNarrative(ctx: AnalysisContext, figures: AnalysisFigu
   const text = body?.output_text ?? parts.find((p) => p.type === "output_text")?.text;
   if (!text) throw new AnalysisError("OpenAI returned no report.");
 
-  let parsed: AnalysisNarrative;
   try {
-    parsed = JSON.parse(text) as AnalysisNarrative;
+    return JSON.parse(text) as T;
   } catch {
     throw new AnalysisError("OpenAI's report couldn't be read.");
   }
+}
+
+export async function writeNarrative(ctx: AnalysisContext, figures: AnalysisFigures): Promise<AnalysisNarrative> {
+  const parsed = await requestStructured<AnalysisNarrative>(
+    SYSTEM_PROMPT,
+    userPrompt(ctx, figures),
+    "survey_report",
+    SCHEMA as unknown as Record<string, unknown>,
+  );
   // Charts may only point at figures we computed.
   const ids = new Set(figures.columns.map((c) => c.id));
-  parsed.sections = parsed.sections.map((s) => ({ ...s, charts: s.charts.filter((c) => ids.has(c)).slice(0, 3) }));
+  parsed.sections = uniqueCharts(
+    parsed.sections.map((s) => ({ ...s, charts: s.charts.filter((c) => ids.has(c)).slice(0, 3) })),
+  );
   return parsed;
+}
+
+/**
+ * Each chart once per report, under the first section that uses it (QA 8 Nov:
+ * the same charts repeated section after section). Applied when the report is
+ * written and again when it is shown, so reports saved before this read the
+ * same way.
+ */
+export function uniqueCharts(sections: ReportSection[]): ReportSection[] {
+  const seen = new Set<string>();
+  return sections.map((s) => ({
+    ...s,
+    charts: (s.charts ?? []).filter((c) => {
+      if (seen.has(c)) return false;
+      seen.add(c);
+      return true;
+    }),
+  }));
 }

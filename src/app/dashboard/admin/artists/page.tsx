@@ -114,9 +114,9 @@ export default async function AdminArtistsPage({ searchParams }: { searchParams:
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 text-sm">
-                  <span>
+                  <Link href={`/dashboard/admin/events?tab=listings&owner=${p.profile_id}`} className="underline">
                     <span className="font-semibold">{mine.length}</span> listing{mine.length === 1 ? "" : "s"} ({available} open)
-                  </span>
+                  </Link>
                   <span>
                     <span className="font-semibold">{myDeals.length}</span> partnership{myDeals.length === 1 ? "" : "s"} · {live} live
                   </span>

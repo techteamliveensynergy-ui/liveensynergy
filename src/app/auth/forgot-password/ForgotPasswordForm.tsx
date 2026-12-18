@@ -14,7 +14,8 @@ function SubmitButton() {
   );
 }
 
-export function ForgotPasswordForm() {
+/** `returnTo`: a survey to land back on once the new password is set. */
+export function ForgotPasswordForm({ returnTo = null }: { returnTo?: string | null } = {}) {
   const [state, formAction] = useActionState<AuthState, FormData>(
     requestPasswordReset,
     {},
@@ -30,6 +31,7 @@ export function ForgotPasswordForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      {returnTo && <input type="hidden" name="next" value={returnTo} />}
       {state.error && (
         <p className="rounded-lg bg-[var(--color-pink)] px-3 py-2 text-sm text-[var(--color-accent)]">
           {state.error}

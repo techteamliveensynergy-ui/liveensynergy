@@ -30,33 +30,45 @@ export interface ProgressStep {
  * survey (0075) left the participation at attendance_verified, so the last
  * step stayed open while the code was already under My rewards.
  */
+/** Why a surveyed participant has no code yet (see codeWaitFor on My events). */
+export type CodeWait = "review" | "declined" | "setup";
+
+const CODE_WAIT_HINT: Record<CodeWait, string> = {
+  review: "Your survey response is under review — we'll get back to you shortly",
+  declined: "Your survey response wasn't approved, so no code was issued for it",
+  setup: "Your response passed — your code is being set up and will be emailed to you",
+};
+
 export function participationSteps(
   p: Participation,
-  extra: { surveyDone?: boolean; hasCode?: boolean } = {},
+  extra: { surveyDone?: boolean; hasCode?: boolean; codeWait?: CodeWait | null } = {},
 ): ProgressStep[] {
-  const verified = ["attendance_verified", "reward_released"].includes(p.status);
+  const verified = ["attendance_verified", "reward_released"].includes(p.status) || Boolean(p.attendance_verified_at);
   const rewarded = p.status === "reward_released" || Boolean(extra.hasCode);
   const surveyed = Boolean(extra.surveyDone) || rewarded;
-  // Attendance can be verified at the venue without a ticket upload; a
-  // verified attendee has evidently got past the ticket step.
-  const uploaded =
-    Boolean(p.ticket_proof_url) ||
-    p.status === "ticket_uploaded" ||
-    verified;
 
-  const done = [true, p.selected || verified, uploaded, verified, surveyed, rewarded];
+  // The current model (Testing notes 7 Nov): no selection draw and no ticket
+  // upload — the code comes from the survey (0075), and checking in at the
+  // venue is what puts the event in their Event Passport.
+  const done = [true, surveyed, rewarded, verified];
   const labels: { label: string; hint?: string }[] = [
     { label: "Registered", hint: "You signed up for this event" },
-    { label: "Selected", hint: "The Live·En·Synergy team chooses who takes part — we'll email you" },
-    { label: "Ticket uploaded", hint: "Upload your ticket as proof" },
-    { label: "Attended", hint: "Scan the QR code at the venue" },
-    { label: "Survey", hint: "Answer the event's short survey — the button appears under My events when it opens" },
+    { label: "Survey", hint: "Answer the event's short survey — the button is below when it's open" },
     {
       label: "Discount code",
-      hint: "Released once your survey passes our quality check and the event's discount codes are confirmed — then it's under My rewards",
+      hint: "Released once your survey passes our quality check — then it's under My rewards and we email it to you",
+    },
+    {
+      label: "Checked in",
+      hint: "Tap Check in here when you're at the venue (or scan the QR code there) — it adds this event to your Event Passport. Opens 24 hours before the event.",
     },
   ];
 
+  // Survey done, no code yet: say why (QA 6 Nov).
+  if (surveyed && !rewarded && extra.codeWait) {
+    labels[1] = { ...labels[1], hint: extra.codeWait === "review" ? "Done — your response is under review" : "Done" };
+    labels[2] = { ...labels[2], hint: CODE_WAIT_HINT[extra.codeWait] };
+  }
   const firstPending = done.indexOf(false);
 
   return labels.map((l, i) => ({
@@ -102,8 +114,8 @@ export function ParticipationProgress({
   if (rejected) {
     return (
       <p className="rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm text-[var(--color-ink-soft)]">
-        You weren&apos;t selected for the reward this time — thanks for
-        registering.
+        This registration wasn&apos;t accepted — thanks for your interest.
+        Questions? Message the Live En Synergy team.
       </p>
     );
   }
@@ -171,6 +183,11 @@ export function ParticipationProgress({
       {!compact && current?.hint && (
         <p className="mt-2.5 text-center text-xs text-[var(--color-ink-soft)]">
           Next: {current.hint}
+        </p>
+      )}
+      {!compact && !current && steps[steps.length - 1]?.state === "done" && (
+        <p className="mt-2.5 text-center text-xs font-medium text-[var(--color-olive-deep)]">
+          Your discount code is ready — it&apos;s under My rewards. Use it when you book your ticket.
         </p>
       )}
 

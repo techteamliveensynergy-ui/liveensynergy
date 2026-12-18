@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { requireProfile } from "@/lib/profile";
+import { needsGoogleCompletion } from "@/lib/google-auth";
 import { createClient } from "@/lib/supabase/server";
 import { navForRole } from "@/lib/dashboard-nav";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -9,6 +10,7 @@ import { PUBLIC_PROFILE_PATH } from "@/lib/public-profiles";
 import { Suspense } from "react";
 import { EmailConfirmedNotice } from "@/components/EmailConfirmedNotice";
 import { VerifyEmailOverlay } from "@/components/VerifyEmailOverlay";
+import { ViewerTimeZoneCookie } from "@/components/ViewerTimeZoneCookie";
 
 const WORKSPACE_TABLE: Partial<
   Record<string, { table: string; name: string; category: string }>
@@ -27,6 +29,8 @@ export default async function DashboardLayout({
 
   // No profile row yet, or onboarding not finished → route to onboarding.
   if (!profile) redirect("/onboarding");
+  // A Google sign-up that stopped before choosing a role / accepting the Terms.
+  if (needsGoogleCompletion(user, profile)) redirect("/auth/complete?next=/dashboard");
 
   // Deactivated accounts can't use the dashboard.
   if (!profile.is_active) {
@@ -39,7 +43,7 @@ export default async function DashboardLayout({
           <h1 className="mt-3 font-display text-xl font-bold text-[var(--color-ink)]">Account deactivated</h1>
           <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
             Your account has been deactivated. If you think this is a mistake,
-            please contact the Live·En·Synergy team.
+            please contact the Live En Synergy team.
           </p>
           <form action="/auth/sign-out" method="post" className="mt-5">
             <button type="submit" className="btn btn-ghost">
@@ -63,18 +67,26 @@ export default async function DashboardLayout({
 
   const supabase = await createClient();
 
-  let workspaceName: string | undefined;
-  let workspaceSubtitle: string | undefined;
+  // The sidebar's workspace card and unread count are independent — fetched
+  // together rather than one after the other (one round trip, not two).
   const workspace = WORKSPACE_TABLE[profile.role];
-  if (workspace) {
-    const { data } = await supabase
-      .from(workspace.table)
-      .select(`${workspace.name}, ${workspace.category}`)
-      .eq("profile_id", profile.id)
-      .maybeSingle<Record<string, string | null>>();
-    workspaceName = data?.[workspace.name] ?? undefined;
-    workspaceSubtitle = data?.[workspace.category] ?? undefined;
-  }
+  const [workspaceRes, unreadRes] = await Promise.all([
+    workspace
+      ? supabase
+          .from(workspace.table)
+          .select(`${workspace.name}, ${workspace.category}`)
+          .eq("profile_id", profile.id)
+          .maybeSingle<Record<string, string | null>>()
+      : Promise.resolve({ data: null as Record<string, string | null> | null }),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_profile_id", profile.id)
+      .is("read_at", null),
+  ]);
+  const workspaceName = workspace ? (workspaceRes.data?.[workspace.name] ?? undefined) : undefined;
+  const workspaceSubtitle = workspace ? (workspaceRes.data?.[workspace.category] ?? undefined) : undefined;
+  const unreadCount = unreadRes.count;
 
   // Audience and admin have no public page, so the card stays unlinked.
   const publicPath = PUBLIC_PROFILE_PATH[profile.role];
@@ -82,14 +94,9 @@ export default async function DashboardLayout({
     ? `/${publicPath}/${profile.id}`
     : null;
 
-  const { count: unreadCount } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("recipient_profile_id", profile.id)
-    .is("read_at", null);
 
   return (
-    <div className="min-h-screen bg-[var(--color-mist)] md:flex">
+    <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)] md:flex">
       <Sidebar
         nav={nav}
         roleLabel={ROLE_LABELS[profile.role]}
@@ -116,6 +123,7 @@ export default async function DashboardLayout({
           layout rather than the root one so the public marketing pages, which
           are static and don't need it, stay that way. */}
       {!emailUnverified && <FeedbackWidget />}
+      <ViewerTimeZoneCookie />
     </div>
   );
 }

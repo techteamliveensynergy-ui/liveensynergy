@@ -5,6 +5,7 @@ import { EmptyState, MetricTile, PageHeader, StatusBadge } from "@/components/da
 import { formatDate } from "@/lib/format";
 import { averageSeconds, countedResponses, formatDuration, type SurveyTemplateStats } from "@/lib/survey-results";
 import { campaignLabel } from "@/lib/campaign-requests";
+import { brandSurveyDataStatus, type BrandSurveyDataStatus } from "@/lib/brand-survey-data";
 
 export const metadata = { title: "Reporting & analysis · Admin" };
 
@@ -37,6 +38,12 @@ export default async function AdminReportsPage() {
   ]);
 
   const templates = (templateRows ?? []) as unknown as TemplateRow[];
+  // Can each campaign's brand see its survey yet? (0138: once it closes, or shared early.)
+  const access = new Map<string, BrandSurveyDataStatus | null>(
+    await Promise.all(
+      templates.filter((t) => t.campaigns).map(async (t) => [t.id, await brandSurveyDataStatus(supabase, t.id)] as const),
+    ),
+  );
   const stats = new Map(((statRows ?? []) as SurveyTemplateStats[]).map((s) => [s.template_id, s]));
   const totals = [...stats.values()].reduce(
     (t, s) => ({
@@ -81,6 +88,7 @@ export default async function AdminReportsPage() {
                 <th className="px-4 py-3 text-right font-medium">Rejected</th>
                 <th className="px-4 py-3 text-right font-medium">Avg time</th>
                 <th className="px-4 py-3 font-medium">Latest</th>
+                <th className="px-4 py-3 font-medium">Brand</th>
                 <th className="px-4 py-3 font-medium">Open</th>
               </tr>
             </thead>
@@ -116,6 +124,22 @@ export default async function AdminReportsPage() {
                     </td>
                     <td className="px-4 py-3 text-xs text-[var(--color-ink-soft)]">
                       {s?.last_response_at ? formatDate(s.last_response_at) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      {(() => {
+                        const a = access.get(t.id);
+                        if (!t.campaigns || !a) return <span className="text-[var(--color-ink-soft)]">—</span>;
+                        const label = a.close_reason ? "Can see (closed)" : a.shared_at ? "Can see (shared)" : "Locked";
+                        return (
+                          <Link
+                            href={`/dashboard/admin/surveys/${t.id}/results#brand-access`}
+                            className={`chip whitespace-nowrap ${a.available ? "" : "opacity-70"}`}
+                            title={a.available ? "The brand can see the results and download the anonymised data" : "Opens to the brand when the survey closes — or share it now"}
+                          >
+                            {a.available ? "✓" : "🔒"} {label}
+                          </Link>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">

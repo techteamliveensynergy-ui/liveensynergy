@@ -70,7 +70,12 @@ export function campaignChecklist(f: CampaignChecklistFacts): ChecklistItem[] {
   } else if (f.invoice?.status === "draft") {
     items.push({ key: "payment", state: "awaited", text: `Invoice ${f.invoice.reference} drafted — awaiting you to send it` });
   } else if (unpaid) {
-    items.push({ key: "payment", state: "awaited", text: "No invoice yet — awaiting you" });
+    // The invoice is created when the brand approves the order form (client, 8 Dec).
+    items.push(
+      f.orderForm?.status === "approved"
+        ? { key: "payment", state: "awaited", text: "Order form approved but no invoice — press Draft invoice" }
+        : { key: "payment", state: "awaited", text: "Invoice is created and sent when the brand approves the order form" },
+    );
   } else {
     items.push({ key: "payment", state: "done", text: "Open to artists (no payment due)" });
   }
@@ -86,12 +91,23 @@ export function campaignChecklist(f: CampaignChecklistFacts): ChecklistItem[] {
     items.push({
       key: "event",
       state: "awaited",
-      text: `Event suggested: ${e.name} — awaiting ${waitingOn || "confirmation"} to agree`,
+      text: `Event suggested: ${e.name} — ${
+        unpaid
+          ? `${e.brand_agreed ? "✓ the brand has confirmed it; " : "awaiting the brand to confirm; "}the artist sees it once paid`
+          : `awaiting ${waitingOn || "confirmation"} to agree`
+      }`,
     });
   } else if (open.length > 1) {
-    items.push({ key: "event", state: "awaited", text: `${open.length} events suggested — awaiting brand and artist to agree one` });
+    items.push({
+      key: "event",
+      state: "awaited",
+      text: unpaid
+        ? `${open.length} events suggested — the brand can review them now; artists see them once paid`
+        : `${open.length} events suggested — the brand and artist need to agree on one together`,
+    });
   } else if (unpaid) {
-    items.push({ key: "event", state: "later", text: "Event — once paid" });
+    // Suggesting before payment (client, 11 Nov).
+    items.push({ key: "event", state: "awaited", text: "No event suggested yet — you can suggest events now (artists see them once paid)" });
   } else {
     items.push({ key: "event", state: "awaited", text: "No event suggested yet — awaiting you" });
   }

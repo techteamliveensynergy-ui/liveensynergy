@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { publicOrigin } from "@/lib/public-origin";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/seo";
 import "./globals.css";
 
 /*
@@ -45,6 +47,17 @@ const bigShoulders = localFont({
   fallback: ["Impact", "Arial Narrow", "sans-serif"],
 });
 
+// The Live En Synergy wordmark (client, 27 Nov: "Live En Synergy font — Barrio").
+// Self-hosted like the others; used only for the logo and a few brand moments.
+const barrio = localFont({
+  src: "../../node_modules/@fontsource/barrio/files/barrio-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-barrio",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: ["Impact", "Arial Narrow", "sans-serif"],
+});
+
 const playfairDisplay = localFont({
   src: [
     {
@@ -63,7 +76,7 @@ const playfairDisplay = localFont({
 });
 
 // Two display faces used by individual public pages in the Dec 2026 Figma
-// Make designs: Barlow Condensed (How it works) and Barrio (one accent label).
+// Make designs: Barlow Condensed (How it works). Barrio is loaded above.
 const barlowCondensed = localFont({
   src: [
     { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
@@ -76,20 +89,17 @@ const barlowCondensed = localFont({
   display: "swap",
 });
 
-const barrio = localFont({
-  src: "../../node_modules/@fontsource/barrio/files/barrio-latin-400-normal.woff2",
-  variable: "--font-barrio",
-  weight: "400",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
+  // Absolute URLs for canonical links and Open Graph (L5: the origin users browse).
+  metadataBase: new URL(publicOrigin()),
   title: {
-    default: "Live·En·Synergy — Performance-based partnership for live events",
-    template: "%s · Live·En·Synergy",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "Live·En·Synergy transforms partnership into a performance-based engagement model where brands, artists and audiences all win.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { siteName: SITE_NAME, locale: "en_GB", type: "website", title: SITE_TITLE, description: SITE_DESCRIPTION },
 };
 
 export default function RootLayout({

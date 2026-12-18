@@ -86,11 +86,20 @@ Env vars go in `.env.local` (copy from `.env.example`): `NEXT_PUBLIC_SUPABASE_UR
 `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only),
 `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY` / `EMAIL_FROM` / `RESEND_WEBHOOK_SECRET` /
 `CRON_SECRET` (email delivery; `EMAIL_REDIRECT_TO` outside production — see
-`.env.example`), and optionally `GITHUB_FEEDBACK_REPO` / `GITHUB_TOKEN` /
+`.env.example`), `MARKETING_EMAIL_FROM` / `MARKETING_UNSUBSCRIBE_SECRET` (+ optional
+`MARKETING_RESEND_API_KEY` / `MARKETING_RESEND_WEBHOOK_SECRET`) for admin marketing email, and optionally `GITHUB_FEEDBACK_REPO` / `GITHUB_TOKEN` /
 `GITHUB_FEEDBACK_LABELS` for the feedback→GitHub mirror, plus
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` / `SURVEY_IP_SALT` for
 the survey bot/fraud screen (unset in dev, the screen is skipped with a warning;
 unset in production it refuses submissions outright — see `src/lib/survey-abuse.ts`).
+
+`GOOGLE_MAPS_API_KEY` (server-only) turns on the Google Places venue search used
+for in-app check-in; unset, the venue picker takes coordinates by hand — see
+`docs/google-places-setup.md`.
+
+`GOOGLE_SIGNIN_ENABLED=true` turns on "Continue with Google" for every role (off =
+no button anywhere); the Google Client ID/Secret live in Supabase, not here — see
+`docs/google-signin-setup.md`.
 
 `NEXT_PUBLIC_SITE_URL` must equal the origin real users browse — it builds the
 attendance QR code and the links inside confirmation/password-reset emails, so a
@@ -107,6 +116,15 @@ Pushing to `origin` updates nothing anyone can see.
 ```bash
 git push liveensynergy HEAD:main
 ```
+
+**Merge to `main` only from the `techteamliveensynergy-ui` GitHub account.** Vercel's
+Hobby plan blocks a deployment whose commit comes from any other account ("Deployment
+Blocked — the commit author did not have contributing access to the project"), and the
+merge commit is authored by whoever clicks Merge (PR #110 was merged as `Ketankham` and
+its production deployment risked being blocked). After merging, open Vercel → Deployments
+→ Production: the newest one must say **Ready** for the merge commit. If it says Blocked,
+*Redeploy* on that row won't help — land a new commit (a small PR) merged from the right
+account; Vercel builds the whole of `main`, so the earlier changes ship with it.
 
 Vercel deploys code; it does **not** run migrations. Those are applied by hand,
 so a push can ship code querying columns production doesn't have yet — apply the
@@ -142,11 +160,11 @@ Two things about the enum that the code does not make obvious:
 
 - `src/lib/supabase/client.ts` — browser client, for Client Components.
 - `src/lib/supabase/server.ts` — server client for Server Components/Route Handlers/Server Actions; reads/writes cookies via `next/headers`.
-- `src/lib/supabase/service.ts` — service-role client (`null` when the key is unset) for machine callers with no user: the outbox drain, `/api/cron/*` and `/api/webhooks/*` — plus `src/lib/payment-credentials.ts`, the one place a Stripe key is read back out of Supabase Vault (`payment_secret_key()` is service-role-only). Bypasses RLS; never import it from a page or ordinary server action.
-- `src/lib/supabase/middleware.ts` (`updateSession`) — wired into `src/middleware.ts`, whose matcher **excludes `/api/*`**: cron and webhook routes authenticate themselves and must never be redirected to sign-in. Refreshes the session, redirects unauthenticated users away from `/dashboard` and `/onboarding` (and signed-in users away from `/auth/sign-in|sign-up`), throttles a `touch_last_seen` write to once per 5 minutes via a cookie, and is the **single gate for account blocking**: an `is_active = false` profile is signed out and sent to `/auth/blocked` from wherever it is in the app. An automatic no-show suspension (`suspended_until` in the past) lifts itself here; a manual admin block does not.
+- `src/lib/supabase/service.ts` — service-role client (`null` when the key is unset) for machine callers with no user: the outbox drain, `/api/cron/*`, `/api/webhooks/*`, the signed-link unsubscribe route `/api/marketing/unsubscribe/*` (+ `/u/[token]`) and the marketing worker (which the admin "Send now" action also kicks via `after()`, after its own admin check) — plus `src/lib/payment-credentials.ts`, the one place a Stripe key is read back out of Supabase Vault (`payment_secret_key()` is service-role-only). Bypasses RLS; never import it from a page or ordinary server action.
+- `src/lib/supabase/middleware.ts` (`updateSession`) — wired into `src/middleware.ts`, whose matcher **excludes `/api/*`**: cron and webhook routes authenticate themselves and must never be redirected to sign-in. Refreshes the session, redirects unauthenticated users away from `/dashboard` and `/onboarding` (and signed-in users away from `/auth/sign-in|sign-up`), throttles a `touch_last_seen` write to once per 5 minutes via a cookie, and is the **single gate for account blocking**: an `is_active = false` profile is signed out and sent to `/auth/blocked` from wherever it is in the app. An automatic no-show suspension (`suspended_until` in the past) lifts itself here; a manual admin block does not. Admin blocks and suspensions are also mirrored into Supabase Auth's ban (`syncAuthBan()`, `src/lib/account-hold.ts`) so Supabase refuses sign-in (password and Google) and stops refreshing the session; sign-in, Forgot password and the survey's emailed link all answer an on-hold account with `holdMessage()` ("on hold until …"), and `/auth/blocked?until=` shows the date.
 
 `src/lib/profile.ts` layers on top of the server client:
-- `requireProfile()` — auth user + `profiles` row, redirecting to sign-in if unauthenticated. The `profiles` row is created by the `handle_new_user` Postgres trigger, not application code — which is also how sign-up-time terms acceptance travels in (via `auth.users.raw_user_meta_data`).
+- `requireProfile()` — auth user + `profiles` row, redirecting to sign-in if unauthenticated. The user comes from `sessionUser()` (`src/lib/supabase/auth-user.ts`): `getClaims()` verifies the session token locally instead of an Auth-server round trip (QA 9 Nov, slow sign-in), falling back to `getUser()`; it fills id/email/phone/metadata only — code needing `identities` (Google sign-in) calls `getUser()` itself. The middleware uses the same helper and stamps `touch_last_seen` via `waitUntil`. Memoised per request with React `cache()` (the dashboard layout and the page both call it — QA 6 Nov, slow sign-in), so call it freely; it is per request only, never shared across users. The `profiles` row is created by the `handle_new_user` Postgres trigger, not application code — which is also how sign-up-time terms acceptance travels in (via `auth.users.raw_user_meta_data`).
 - `requireRole(allowed)` — as above, plus redirects to `/dashboard` if the role isn't allowed.
 
 `src/app/dashboard/layout.tsx` additionally redirects to `/onboarding` if there's no profile or `onboarding_completed` is false.
@@ -163,6 +181,19 @@ Each dashboard domain has its own `actions.ts` (16 of them, e.g.
 4. On success: `revalidatePath(...)` then `redirect(...)`. **An action that redirects back to a route it just mutated must revalidate that route** or Next's router cache re-serves the stale payload and the screen appears not to have changed (L6 — this cost a live bug).
 
 Auth actions (`src/app/auth/actions.ts`) follow the same `(prevState, formData) -> AuthState` shape.
+
+**Google sign-in** (`signInWithGoogle` → Supabase → `/auth/callback?provider=google`):
+`finishGoogleSignIn()` (`src/lib/google-signin.ts`) refuses an unverified Google address,
+hardens a Google sign-in that links to an account whose address *we* never verified
+(marks it verified, rotates the password, signs out other sessions — Admin-API accounts
+look "confirmed" to Supabase, so linking would otherwise let a squatter keep a password),
+and sends a brand-new Google account to `/auth/complete` for role + Terms (+ mobile for
+audience). `needsGoogleCompletion()` (keyed on `app_metadata.provider === 'google'` so
+seeded accounts are never caught) guards `/dashboard`, `/onboarding` and the survey.
+
+Verification links can carry `next` (`sendVerificationEmail(..., next)` →
+`/auth/verify-email?token=…&next=/survey/<id>`): a survey respondent opens the link on any
+device and lands back on their survey, signed in.
 
 ### Logic that lives in Postgres, not TypeScript
 
@@ -184,14 +215,34 @@ code edit.
 | `rate_limit_hit()` | Generic per-user throttle (0050), keyed on the caller's own `auth.uid()` so calling it directly can only throttle yourself. Used by the payment-settings and invoice-resend actions. |
 | `approve_campaign_order_form()`, `request_campaign_order_form_changes()` | Campaign Order Form (0054). The brand has no UPDATE policy on `campaign_order_forms` (it would let them rewrite the commercial terms they approve), so its two actions run here: ownership-checked, only from `sent`, touching workflow columns only. Approval then sends the invoice from the app with the service-role client (`deliverInvoice()` in `src/lib/invoice-delivery.ts`, shared with the admin Send button). |
 | `record_invoice_refund()` | Partial/full refunds (0055). Admin-only, locks the invoice, refuses more than what's left, writes the `invoice_refunds` row and `invoices.refunded_gbp` together — called only after Stripe accepted the credit note. |
-| `survey_capacity()`, `survey_response_limit()` | Survey response cap (0056): expected participants + buffer %, falling back to the order form's approx. participants. Counts are hidden from respondents by RLS, so pages ask these for "is it full?". The cap itself is enforced by a `BEFORE INSERT` trigger on `survey_responses` raising `SURVEY_CLOSED`. |
+| `survey_capacity()`, `survey_response_limit()` | Survey response cap (0056; no buffer since 0122): the expected participants, falling back to the order form's approx. participants. Counts are hidden from respondents by RLS, so pages ask these for "is it full?". The cap itself is enforced by a `BEFORE INSERT` trigger on `survey_responses` raising `SURVEY_CLOSED`. |
 | `invoice_contact_details()`, `save_invoice_contact_details()` | WhatsApp + bank-transfer details on invoices (0055), stored on the `payment_settings` row that otherwise has no policies. |
-| `rebuild_survey_stats()`, `survey_export_rows()`, `survey_text_answers()` | Survey results (0059). The results page reads running counters (`survey_template_stats` / `survey_question_stats` / `survey_daily_stats`) that triggers on `survey_responses` and `survey_answers` keep current — never aggregate answers in TypeScript. `survey_export_rows()` is the only export path and strips identity at the database (no name/email/phone/DOB, no hidden-field answers, salted `PER-` pseudonym); `rebuild_survey_stats()` is the admin safety net. Open text and "Other" text leave the export through `survey_mask_pii()` (0094, #54) — contact details are replaced, so a new export path must use it too. A new question type needs a branch in `survey_stats_apply_answer()` (a new migration) as well as in `src/lib/survey-results.ts`. |
+| `rebuild_survey_stats()`, `survey_export_rows()`, `survey_text_answers()` | Survey results (0059). The results page reads running counters (`survey_template_stats` / `survey_question_stats` / `survey_daily_stats`) that triggers on `survey_responses` and `survey_answers` keep current — never aggregate answers in TypeScript. `survey_export_rows()` is the only export path and strips identity at the database (no name/email/phone/DOB, no hidden-field answers, salted `PER-` pseudonym); its Age band / Gender / Country / Income band columns come from the builder's **Demographics** preset questions (`config.demographic`, 0130) — never from the profile, which doesn't collect them; the admin download (not the report's file) also marks each response "Over the limit (extra)" / "Got a code" (0131, `survey_code_summary()` feeds the results-page tiles and Surveys-list chips); `rebuild_survey_stats()` is the admin safety net. Open text and "Other" text leave the export through `survey_mask_pii()` (0094, #54) — contact details are replaced, so a new export path must use it too. A new question type needs a branch in `survey_stats_apply_answer()` (a new migration) as well as in `src/lib/survey-results.ts`. |
 | `campaign_party_surveys()`, `brand_survey_results()`, `log_admin_action()`, `compliance_overview()` | Live-campaign visibility + audit (0060). Brand and artist have no `survey_templates` / survey-stats read policy, so survey links and the brand's aggregated results come through these definer functions (results: totals only, nothing below 5 responses). Parties read issued codes through the `sponsored_event_party_codes` view — `reward_codes` itself is recipient + admin only, because which participant holds which code is admin-only. Every data export calls `log_admin_action()`; `admin_audit_log` has no write policies at all. |
-| `confirm_attendance()`, `lift_expired_suspension()`, `campaign_belongs_to_brand()` | Security guards (0061). `profiles`, `participations` and `sponsored_events` carry BEFORE triggers (`*_guard`) that refuse direct client writes to columns that decide what an account may do — role/status, selection/check-in/rewards, budget/status/agreement — for anyone but an admin; they only bite when `current_user` is `authenticated`/`anon`, so definer functions and the service role pass through. Self check-in therefore goes through `confirm_attendance()` (token must match the event; selected; day before → day after the event in its zone), and the no-show suspension lift through `lift_expired_suspension()`. **A new user-facing write to one of those columns needs a definer RPC, not a direct update** — the trigger will refuse it. |
+| `confirm_attendance()`, `lift_expired_suspension()`, `campaign_belongs_to_brand()` | Security guards (0061). `profiles`, `participations` and `sponsored_events` carry BEFORE triggers (`*_guard`) that refuse direct client writes to columns that decide what an account may do — role/status, selection/check-in/rewards, budget/status/agreement — for anyone but an admin; they only bite when `current_user` is `authenticated`/`anon`, so definer functions and the service role pass through. Self check-in therefore goes through `confirm_attendance()` (token must match the event; open from **24 hours before the start to the end of the event day** in its zone since 0129 — the audience notes say so; no longer asks for `selected` since 0126) or `check_in_at_location()` (below), and the no-show suspension lift through `lift_expired_suspension()`. **A new user-facing write to one of those columns needs a definer RPC, not a direct update** — the trigger will refuse it. |
+| `detect_closed_surveys()`, `claim_survey_report_job()`, `request_survey_report()`, `survey_close_reason_now()` (0127) | **Automatic survey reports, one format.** When a survey closes (pre-event: the event day ended; post-event: the campaign completed/closed; either: archived, campaign ended, event cancelled) a `survey_report_jobs` row is queued; the worker (`src/lib/survey-reports/worker.ts`, `/api/cron/survey-reports` every 15 min + `after()` kicks via `kickSurveyReports()`) builds `responses.csv` (the shared anonymised export, `src/lib/survey-export.ts`, passed only) and `context.json`, computes measurement/before-after in code, asks the AI for the fixed Campaign Performance Report sections (`src/lib/analysis/campaign-report.ts`, `src/lib/survey-reports/narrative.ts`) and saves a **draft** `analysis_reports` row (+ `analysis_report_inputs`) for admins to review and publish (0115). Held responses: waits ≤ 48 h. Under 5 passed: figures only. Brand copy masks demographic groups under 5 (`suppressSmallGroups`). `survey_export_rows()` accepts the service role for this. `docs/survey-auto-reports.md`. |
+| `check_in_at_location()`, `artist_check_in_participant()`, `purge_checkin_locations()`, `sponsored_events_venue` / `participations_checkin_fields` (triggers) (0126) | **In-app check-in at the venue.** The attendee taps Check in on My events (`CheckInButton`); the phone's location goes to `check_in_at_location()`, which checks the window (24 h before the start to the end of the event day, 0129), that the venue is pinned (`sponsored_events.venue_lat/lng`, copied from the listing, admin-correctable), the reading's precision (≤ 1000 m, `CHECKIN_MAX_ACCURACY_M`) and the distance (within `checkin_radius_m`, default 0.3 miles since 0129; `checkInWindow()` in `src/lib/venue.ts` mirrors the window for the screens). Every attempt goes to admin-only `checkin_attempts` (rounded location, cleared after 90 days by the daily cron; 20 tries an hour). The participation keeps only `checkin_method` (location/qr/artist/admin) and the distance — parties can read participations, so never put coordinates there. The QR (`confirm_attendance()`) is the fallback and needs no location. Venues are picked with Google Places from the server (`src/lib/places.ts`, `GOOGLE_MAPS_API_KEY`, `docs/google-places-setup.md`); venue/radius are admin-only on a sponsorship. |
 | `issue_email_verification()`, `verify_email_token()`, `email_verification_pending()`, `signup_gate()` | Email verification (0074). Every non-admin account is usable at once but locked behind the dashboard overlay until it opens the one-time link in our welcome email (`sendVerificationEmail()` in `src/lib/email-verification.ts` → `/auth/verify-email`). Only the token's sha-256 is stored; `verify_email_token` is anon-callable because the link is often opened signed out — the route then signs them in via an Admin-API magic link. `profiles.email_verified` is generated from `email_verified_at`. Sign-up uses the Admin API (no Supabase email), so `signup_gate` is the per-IP throttle. |
+| `sponsorship.brand_agreed` / `admin.brand_agreed`, `offer.proposal_received` + `{{next_step}}` (0124) | Agreement notifications say what happens next. The brand agreeing tells the artist (not while the campaign is unpaid — they can't see it, 0118; the payment trigger `campaign_paid_reveal_suggestions()` tells them then) and always the admins; every `offer.proposal_received` sender must pass `next_step` (copy in `src/lib/agreement-copy.ts`; the artist can only confirm once the fulfilment form is ready). |
+| `account.password_reset` / `account.sign_in_link` emails (0117, 0122) | **No Supabase-sent emails.** "Forgot password" (`sendPasswordResetEmail()`), the survey's "email me a sign-in link" and the legacy "resend confirmation" all go through `src/lib/password-reset.ts`: the Admin API mints a one-time link (nothing sent by Supabase), our branded email carries it (`notify()`), `/auth/callback?token_hash=&type=` signs the person in and lands on `next` (`/auth/reset-password`, where they set a new password and go to the dashboard, or back to the survey). If our email can't go out (no service key, template missing) the caller says so — it never falls back to Supabase's. A reset started from a survey's "Forgot password?" carries `?next=/survey/<id>` through to `/auth/reset-password` and returns there (`SURVEY_RETURN_RE`). Admins can send the same link from the admin user page (`sendUserPasswordReset`, `account.password_reset_admin`, 0135), and suspend an account until a date (`suspendUser`, `account.suspended`). Sign-up's `supabase.auth.signUp()` fallback (Supabase's own email) runs only on a local checkout without the service key — on Vercel it refuses. |
 | `auto_issue_reward_code()` (+ triggers), `notify_from_db()` | Discount codes release automatically when a campaign survey response becomes `pass` (0075) — from scoring or an admin's approval; also on registration and on the artist confirming codes. Runs as triggers because the participant can't write `reward_codes`. `notify_from_db()` is `notify()` for SQL callers: renders the same templates into `enqueue_notification()`. |
 | `public_event_page()`, `public_live_events()`, `sponsored_event_is_public()` | The public event page `/events/[id]` (0095, #48). `sponsored_events` is signed-in only, so the signed-out page reads one jsonb of chosen fields through a definer function that returns null unless the event is confirmed and its campaign is paid and live. The team's extra copy lives in admin-only `sponsored_event_pages`. A new field on the page needs adding to the function, not just the table. |
+| `submit_public_survey_response()` (0109 guard) | A survey response belongs to an account: the RPC (granted to `anon` since 0037) returns `invalid` when `auth.uid()` is null, matching the page, which makes a signed-out visitor create an account / sign in (email, emailed link or Google) before question 1. There is no "continue without an account". |
+| `my_survey_response()` (0111) | "Have I answered this survey, and did it pass?" for the caller only. A response saved from the survey link has `respondent_profile_id` but no `participation_id`, and the only respondent read policy on `survey_responses` goes through `participation_id` — so the page could not see it. The survey page uses this to show `CompletedSurveyCard` (thank-you + discount code, from `rewardOutcomeFor()` in `src/lib/survey-reward-lookup.ts`) instead of the intro. 0111 also re-declares `sponsored_event_survey_completions` to count survey-link responses (the "Surveys completed" tiles). |
+| `request_event_cancellation()`, `admin_decline_cancellation_request()`, `admin_cancel_sponsored_event()` (0114) | Only the team cancels a partnership. Parties ask (with a reason); the admin cancel is row-locked and does everything at once: `withdrawn` + `cancelled_at`, requests closed, brand/artist/registered/waitlisted notified, audit row, paid invoices returned for a manual refund. `reward_codes_block_cancelled` stops codes; `event_listings_deal_guard` stops a listing in (or with) a partnership being deleted/unpublished — archive (`archived_at`) instead. Show "Cancelled" via `sponsorshipStatus()` (`src/lib/event-safety.ts`). |
+| `join_event_waitlist()`, `leave_event_waitlist()`, `event_capacity()`, `promote_event_waitlist()` (0114) | Optional `registration_cap` per sponsored event (admin-set). The insert guard raises `EVENT_FULL`; the next 10% (`event_waitlist_size()`, mirrored by `waitlistSize()`) wait in `event_waitlist`, can still answer the survey, and are promoted automatically when a place frees up (withdrawal, rejection, raised cap) — the registration trigger then issues their code. |
+| `survey_closed_reason()` (0114) | Why the caller can't answer a survey: `campaign_ended`, `event_cancelled`, `event_passed` (pre-event), `deadline_passed` / `full` (not yet registered). The insert gate raises `SURVEY_ENDED:<reason>` for the same; a post-event survey runs until the campaign is completed/closed. |
+| `reward_outage_check()` (0114) | "Codes ran out": triggers on codes/pool/tiers open a `reward_code_outages` row once and tell admins + the artist; adding codes closes it; the `code-deadlines` cron tells the brand after 48 h. |
+| `admin_resolve_change_request()` (0115) | Approve/Decline a party's change request: admin-only, from pending only, notifies the requester with the decision and reply, audited. The app shows the result inline (`ChangeRequestDecision`). |
+| `admin_share_analysis_report()`, `brand_analysis_reports()`, `brand_analysis_report()` (0115) | An admin publishes a reviewed AI report (≥5 responses, linked campaign) to the campaign's brand. Brands never read `analysis_reports` directly — only through these, which return title/narrative/figures. The brand pages live at `/dashboard/campaigns/live/[id]/reports/[reportId]` (+ `/docx`), rendered by the shared `ReportArticle`. |
+| `can_read_brand_files()` (0115) | Brand "My files" in the Repository (`brand_files`, private storage `{brand}/brand-files/`). Owner manages; admins see all; artists in a partnership with the brand see (and can sign) `partners` files. |
+| `marketing_unsubscribe()`, `marketing_eligible()`, `marketing_start_campaign()`, `marketing_claim_batch()`, `marketing_complete_batch()`, `marketing_fail_batch()`, `marketing_apply_event()`, `marketing_check_health()`, `marketing_audience_count()` | Marketing email (0116, admin **Marketing** tab, `docs/marketing-email-setup.md`). Who may be emailed for a brand is `brand_subscriptions`, kept in step with the participation "Partner newsletter & promotions" tick by a trigger; unsubscribing un-ticks the brand's events and logs consent (source via the `les.consent_source` setting). `marketing_suppressions` is **marketing-only** — never add a marketing block to `email_suppressions`, which stops account email. Everything but the audience count is service-role only: admins schedule by setting `status`/`scheduled_at`, and `/api/cron/marketing-send` (`runMarketingWorker()` in `src/lib/marketing/send.ts`) starts, claims batches (same batch key = Resend Idempotency-Key on resume) and records results. A campaign's content can't change once sending starts (`MARKETING_LOCKED`). Complaints > 0.1% or bounces > 2% pause the campaign and the brand. |
+| `sponsored_event_campaign_unpaid()`, `campaigns_paid_reveal_suggestions`, `sponsored_events_artist_waits_for_payment` (0118) | **Events are suggested before payment**: the team may create a `sponsored_events` row for an `awaiting_payment` campaign; the brand sees it and can agree; the artist neither sees it (the `sponsored_events` party policy and `is_sponsored_event_party()` exclude their side while the campaign is unpaid) nor can agree to it. Paying or waiving (`awaiting_payment → in_progress`) marks the listing `matched` and notifies the artist (`offer.proposal_received`), then the usual flow runs. A new policy or helper that gives artists access to a partnership must keep honouring `sponsored_event_campaign_unpaid()`. |
+| `set_partner_marketing_all()`, `participations_inherit_partner_marketing` (0119) | The partner newsletter & promotions tick is **one choice for all brands** (`audience_members.partner_marketing_all`). The RPC sets it and ticks/unticks every event of the caller, so `brand_subscriptions` and `consent_records` keep their per-event/per-brand shape (their triggers do the work — don't call it with `les.consent_source` set: `marketing_sync_subscription()` reads that as "an unsubscribe already ran"). New registrations inherit it unless the brand was explicitly unsubscribed; `marketing_unsubscribe(scope all)` clears it. The tick shows on My events only while off; turning it off lives in the profile. |
+| `log_campaign_activity()` + the `campaign_activity_*` triggers (0134) | **Campaign activity log**: every campaign milestone (order form, invoice/payment incl. Stripe payment intent/charge ids, each suggested event's suggest/agree/confirm/withdraw/cancel, codes confirmed, fulfilment form, surveys, status changes) is written to append-only, admin-read-only `campaign_activity` by triggers, with the actor's name/email/role frozen. Nothing in the app writes it — a new milestone means a new trigger branch in a migration. Read by `src/lib/campaign-activity.ts` for the admin campaign page's **Activity log** and its CSV. |
+| `brand_survey_data_status()`, `brand_survey_questions()`, `brand_survey_export_rows()`, `log_brand_survey_download()`, `survey_export_rows_core()` (0138) | **Brand access to its own survey data**: results per question + anonymised CSV/summary (`/dashboard/survey-results/[id]` + `/export`, `src/lib/brand-survey-data.ts`) open only once the survey closes (`survey_close_reason_now()`) or an admin shares it early (`survey_templates.brand_shared_at`, admin results page "Brand access"), from 5 passed responses. The brand file has no Person ID, quality fields or attention-check/hidden answers. `survey_export_rows_core()` has no grants — every export goes through a checked wrapper; a new export path needs its own wrapper, never a grant on the core. `brand.survey_data_ready` is sent once (`brand_notified_at`, `src/lib/brand-survey-notify.ts`). |
+| `sponsored_events_hold_siblings` / `_release_holds` / `_hold_guard` (triggers) + `agree_to_sponsorship()` (0144) | **One event per campaign.** The brand accepts or declines proposed events on the dashboard (`ProposedEventsPanel`, grouped by campaign, every link in a new tab). Accepting one puts the campaign's other open proposals **on hold** (`brand_held_at`, hidden from the brand, not rejected); they come back by themselves if the accepted one falls through (the release trigger), and are withdrawn when the deal confirms. A held proposal can't be accepted (`agree_to_sponsorship` returns `locked`). Don't write `brand_held_at` from the app — the guard refuses it. |
+| `brand_decline_proposal()` (0139) | A brand declines an event the team proposed (`DeclineProposal`, `declineProposal()` in `src/app/dashboard/sponsored/actions.ts`): the brand can't write `sponsored_events.status` (0061 guard), so this definer function withdraws its own `in_progress` proposal with a required reason (`brand_declined_at` / `brand_decline_reason`, shown to admins on the campaign page) and frees the listing. A confirmed partnership is never declined — it's cancelled through the team (`request_event_cancellation()`, 0114). |
 | `phone_in_use()` | Answers "is this number taken?" without revealing whose. Scoped to `audience_members` only (0023) — one person, one audience account; artists and brands may reuse a number. |
 | `admin_auth_activity()` | Hands admins the `auth.users.last_sign_in_at` mapping RLS hides. |
 | `submit_survey_response()` | Validates every answer against its question's own options/config, then writes the response + all its answers in one call — Supabase-js can't wrap that in a client transaction. No respondent insert policy exists on `survey_responses`/`survey_answers` at all, since a `with check` can't restrict which columns an inserting client sets (it would let the raw SDK write a fabricated `quality_status`). |
@@ -221,6 +272,18 @@ point, used from ~14 call sites. Two rules:
    passes `{ client: createServiceClient() }` as `notify()`'s second argument.
    The outbox also doubles as the audit log admins preview. Setup:
    `docs/email-setup.md`.
+
+**Every notification should take the person straight to what they need to do.** Pass
+`link` (a same-site path with the id/anchor, e.g. `/dashboard/sponsored/<id>#discount-codes`);
+`notify()` runs it through `safeAppPath()` and stores it for **both** channels. In the app every
+row opens its page via `/dashboard/notifications/[id]` (marks it read, then redirects; rows
+with no link go to their family's page, `fallbackLinkFor()`). In email (`email_outbox.link`,
+0112) the link becomes an action button **only where an admin has switched it on** for that
+notification (`notification_settings.email_button`, 0113 — on by default only for events that
+ask the recipient to act), with the admin's text or `actionLabelFor()`'s
+(`src/lib/notification-links.ts`; add a pattern there for a new destination). `{{link}}` in any
+email template is filled at send time (`drain.ts`) with the page's address. SQL callers pass the same path as `notify_from_db()`'s 4th argument. A response
+that lands in `review` notifies the admins (link to that response) and the respondent (0112).
 
 Behaviour is data, not code: `notification_events` (catalogue, keyed by a stable
 string), `notification_settings` (per-event in-app/email toggles + CC/BCC) and
@@ -296,7 +359,7 @@ backfill `update` too (L4).
 - `MIN_SPONSORSHIP_BUDGET_GBP` (£378) — below this the fee consumes the whole budget and `availableForSponsorship` goes negative, so campaigns are rejected at that floor.
 - `netSponsorshipBudget(gross)` — gross minus fee inc. VAT. **This, not the gross figure, is what `sponsored_events.remaining_budget_gbp` starts at** and what every "remaining budget" / "people this can sponsor" number derives from.
 - `roundMoney()` — use it for repeated arithmetic so pence don't drift.
-- `INVOICE` / `buildInvoiceLines()` (`constants.ts`, `src/lib/billing.ts`) — what an auto-drafted campaign invoice charges. `INVOICE.vatMode` is `on_top_of_package` (package price ex-VAT, 20% VAT added: Starter £2,500 → £3,000 payable) or `inside_platform_fee` (the older model: price is the total, VAT on the fee only). It is an unconfirmed accountant decision, so flip the one constant rather than editing line maths. All invoice arithmetic is integer pence. Lines are frozen into `invoices.lines`; a brand never sees a `draft` invoice (RLS, 0047).
+- `INVOICE` / `buildInvoiceLines()` (`constants.ts`, `src/lib/billing.ts`) — what a campaign's package invoice charges. **The invoice is created only when the brand approves the Campaign Order Form** (`approveOrderForm()` → `draftCampaignInvoice()` + `applyOrderFormTermsToInvoice()` with the form's fee/VAT/payment date, then sent) — not when a request is converted (client, 8 Dec); until then the campaign's stage is "Awaiting Campaign Order Form" (`awaitingOrderForm()`, `src/lib/campaign-progress.ts`), then "Awaiting payment". The admin Draft invoice button remains as a manual override. `INVOICE.vatMode` is `on_top_of_package` (package price ex-VAT, 20% VAT added: Starter £2,500 → £3,000 payable) or `inside_platform_fee` (the older model: price is the total, VAT on the fee only). It is an unconfirmed accountant decision, so flip the one constant rather than editing line maths. All invoice arithmetic is integer pence. Lines are frozen into `invoices.lines`; a brand never sees a `draft` invoice (RLS, 0047).
 
 ### Event dates and times
 
@@ -305,6 +368,22 @@ zone (0013) — wall-clock + zone, deliberately not a UTC instant, so "doors
 19:30" stays 19:30 across a GMT/BST change. Always format through
 `formatEventDateTime()` in `src/lib/event-time.ts`; it resolves the right
 abbreviation for that specific date (July reads BST, December GMT).
+
+Every other timestamp is shown in UK time (`src/lib/format.ts`) **except chat**,
+which uses the reader's own zone (QA 8 Nov): `<ViewerTimeZoneCookie>` in the
+dashboard layout writes the browser's zone to the `les_tz` cookie and
+`viewerTimeZone()` (`src/lib/viewer-time-server.ts`) reads it, falling back to UK
+time. The `format.ts` helpers take an optional zone for this; keep deadlines,
+invoices and event times in UK/event time.
+
+### Forms with named submit buttons
+
+Never give a form control the name `id` when the form has submit buttons that
+carry their own `name`/`value` (Approve/Decline, Save/Send): React reads
+`form.id` to attach the clicked button's value, and a field called `id` shadows
+it, so the button's value is silently dropped and the action sees nothing (L12 —
+the Decline button that "did nothing"). Call the field `request_id`, `event_id`,
+etc. Actions should return an error the screen shows, never a silent `return`.
 
 ### URLs in forms
 
@@ -338,8 +417,15 @@ written with the shared tokens reads light-on-dark without changes. Don't use
 `bg-white` or `border-black/…` on public pages — use the `les` panel/line
 tokens. Site building blocks: `.les-poster`, `.les-eyebrow`,
 `.les-wedge-down/up`, `.les-lift`, `<Marquee>`, `<FinalCta>`
-(`src/components/site/`). The dashboard, auth, onboarding and surveys never
-sit inside `.les-site`.
+(`src/components/site/`). Since the dark redesign (27 Nov, finished 9 Dec) the
+signed-in and account pages use it too: the dashboard, onboarding
+(`OnboardingShell`), the order form and its survey preview, the public survey
+page, `/attend` and `/auth/blocked` wrap their root in `les-site les-dash
+les-print-light` (auth sign-in/up use `AuthShell`, `les-site les-auth`). Survey
+cards keep their own light, brand-styled look inside `.survey-scope` (buttons,
+chips and fields restored there). `.les-print-light` resets the tokens to the
+light palette **in print only**, so a printed order form or report comes out on
+white — add it to any new dark page root that can be printed.
 
 `docs/STYLE_GUIDE.md` describes a different, unrelated project's ("The Raising
 Club") theme and file layout — none of it matches this repo. Treat
@@ -347,7 +433,7 @@ Club") theme and file layout — none of it matches this repo. Treat
 
 ### Route structure
 
-- `src/app/(marketing)/` — public pages (about, contact, events, faqs, terms, privacy), own layout.
+- `src/app/(marketing)/` — public pages (about, contact, events, terms, privacy, cookies, plus the Nov 2026 Figma pages: `brands`, `packages`, `artists`, `audience`, `how-it-works`), own layout. `/blog` + `/blog/[slug]` (0141) show the admin-written posts (Admin → Blog, `src/app/dashboard/admin/blog/`, Markdown rendered by `renderBlogMarkdown()` in `src/lib/blog.ts` with raw HTML escaped; article JSON-LD; `src/app/sitemap.ts` lists public pages + posts, `src/app/robots.ts` keeps signed-in routes out). `/faqs` is a `next.config.ts` redirect to the `/how-it-works` help centre, whose 114 FAQs live in `src/lib/help-centre.ts`. Package question limits / event scope are `PACKAGE_DETAILS` in `src/lib/site-packages.ts` (prices stay in `campaign_packages`). `/artists` is the partner landing page; public artist profiles stay at `/artists/[id]`. `/terms` is the Terms & Policies hub; each party's full Master Terms of Service is `/terms/brands|artists|audience`, generated from the client's .docx into `src/content/legal/*.ts` by `scripts/legal-docx-to-ts.py` (needs pandoc) — regenerate, don't hand-edit, and re-check the sign-up summaries in `src/lib/terms.ts` when they change. The client's **01 January 2027** update (Version 1.1: Master Terms ×3 + full Privacy Policy) is already generated as `src/content/legal/*-2027.ts` (`legal-docx-to-ts.py <party> <docx> 2027`; `privacy` is a party too) and **switches on by itself on that UK date** (`src/lib/legal-versions.ts`; the pages revalidate hourly, and `currentTermsVersion()` — not a constant — is what sign-up stamps). Until then `/terms/*` and `/privacy` show the 17 Oct 2026 text. The Technology Supplier Register and Data Retention Schedule in that folder are internal and are deliberately not published.
 - `src/app/auth/` — sign-in/up, password reset, `blocked`, email confirmation callback (`auth/callback/route.ts`), sign-out (`auth/sign-out/route.ts`).
 - `src/app/onboarding/` — role router (`page.tsx`) + one form per role; the same form components are reused by the dashboard profile-edit page.
 - `src/app/attend/[token]/` — public QR self-check-in. The artist displays the QR at the venue (one stable `sponsored_events.attendance_qr_token`); attendees scan it and confirm their own attendance. Reachable signed-out, which redirects to sign-in preserving `redirectTo`.
@@ -363,6 +449,18 @@ Path alias: `@/*` → `./src/*`.
 - `docs/database-migrations.md` — running log of every numbered migration; migrations are applied manually, not by the deploy.
 - `docs/qa-creds.md` — seeded dev-only test accounts and how to add more.
 - `docs/TEST-CASES.md`, `docs/standup-*-tracker.md`, `docs/standup-*-testing-log.md` — client review items and their status; the standup trackers are what recent commits are working through.
+- `src/lib/data/artist-pending.ts` — the admin **Waiting on artists** tab
+  (`/dashboard/admin/artist-pending`) and the overview tile read this one loader:
+  per open sponsorship, what an *artist* owes (agreement, fulfilment-form consent,
+  reward-code confirmation + deadline) and what is the *team's* (no code tiers, form
+  not sent). Codes only issue once the artist confirms them (`auto_issue_reward_code`,
+  0075), so this is where an admin sees why people have no code. Team-side prompts
+  sit in the same list ("Waiting on us"): no code tiers, unique codes not generated,
+  fulfilment form not sent, and **ready to open** (artist finished, nobody pressed
+  "Open now" — the last manual step). Each item has a
+  **Nudge artist** button (`nudgeArtist()`, 0110): re-checks the item is still pending, one
+  reminder per event + item per 12 h, logged in `artist_nudges`, sent as the
+  `sponsorship.artist_nudge` notification.
 - `docs/payments-kyc-strategy.md`, `docs/email-branding-research.md` — design notes for work not yet built.
 - `docs/new-model-implementation-plan.md` — phased plan for the pricing-tier,
   admin-only-campaign, survey, artist-payment-split and admin-mediated-
@@ -381,6 +479,9 @@ Path alias: `@/*` → `./src/*`.
 - `docs/admin-portal-tracker.md` — every item in the client's Admin Portal
   brief (overview, users, campaigns, sidebar order, live campaign, compliance)
   with what was built and the decisions still open.
+- `docs/survey-auto-reports.md` — the automatic Campaign Performance Report
+  (0127): the one report format, its two inputs, when a survey counts as
+  closed, the edge cases and the pg_cron schedule to set up.
 - `docs/survey-results-analysis-plan.md` — next phase (not built): survey
   results page, CSV exports, pre/post comparison and the brand's anonymised
   Campaign Performance Report; who-sees-what, edge cases and open client

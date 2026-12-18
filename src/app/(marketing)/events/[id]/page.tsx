@@ -1,3 +1,4 @@
+import { EventBanner } from "@/components/EventBanner";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,7 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title,
     description,
-    openGraph: { title, description, images: image, type: "website" },
+    alternates: { canonical: `/events/${id}` },
+    openGraph: { title, description, images: image, type: "website", url: `/events/${id}` },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image },
   };
 }
@@ -57,6 +59,13 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
   const ev = await getPublicEvent(supabase, id);
   if (!ev) notFound();
 
+  // The brand's public profile, when it has one (0120). A database without
+  // 0120 simply shows the name without a link.
+  const { data: brandProfileId } = ev.brand
+    ? await supabase.rpc("public_event_brand_profile", { p_id: id })
+    : { data: null };
+  const brandHref = typeof brandProfileId === "string" ? `/brands/${brandProfileId}` : null;
+
   const cta = await surveyCta(supabase, ev);
   const page = ev.page;
   const when = formatEventDateTime(
@@ -64,7 +73,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
     { weekday: true },
   );
   const venue = venueLine(ev);
-  const art = eventImage(ev.banner_url, ev.category);
+  const art = eventImage(ev.banner_url, ev.category, ev.name);
   const offer = heroDiscount(ev.tiers);
   const ended = eventHasEnded(ev);
 
@@ -76,15 +85,14 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
 
       {/* 1. Hero */}
       <section className="mt-4 overflow-hidden rounded-3xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={art.src} alt={art.alt || ev.name} className="h-56 w-full object-cover md:h-72" />
+        <EventBanner src={art.src} alt={art.alt || ev.name} className="h-56 w-full md:h-72" />
         <div className="space-y-4 p-6 md:p-8">
           <div className="flex flex-wrap items-center gap-2">
             {ended ? <span className="chip">Event ended</span> : <span className="chip">Live research campaign</span>}
             {ev.category && <span className="chip">{ev.category}</span>}
             {page?.subcategory && <span className="chip">{page.subcategory}</span>}
           </div>
-          <PartnerLine ev={ev} />
+          <PartnerLine ev={ev} brandHref={brandHref} />
           <div>
             {ev.campaign_name && (
               <p className="text-sm font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
@@ -133,7 +141,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
             the listing's own artwork; skipped when it's the hero image again. */}
         {ev.event_image_url && ev.event_image_url !== ev.banner_url && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={ev.event_image_url} alt="" className="mt-5 h-40 w-full rounded-2xl object-cover md:h-48" />
+          <img src={ev.event_image_url} alt={`Live event photo for ${ev.name}`} className="mt-5 h-40 w-full rounded-2xl object-cover md:h-48" />
         )}
       </Section>
 
@@ -141,13 +149,20 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
       <Section title="About the research campaign">
         {ev.brand && (
           <p className="text-sm text-[var(--color-ink-soft)]">
-            This research is supported by <strong className="text-[var(--color-ink)]">{ev.brand.name}</strong>
+            This research is supported by{" "}
+            {brandHref ? (
+              <Link href={brandHref} className="font-bold text-[var(--color-ink)] underline">
+                {ev.brand.name}
+              </Link>
+            ) : (
+              <strong className="text-[var(--color-ink)]">{ev.brand.name}</strong>
+            )}
             {ev.artist_name ? (
               <>
                 , separately from the event&apos;s organiser, <strong className="text-[var(--color-ink)]">{ev.artist_name}</strong>
               </>
             ) : null}
-            . It&apos;s run by Live·En·Synergy.
+            . It&apos;s run by Live En Synergy.
           </p>
         )}
         <Facts>
@@ -174,6 +189,11 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
             )}
             <div className="min-w-0 text-sm">
               <p className="font-semibold text-[var(--color-ink)]">{ev.brand.name}</p>
+              {brandHref && (
+                <Link href={brandHref} className="mt-0.5 inline-block text-[var(--color-brand-dark)] underline">
+                  View {ev.brand.name}&apos;s profile
+                </Link>
+              )}
               {ev.brand.description && <p className="mt-1 text-[var(--color-ink-soft)]">{ev.brand.description}</p>}
               {ev.brand.website_url && (
                 <a
@@ -198,7 +218,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
       <Section title="How it works">
         <ol className="space-y-3">
           {[
-            ["Take the survey", "Answer a short survey about the event and the brand. No account needed to start."],
+            ["Take the survey", "Create a free account or sign in (email or Google), then answer a short survey about the event and the brand."],
             ["We check your answers", "Every response goes through a quick quality check."],
             ["Get your code", "If your response qualifies, your discount code is shown straight away and emailed to you."],
             [
@@ -206,6 +226,11 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
               ev.ticket_url || redemptionLabel(ev.tiers)
                 ? `Enter the code at checkout${redemptionLabel(ev.tiers) ? ` on ${redemptionLabel(ev.tiers)}` : ""} when you buy your ticket.`
                 : "Enter the code at checkout when you buy your ticket.",
+            ],
+            // Interim wording (retest 25 / standup 10 Nov) until Sakshi's final copy.
+            [
+              "Check in and build your Event Passport",
+              "On the day, check in when you're at the venue: tap Check in on the event under My events, or scan the event QR code. Every event you check in at is added to your Event Passport. Check-in opens 24 hours before the event, and works once you're within about 0.3 miles of the venue.",
             ],
           ].map(([title, body], i) => (
             <li key={title} className="flex gap-3">
@@ -236,9 +261,8 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
             page?.participation_limit ?? "One response per person.",
             page?.code_limit_note ?? "Codes are issued while they last, one per qualifying response.",
             "Responses are quality-checked before a code is issued.",
-            page?.account_required
-              ? "You'll need a Live·En·Synergy account — you can create one as you start the survey."
-              : "You don't need a Live·En·Synergy account to take part.",
+            // Answering always needs an account (0109) — whatever the page row says.
+            "You'll need a Live En Synergy account — you can create one (or sign in) as you start the survey.",
             ...(page?.eligibility_lines ?? []),
           ]}
         />
@@ -266,11 +290,11 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
         </div>
         <p className="mt-6 text-xs text-white/70">
           By taking part you agree to the{" "}
-          <Link href="/policies#terms" className="underline">
+          <Link href="/terms/audience" className="underline">
             participant and promotion terms
           </Link>{" "}
           and our{" "}
-          <Link href="/policies#privacy" className="underline">
+          <Link href="/privacy" className="underline">
             privacy policy
           </Link>
           .
@@ -278,7 +302,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
         <p className="mt-2 text-xs text-white/70">
           Questions, a complaint, or a problem with your code?{" "}
           <Link href={contactHref(ev)} className="underline">
-            Contact Live·En·Synergy about this promotion
+            Contact Live En Synergy about this promotion
           </Link>
           .
         </p>
@@ -310,7 +334,7 @@ function ParticipationFaq({ ev }: { ev: PublicEvent }) {
     ],
     [
       "When do I get my code?",
-      "As soon as your response passes the check, your code is shown on screen and emailed to you. If the survey had already reached its participant limit when you answered, your response is reviewed by the team first and a code isn't guaranteed.",
+      "As soon as your response passes the check, your code is shown on screen and emailed to you. If the check flags your response for a closer look, or the survey had already reached its participant limit when you answered, the team reviews it first and we'll email you once it's decided — a code isn't guaranteed.",
     ],
     [
       "I haven't received my code, or it doesn't work",
@@ -330,7 +354,7 @@ function ParticipationFaq({ ev }: { ev: PublicEvent }) {
       "Who sees my answers?",
       <>
         The brand sees combined results only, never your name or contact details. See our{" "}
-        <Link href="/policies#privacy" className="underline">
+        <Link href="/privacy" className="underline">
           privacy policy
         </Link>
         .
@@ -355,12 +379,22 @@ function ParticipationFaq({ ev }: { ev: PublicEvent }) {
   );
 }
 
-function PartnerLine({ ev }: { ev: PublicEvent }) {
+/** The brand's name/logo, linking to its public profile when there is one. */
+function BrandLink({ href, className, children }: { href: string | null; className?: string; children: ReactNode }) {
+  if (!href) return <span className={className}>{children}</span>;
+  return (
+    <Link href={href} className={`${className ?? ""} group`}>
+      {children}
+    </Link>
+  );
+}
+
+function PartnerLine({ ev, brandHref }: { ev: PublicEvent; brandHref: string | null }) {
   if (!ev.brand && !ev.artist_name) return null;
   return (
     <div className="flex flex-wrap items-center gap-3">
       {ev.brand && (
-        <span className="flex items-center gap-2">
+        <BrandLink href={brandHref} className="flex items-center gap-2">
           {ev.brand.logo_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={ev.brand.logo_url} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 ring-1 ring-black/10" />
@@ -369,7 +403,7 @@ function PartnerLine({ ev }: { ev: PublicEvent }) {
             <span className="block text-xs text-[var(--color-ink-soft)]">Research partner</span>
             <span className="font-semibold text-[var(--color-ink)]">{ev.brand.name}</span>
           </span>
-        </span>
+        </BrandLink>
       )}
       {ev.brand && ev.artist_name && <span className="text-xl text-[var(--color-ink-soft)]">×</span>}
       {ev.artist_name && (
@@ -439,6 +473,25 @@ function CtaButton({ cta, compact = false }: { cta: SurveyCta; compact?: boolean
     case "deadline_passed":
     case "closed":
       return muted("Survey closed");
+    case "done":
+      // Already answered: what happens next, not another invitation to start.
+      return (
+        <div data-testid="event-survey-done">
+          <p className={`text-sm font-semibold ${compact ? "text-[var(--color-ink)]" : ""}`}>
+            ✓ You&apos;ve completed the survey
+          </p>
+          {!compact && (
+            <p className="mt-1 text-sm opacity-80">
+              {cta.passed
+                ? "Your discount code is in My rewards, and we've emailed it to you."
+                : "Your response is under review. We'll get back to you shortly — if everything is fine, your code will be emailed to you and will appear in My rewards."}
+            </p>
+          )}
+          <Link href={cta.passed ? "/dashboard/rewards" : "/dashboard/participations"} className="btn btn-primary mt-3">
+            {cta.passed ? "View my rewards" : "View my events"}
+          </Link>
+        </div>
+      );
     case "open": {
       const codesOut = cta.codes === "exhausted";
       return (
@@ -451,11 +504,13 @@ function CtaButton({ cta, compact = false }: { cta: SurveyCta; compact?: boolean
           <Link href={`/survey/${cta.surveyId}`} className="btn btn-primary">
             {codesOut ? "Take the survey anyway" : "Start survey"}
           </Link>
-          {!compact && (cta.full || codesOut) && (
-            <p className="mt-2 text-sm opacity-80">
+          {!compact && (cta.quota || codesOut) && (
+            <p className="mt-2 text-sm opacity-80" data-testid="event-quota-note">
               {codesOut
                 ? "Every discount code has been claimed. Your answers still count, but a code isn't guaranteed."
-                : "This survey has reached its participant limit. Late responses are reviewed, and a code isn't guaranteed."}
+                : cta.full
+                  ? "100% of the quota has been completed and the participant limit has been reached, so we can't guarantee a discount code. You're welcome to take the survey at your own discretion — late responses are reviewed."
+                  : "100% of the quota has been completed, so we can't guarantee a discount code now. If someone cancels you may still get one, so you're welcome to take the survey at your own discretion."}
             </p>
           )}
         </div>

@@ -3,31 +3,32 @@ import { SiteWordmark } from "./SiteWordmark";
 
 const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
-    heading: "Platform",
+    heading: "Explore",
     items: [
       { href: "/how-it-works", label: "How it works" },
-      { href: "/packages", label: "Campaign packages" },
-      { href: "/brands", label: "For brands" },
-      { href: "/artists", label: "For artists & organisers" },
-      { href: "/audiences", label: "For audiences" },
       { href: "/events", label: "Browse events" },
+      { href: "/brands", label: "For brands" },
+      { href: "/packages", label: "Packages" },
+      { href: "/artists", label: "For artists & organisers" },
+      { href: "/audience", label: "For audiences" },
     ],
   },
   {
     heading: "Company",
     items: [
       { href: "/about", label: "About us" },
+      { href: "/blog", label: "Blog" },
       { href: "/contact", label: "Contact" },
-      { href: "/faqs", label: "FAQs" },
+      { href: "/how-it-works#faqs", label: "FAQs" },
+      { href: "/auth/sign-up", label: "Get started" },
     ],
   },
   {
     heading: "Legal",
     items: [
-      { href: "/policies#terms", label: "Terms of Service" },
-      { href: "/policies#privacy", label: "Privacy Policy" },
-      { href: "/policies#cookies", label: "Cookie Policy" },
-      { href: "/policies", label: "All policies" },
+      { href: "/terms", label: "Terms & Conditions" },
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/cookies", label: "Cookie Policy" },
     ],
   },
 ];
@@ -39,8 +40,8 @@ export function SiteFooter() {
         <div>
           <SiteWordmark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--color-les-muted)]">
-            More engagement. More experiences. More live events — for brands, artists and the audiences who
-            show up.
+            <span className="les-poster block text-lg text-[var(--color-les-cream)]">Three sides. One synergy.</span>
+            Connecting brands, artists, audiences and live experiences.
           </p>
         </div>
         {LINKS.map((col) => (

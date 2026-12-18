@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, surveyCapacityState } from "@/lib/survey-capacity";
+import { surveyIntroBrand } from "@/lib/survey-brand";
+import { SURVEY_ENDED_COPY, surveyClosedReason } from "@/lib/event-safety";
+import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, surveyCapacityState } from "@/lib/survey-capacity";
 import { CapacityNotice } from "@/components/surveys/CapacityNotice";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +27,7 @@ const LOCKED_REASONS: Record<string, { title: string; body: string }> = {
   },
   awaiting_attendance: {
     title: "This survey opens once your attendance is verified",
-    body: "You're selected — check in with the QR code at the venue on the day. As soon as your attendance is verified the survey opens under My events, and we'll let you know.",
+    body: "Check in at the venue on the day — tap Check in on the event under My events, or scan the QR code there. As soon as you're checked in the survey opens under My events, and we'll let you know.",
   },
   rejected: {
     title: "This survey isn't open to you",
@@ -83,6 +85,11 @@ export default async function TakeSurveyPage({
   }
 
   const tpl = template as SurveyTemplate;
+  // Welcome / thank-you picture: the survey's footer logo, else the campaign brand (0136).
+  const introBrand = await surveyIntroBrand(supabase, tpl.id, {
+    logoUrl: tpl.footer_logo_url,
+    brandName: tpl.footer_brand_name,
+  });
 
   // survey_participation_for() is what the RLS above already evaluated to
   // let that row through — called again here only to get the id back.
@@ -110,6 +117,25 @@ export default async function TakeSurveyPage({
             Submitted {formatDateTime(existingResponse.submitted_at)}.
           </p>
           <Link href="/dashboard/participations" className="btn btn-primary mt-4">
+            Back to My events
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Closed (0114): campaign over, event cancelled, or a pre-event survey after
+  // the event. The database refuses the answer anyway; say so first.
+  const closedReason = await surveyClosedReason(supabase, templateId);
+  if (closedReason && closedReason !== "not_open") {
+    const c = SURVEY_ENDED_COPY[closedReason];
+    return (
+      <div>
+        <PageHeader title={tpl.title} />
+        <div className="card p-10 text-center">
+          <p className="text-xl font-semibold">{c.title}</p>
+          <p className="mt-2 text-[var(--color-ink-soft)]">{c.body}</p>
+          <Link href="/dashboard/participations" className="btn btn-primary mt-5">
             Back to My events
           </Link>
         </div>
@@ -148,7 +174,7 @@ export default async function TakeSurveyPage({
       <PageHeader title={tpl.title} subtitle={tpl.description ?? undefined} />
       <CapacityNotice capacity={capacity} />
       <SurveyForm
-        initiallyFull={Boolean(capacity?.is_full)}
+        initiallyFull={atQuota(capacity)}
         templateId={tpl.id}
         questions={questions}
         introMessage={tpl.intro_message}
@@ -159,6 +185,8 @@ export default async function TakeSurveyPage({
         footerBrandName={tpl.footer_brand_name}
         footerTagline={tpl.footer_tagline}
         footerLogoUrl={tpl.footer_logo_url}
+        introLogoUrl={introBrand.logoUrl}
+        introLogoName={introBrand.name}
         accentColor={tpl.accent_color}
         backgroundImageUrl={tpl.background_image_url}
         typography={{

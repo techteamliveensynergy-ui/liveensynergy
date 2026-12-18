@@ -5,7 +5,7 @@ import { SUPPORT_TOPICS } from "@/lib/support-topics";
 import { startSupportThread } from "./actions";
 
 /**
- * Start a chat with the Live·En·Synergy team under a heading. A user can keep
+ * Start a chat with the Live En Synergy team under a heading. A user can keep
  * several going, one per topic (0102) — "Payments & invoices" apart from
  * "Discount codes", say. The team is the only counterparty a brand has here.
  */

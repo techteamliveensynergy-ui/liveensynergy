@@ -6,8 +6,9 @@ import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { SIGNUP_ROLE_OPTIONS, ROLE_LABELS, type Role } from "@/lib/constants";
-import { termsForRole } from "@/lib/terms";
+import { termsForRole, termsHref } from "@/lib/terms";
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT } from "@/lib/password";
+import { GoogleButton, OrDivider } from "@/components/auth/GoogleButton";
 import { signUp, type AuthState } from "../actions";
 
 function isRole(value: string | undefined): value is Role {
@@ -26,11 +27,17 @@ function SubmitButton() {
 export function SignUpForm({
   initialRole,
   event,
+  returnTo,
+  googleEnabled = false,
 }: {
+  /** A survey page to come back to after signing up (Testing notes 7 Nov). */
+  returnTo?: string;
   initialRole?: string;
   /** A sponsored_events reference from a public survey's CTA — see signUp()'s
    *  pending_event_reference for where this ends up. */
   event?: string;
+  /** "Continue with Google" is configured (GOOGLE_SIGNIN_ENABLED). */
+  googleEnabled?: boolean;
 }) {
   const [state, formAction] = useActionState<AuthState, FormData>(signUp, {});
   const preset = isRole(initialRole) ? initialRole : "";
@@ -93,11 +100,15 @@ export function SignUpForm({
   }
 
   // Step 2 — account details.
+  //
+  // "Sign up with Google" is its OWN <form> (it posts to the Google action), so
+  // it must sit OUTSIDE the sign-up <form>: a form nested in a form is invalid
+  // HTML, the browser drops the inner tag, and the Google button silently
+  // became a submit button of the sign-up form — which then failed validation
+  // (empty name/email/password) or ran sign-up instead. QA 5 Nov: "Opening
+  // Google…" and nothing happened, on sign-up only (sign-in has no outer form).
   return (
-    <form action={formAction} className="space-y-5">
-      <input type="hidden" name="role" value={role} />
-      {event && <input type="hidden" name="event" value={event} />}
-
+    <div className="space-y-5">
       <div className="flex items-center justify-between rounded-lg bg-[var(--color-mist)] px-3 py-2 text-sm">
         <span>
           Joining as{" "}
@@ -113,6 +124,20 @@ export function SignUpForm({
           Change
         </button>
       </div>
+
+      {googleEnabled && (
+        <>
+          {/* The role card picked in step 1 travels with the Google round trip;
+              Terms are accepted on the next screen (/auth/complete). */}
+          <GoogleButton role={role} next={returnTo} label="Sign up with Google" />
+          <OrDivider />
+        </>
+      )}
+
+    <form action={formAction} className="space-y-5">
+      <input type="hidden" name="role" value={role} />
+      {event && <input type="hidden" name="event" value={event} />}
+      {returnTo && <input type="hidden" name="redirectTo" value={returnTo} />}
 
       {state.error && (
         <p className="rounded-lg bg-[var(--color-pink)] px-3 py-2 text-sm text-[var(--color-accent)]">
@@ -179,17 +204,19 @@ export function SignUpForm({
               className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
+              {/* Audience Terms 3.1–3.2: 18+, confirmed at registration (no date of birth — GDPR). */}
+              {terms.key === "audience" && <>I confirm I&apos;m 18 or over, and </>}
               I&apos;ve read and agree to the{" "}
               <Link
-                href={`/policies#${terms.key}`}
+                href={termsHref(terms)}
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >
-                Terms &amp; Conditions for {terms.party}
+                {terms.title}
               </Link>{" "}
               and the{" "}
               <Link
-                href="/policies#privacy"
+                href="/privacy"
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >
@@ -203,5 +230,6 @@ export function SignUpForm({
 
       <SubmitButton />
     </form>
+    </div>
   );
 }
