@@ -26,6 +26,12 @@ const COOKIES: { name: string; provider: string; purpose: string; lasts: string 
     lasts: "5 minutes",
   },
   {
+    name: "les_tz",
+    provider: "Live En Synergy",
+    purpose: "Signed-in pages only: your device's time zone (e.g. Europe/London), so message times show in your own time.",
+    lasts: "1 year",
+  },
+  {
     name: "Cloudflare Turnstile",
     provider: "Cloudflare",
     purpose:
