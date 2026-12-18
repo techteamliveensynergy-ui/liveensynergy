@@ -12,17 +12,17 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
   const current = step === null ? 0 : step + 1;
 
   return (
-    <div className="relative mx-auto grid max-w-[1200px] gap-12 px-5 py-20 md:grid-cols-[.85fr_1.15fr] md:gap-16 md:px-10 md:py-28">
+    <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-22 md:grid-cols-[.85fr_1.15fr] md:gap-16 md:py-28 lg:px-12">
       <div className="md:sticky md:top-28 md:self-start">
         {intro}
         <div className="mt-10 max-w-[260px]">
           <div className="mb-3 flex items-end justify-between">
             <span className="text-xs font-semibold uppercase tracking-[.15em] text-les-cream">The journey</span>
-            <span className="font-condensed text-2xl font-bold text-les-lime">
+            <span className="font-condensed text-2xl font-semibold text-les-lime">
               {pad(current)} <span className="text-les-muted">/ {pad(steps.length)}</span>
             </span>
           </div>
-          <div className="h-[3px] bg-les-line" aria-hidden="true">
+          <div className="h-[3px] bg-white/15" aria-hidden="true">
             <div className="h-full bg-les-lime transition-all duration-300" style={{ width: `${(current / steps.length) * 100}%` }} />
           </div>
           <p className="mt-4 text-xs text-les-muted">Select a step to explore the process.</p>
@@ -51,7 +51,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                   className="flex min-h-24 w-full items-center gap-5 px-5 py-5 text-left text-les-cream md:gap-6 md:px-6"
                 >
                   <span
-                    className={`font-condensed text-4xl font-bold ${open ? "" : "text-[#5d7150]"}`}
+                    className={`font-condensed text-4xl font-semibold ${open ? "" : "text-[#5d7150]"}`}
                     style={open ? { color: s.color } : undefined}
                   >
                     {pad(i + 1)}
@@ -60,7 +60,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                     <span style={{ color: s.color }} className="mb-1.5 block text-[10px] font-bold tracking-[.15em]">
                       {s.role}
                     </span>
-                    <span className="font-condensed text-[25px] font-bold leading-tight">{s.short}</span>
+                    <span className="font-condensed text-[25px] font-semibold leading-tight">{s.short}</span>
                   </span>
                   <span
                     aria-hidden="true"
@@ -68,7 +68,7 @@ export function JourneySteps({ intro }: { intro: React.ReactNode }) {
                     style={{
                       borderColor: half(s.color),
                       backgroundColor: open ? s.color : "transparent",
-                      color: open ? "var(--color-les-ink)" : s.color,
+                      color: open ? "#0b170f" : s.color,
                     }}
                   >
                     {open ? "−" : "+"}

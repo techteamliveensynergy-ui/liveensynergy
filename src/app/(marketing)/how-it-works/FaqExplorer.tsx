@@ -30,7 +30,7 @@ function FAQRow({
   label?: string;
 }) {
   return (
-    <div className={`border-b ${open ? "bg-les-cream/[.025]" : ""}`}>
+    <div className={`border-b border-white/12 ${open ? "bg-les-cream/[.025]" : ""}`}>
       <h4>
         <button
           type="button"
@@ -157,7 +157,7 @@ export function FaqExplorer() {
         {trimmed ? (
           <>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="font-condensed text-3xl font-bold text-les-cream">Search results</h3>
+              <h3 className="font-condensed text-3xl font-semibold text-les-cream">Search results</h3>
               <p role="status" className="text-xs text-les-muted">
                 {results.length} answers found
               </p>
@@ -196,7 +196,7 @@ export function FaqExplorer() {
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-[.15em] text-les-lime">{categories[category].title}</p>
-                <h3 className="font-condensed text-3xl font-bold text-les-cream md:text-4xl">{categories[category].heading}</h3>
+                <h3 className="font-condensed text-3xl font-semibold text-les-cream md:text-4xl">{categories[category].heading}</h3>
               </div>
               <button
                 type="button"
@@ -223,7 +223,7 @@ export function FaqExplorer() {
           <span className="text-les-lime" aria-hidden="true">
             ↗
           </span>
-          <h3 className="font-condensed text-3xl font-bold text-les-cream">Popular questions</h3>
+          <h3 className="font-condensed text-3xl font-semibold text-les-cream">Popular questions</h3>
         </div>
         <p className="mb-4 text-sm text-les-muted">A few things you might be wondering.</p>
         {POPULAR.map((f, i) => {

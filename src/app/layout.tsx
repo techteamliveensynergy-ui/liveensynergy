@@ -20,23 +20,33 @@ const albertSans = localFont({
 });
 
 const dmSans = localFont({
-  src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
-  weight: "400 700",
+  src: "../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2",
+  // opsz+wght variable file (as Google serves DM Sans): weights 100–1000 and optical sizing, so text widths match the Figma designs.
+  weight: "100 1000",
   variable: "--font-dm-sans",
   display: "swap",
 });
 
-// The public site's poster headings (the Figma site design, #82). Google
-// merged "Big Shoulders Display" into "Big Shoulders".
+// The public site's poster headings (the Figma site design, #82). Must be the
+// Display cut: the Figma Make designs load "Big Shoulders Display" from Google.
+// The merged "Big Shoulders" family draws ~8% wider and ~17% taller at the same
+// font-size, which made every poster heading bigger than the design (client,
+// 18 Dec: "everything is looking very big").
 const bigShoulders = localFont({
   src: [
     {
-      path: "../../node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-800-normal.woff2",
+      // How It Works headings are font-bold (700) in its design.
+      path: "../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-700-normal.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-800-normal.woff2",
       weight: "800",
       style: "normal",
     },
     {
-      path: "../../node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-900-normal.woff2",
+      path: "../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2",
       weight: "900",
       style: "normal",
     },
