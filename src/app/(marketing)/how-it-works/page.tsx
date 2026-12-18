@@ -56,17 +56,17 @@ const PULSE = "M209 245h12l7-14 10 34 13-52 12 42 8-23 8 13h12";
 
 export default function HowItWorksPage() {
   return (
-    <div className="overflow-x-clip text-les-cream">
+    <div className="les-design hiw overflow-x-clip text-les-cream">
       {/* Hero */}
       <section className="relative">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-50 top-[-180px] h-[700px] w-[800px] rounded-full bg-[radial-gradient(ellipse,#b9d72f0c,transparent_65%)]"
         />
-        <div className="relative mx-auto grid max-w-[1200px] items-center gap-4 px-5 pb-16 pt-16 md:grid-cols-[1.12fr_1fr] md:px-10 md:pb-20 md:pt-20">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-4 px-6 pb-16 pt-16 md:grid-cols-[1.12fr_1fr] md:pb-20 md:pt-20 lg:px-12">
           <div className="relative z-10">
             <HiwEyebrow className="leading-4">How it works</HiwEyebrow>
-            <h1 className="mt-7 text-[clamp(52px,7.6vw,108px)] uppercase leading-[.99] tracking-[-.025em] text-les-cream">
+            <h1 className="mt-7 font-poster font-bold text-[clamp(66px,7.6vw,108px)] uppercase leading-[.99] tracking-[-.025em] text-les-cream">
               From objectives
               <br />
               to <span className="text-les-lime">insight.</span>
@@ -139,7 +139,7 @@ export default function HowItWorksPage() {
               style={{ borderColor: "color-mix(in srgb, var(--color-les-teal) 35%, transparent)" }}
             >
               <HiwIcon name="chart" />
-              <span className="font-condensed text-xl font-bold uppercase tracking-wide">Brands</span>
+              <span className="font-condensed text-xl font-semibold uppercase tracking-wide">Brands</span>
             </div>
             <div
               aria-hidden="true"
@@ -147,7 +147,7 @@ export default function HowItWorksPage() {
               style={{ borderColor: "color-mix(in srgb, var(--color-les-coral) 35%, transparent)" }}
             >
               <HiwIcon name="mic" />
-              <span className="font-condensed text-base font-bold uppercase sm:text-lg">Artists &amp; Events</span>
+              <span className="font-condensed text-base font-semibold uppercase sm:text-lg">Artists &amp; Events</span>
             </div>
             <div
               aria-hidden="true"
@@ -155,7 +155,7 @@ export default function HowItWorksPage() {
               style={{ borderColor: "color-mix(in srgb, var(--color-les-lime) 35%, transparent)" }}
             >
               <HiwIcon name="people" />
-              <span className="font-condensed text-base font-bold uppercase sm:text-lg">Audiences</span>
+              <span className="font-condensed text-base font-semibold uppercase sm:text-lg">Audiences</span>
             </div>
             <p aria-hidden="true" className="absolute bottom-[3%] w-full text-center text-xs font-semibold uppercase tracking-[.2em] text-les-muted">
               Connected by Live En Synergy
@@ -163,9 +163,9 @@ export default function HowItWorksPage() {
           </div>
         </div>
         <div className="border-y">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-5 px-5 py-5 md:px-10">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-6 py-5 lg:px-12">
             <p className="text-xs uppercase tracking-[.16em] text-les-muted">Meaningful connections. VALUABLE INSIGHTS.</p>
-            <p className="flex items-center gap-4 font-condensed text-xl font-bold uppercase tracking-wide">
+            <p className="flex items-center gap-4 font-condensed text-xl font-semibold uppercase tracking-wide">
               <span>Reach.</span>
               <span className="text-les-teal">Engage.</span>
               <span className="text-les-lime">Understand.</span>
@@ -178,7 +178,7 @@ export default function HowItWorksPage() {
       <section id="journey" className="relative scroll-mt-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 select-none font-condensed text-[clamp(110px,18vw,230px)] font-bold leading-none text-les-cream/[.018]"
+          className="pointer-events-none absolute right-0 top-0 select-none font-condensed text-[230px] font-semibold leading-none text-les-cream/[.018]"
         >
           JOURNEY
         </div>
@@ -186,7 +186,7 @@ export default function HowItWorksPage() {
           intro={
             <>
               <HiwEyebrow>From objective to insight</HiwEyebrow>
-              <h2 className="mt-7 font-poster text-[clamp(52px,5.5vw,74px)] uppercase leading-[1.04] tracking-[-.015em] text-les-cream">
+              <h2 className="mt-7 font-poster font-bold text-[clamp(52px,5.5vw,74px)] uppercase leading-[1.04] tracking-[-.015em] text-les-cream">
                 Bringing value
                 <br />
                 at every
@@ -205,11 +205,11 @@ export default function HowItWorksPage() {
 
       {/* Three sides */}
       <section id="synergy" className="scroll-mt-24 border-y bg-les-panel">
-        <div className="mx-auto max-w-[1200px] px-5 py-20 md:px-10">
+        <div className="mx-auto max-w-7xl px-6 py-20 lg:px-12">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
               <HiwEyebrow>Everyone has a part to play</HiwEyebrow>
-              <h2 className="mt-5 font-poster text-5xl uppercase text-les-cream md:text-6xl">
+              <h2 className="mt-5 font-poster font-bold text-5xl uppercase text-les-cream md:text-6xl">
                 Three sides. <span className="text-les-lime">One synergy.</span>
               </h2>
             </div>
@@ -230,7 +230,7 @@ export default function HowItWorksPage() {
                   <HiwIcon name={card.icon} className="h-7 w-7" />
                   <span className="text-xs tracking-wider text-les-muted">{card.number}</span>
                 </div>
-                <h3 className="font-condensed text-3xl font-bold text-les-cream">{card.title}</h3>
+                <h3 className="font-condensed text-3xl font-semibold text-les-cream">{card.title}</h3>
                 <p className="mt-3 min-h-16 text-sm leading-7 text-les-muted">{card.text}</p>
                 <span className="mt-7 flex items-center gap-2 text-xs font-semibold" style={{ color: card.color }}>
                   Explore your questions{" "}
@@ -243,10 +243,10 @@ export default function HowItWorksPage() {
       </section>
 
       {/* We connect the dots */}
-      <section className="mx-auto grid max-w-[1200px] items-center gap-7 px-5 py-18 md:grid-cols-2 md:px-10">
+      <section className="mx-auto grid max-w-7xl items-center gap-7 px-6 py-18 md:grid-cols-2 lg:px-12">
         <div>
           <HiwEyebrow>We connect the dots</HiwEyebrow>
-          <h2 className="mt-5 font-poster text-[clamp(36px,5vw,44px)] uppercase leading-[1.08] text-les-cream">
+          <h2 className="mt-5 font-poster font-bold text-[44px] uppercase leading-[1.08] text-les-cream">
             Planned. Coordinated.
             <br />
             <span className="text-les-teal">Delivered.</span>
@@ -272,10 +272,10 @@ export default function HowItWorksPage() {
 
       {/* CTA band */}
       <section className="bg-les-lime text-les-ink">
-        <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-8 px-5 py-14 md:flex-row md:items-center md:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-6 py-14 md:flex-row md:items-center lg:px-12">
           <div>
             <p className="text-xs font-bold uppercase tracking-[.2em]">The next connection starts with you</p>
-            <h2 className="mt-4 font-poster text-[clamp(40px,6vw,58px)] uppercase leading-[1.1]">
+            <h2 className="mt-4 font-poster font-bold text-5xl md:text-[58px] uppercase leading-[1.1]">
               Let&apos;s create value together.
             </h2>
             <p className="mt-4 text-sm">Discover how Live En Synergy can bring your next campaign to life.</p>
@@ -291,10 +291,10 @@ export default function HowItWorksPage() {
 
       {/* FAQs */}
       <section id="faqs" className="scroll-mt-24">
-        <div className="mx-auto max-w-[1000px] px-5 py-20 md:px-10 md:py-26">
+        <div className="mx-auto max-w-[1000px] px-6 py-22 md:py-26">
           <div className="text-center">
             <p className="text-xs font-bold uppercase tracking-[3.84px] text-les-lime">A little clarity goes a long way</p>
-            <h2 className="mt-5 font-poster text-[clamp(48px,8vw,72px)] uppercase text-les-cream">
+            <h2 className="mt-5 font-poster font-bold text-6xl md:text-7xl uppercase text-les-cream">
               How can we <span className="text-les-lime">help?</span>
             </h2>
             <p className="mt-5 text-sm leading-relaxed text-les-muted">

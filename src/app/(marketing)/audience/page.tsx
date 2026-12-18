@@ -68,7 +68,7 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 
 export default function AudiencesPage() {
   return (
-    <div className="aud-page">
+    <div className="les-design aud-page">
       {/* Hero */}
       <section className="aud-hero" aria-labelledby="aud-title">
         <span className="aud-hero-ghost" aria-hidden="true">
@@ -122,12 +122,14 @@ export default function AudiencesPage() {
 
       {/* The audience loop */}
       <section className="aud-benefit-strip" aria-labelledby="aud-loop-title">
-        <p className="aud-eyebrow">The audience loop</p>
-        <h2 className="aud-display" id="aud-loop-title">
-          Your input
-          <br />
-          <span>goes further.</span>
-        </h2>
+        <div className="aud-benefit-strip-heading">
+          <p className="aud-eyebrow">The audience loop</p>
+          <h2 className="aud-display" id="aud-loop-title">
+            Your input
+            <br />
+            <span>goes further.</span>
+          </h2>
+        </div>
         <div className="aud-benefit-track">
           {LOOP.map(([title, body], index) => (
             <article className="aud-benefit-item" key={title}>

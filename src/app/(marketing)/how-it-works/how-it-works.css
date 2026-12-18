@@ -34,3 +34,20 @@
     transform: rotate(360deg);
   }
 }
+
+/* The How It Works design carries its own palette (its index.css @theme),
+   a shade off the site tokens. Re-point the site tokens inside this page so
+   every text-les-* / bg-les-* utility renders the design's exact colours.
+   Unlayered + .les-site-qualified so it beats the site-wide definitions. */
+.les-site .hiw {
+  background: var(--color-les-ink);
+  --color-les-ink: #09150e;
+  --color-les-cream: #f2f3e9;
+  --color-les-lime: #d3f43b;
+  --color-les-teal: #30d3bd;
+  --color-les-coral: #ff7467;
+  --color-les-muted: #adb9ab;
+  --color-les-panel: #101d14;
+  /* The design's default rule is border-white/10. */
+  --color-les-line: rgb(255 255 255 / 0.1);
+}

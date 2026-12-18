@@ -1,15 +1,7 @@
-/* Brands page (Figma site design, #82). App-router CSS is global, so every
-   class and keyframe is prefixed .br- and layered (unlayered CSS would beat
-   Tailwind utilities — CLAUDE.md L3). */
+/* Brands page — ported 1:1 from the client's Figma Make export (Dec 2026).
+   App-router CSS is global, so every class and keyframe is prefixed .br-.
+   Layered rules can't beat Tailwind utilities (CLAUDE.md L3). */
 @layer components {
-  .br-eyebrow {
-    font-family: var(--font-display);
-    font-weight: 900;
-    font-size: clamp(13px, 1.4vw, 16px);
-    line-height: 1;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-  }
   .br-wedge-down {
     clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
   }
@@ -19,19 +11,28 @@
   .br-fade-up {
     animation: br-fade-up 0.35s ease forwards;
   }
+  .br-marquee-track {
+    animation: br-marquee 36s linear infinite;
+  }
 }
 
+/* globals.css has an unlayered `* { border-color: rgba(44,36,34,.1) }` (the
+   old light theme), which beats every layered `border-[#…]` utility. Inside
+   this page, roll that back so the design's border utilities apply. */
+.les-design,
+.les-design * {
+  border-color: revert-layer;
+}
 
-/* Package cards: deliberately unlayered. globals.css's `.les-site * { border-color }`
-   is unlayered too, so a layered border colour (or a Tailwind border-* utility)
-   can't win against it; these selectors out-specify it instead. They set no
-   property any utility on the same element also sets. */
+/* Package cards (the design's .pkg-card + hover state, done in CSS so the
+   page stays a server component; :focus-within gives keyboard users the same
+   state). Unlayered with .les-site in the selector so nothing in globals.css
+   outranks them; they set no property a utility on the same element sets. */
 .les-site .br-pkg {
-  border: 1px solid var(--color-les-line);
+  border: 1px solid #2e4028;
   transition:
     transform 0.25s ease,
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+    box-shadow 0.25s ease;
 }
 .les-site .br-pkg:hover,
 .les-site .br-pkg:focus-within {
@@ -40,11 +41,9 @@
   border-color: var(--br-accent);
 }
 .les-site .br-pkg-arrow {
-  border: 1px solid var(--color-les-line);
-  color: var(--color-les-line);
-  transition:
-    border-color 0.25s ease,
-    color 0.25s ease;
+  border: 1px solid #2e4028;
+  color: #2e4028;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .les-site .br-pkg:hover .br-pkg-arrow,
 .les-site .br-pkg:focus-within .br-pkg-arrow {
@@ -55,14 +54,12 @@
   border: 1px solid var(--br-accent);
   color: var(--br-accent);
   background: transparent;
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .les-site .br-pkg:hover .br-pkg-cta,
 .les-site .br-pkg:focus-within .br-pkg-cta {
   background: var(--br-accent);
-  color: var(--color-les-ink);
+  color: #080e09;
 }
 
 @keyframes br-fade-up {
@@ -75,9 +72,18 @@
     transform: translateY(0);
   }
 }
+@keyframes br-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .br-fade-up {
+  .br-fade-up,
+  .br-marquee-track {
     animation: none;
   }
   .les-site .br-pkg:hover,

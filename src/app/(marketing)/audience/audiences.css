@@ -6,10 +6,18 @@
 
 @layer components {
   .aud-page {
+    /* The design's own palette (Figma index.css :root), exact hex. */
+    --aud-ink: #080e09;
+    --aud-forest: #101b11;
+    --aud-line: #30402b;
+    --aud-lime: #d4f040;
+    --aud-cream: #f2efe4;
+    --aud-sage: #b6c0af;
+    --aud-coral: #ff3c5a;
     --aud-teal: #2bc9ad;
-    --aud-gutter: max(20px, calc((100vw - 1296px) / 2));
+    --aud-gutter: max(24px, calc((100vw - 1296px) / 2));
     overflow-x: clip;
-    color: var(--color-les-cream);
+    color: var(--aud-cream);
   }
 
   /* Buttons + links ------------------------------------------------------ */
@@ -34,30 +42,29 @@
   }
   .aud-btn:hover {
     transform: translate(-3px, -3px);
-    box-shadow: 5px 5px 0 var(--color-les-cream);
+    box-shadow: 5px 5px 0 var(--aud-cream);
   }
   .aud-btn:focus-visible,
   .aud-text-link:focus-visible,
   .aud-survey-option:focus-visible,
   .aud-faq-item button:focus-visible {
-    outline: 2px solid var(--color-les-lime);
+    outline: 2px solid var(--aud-lime);
     outline-offset: 3px;
   }
   .aud-on-lime .aud-btn:focus-visible,
   .aud-on-lime .aud-text-link:focus-visible {
-    outline-color: var(--color-les-ink);
+    outline-color: var(--aud-ink);
   }
   .aud-btn-primary {
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
   }
   .aud-btn-dark {
-    color: var(--color-les-cream);
-    background: var(--color-les-ink);
+    color: var(--aud-cream);
+    background: var(--aud-ink);
   }
   .aud-text-link {
-    display: inline-flex;
-    gap: 6px;
+    display: inline-block;
     padding-bottom: 5px;
     border-bottom-width: 1px;
     border-bottom-style: solid;
@@ -68,7 +75,7 @@
 
   .aud-eyebrow {
     margin: 0 0 22px;
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-size: 11px;
     font-weight: 900;
     letter-spacing: 3.84px;
@@ -80,10 +87,10 @@
     font-weight: 900;
     text-transform: uppercase;
     line-height: 0.84;
-    font-size: clamp(48px, 12vw, 60px);
+    font-size: 60px;
   }
   .aud-display span {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
   }
 
   .aud-section {
@@ -99,7 +106,7 @@
     max-width: 1440px;
     min-height: 780px;
     margin: 0 auto;
-    padding: clamp(72px, 9vw, 128px) clamp(20px, 5vw, 72px) 110px;
+    padding: clamp(72px, 9vw, 128px) clamp(24px, 5vw, 72px) 110px;
   }
   .aud-hero-ghost {
     position: absolute;
@@ -133,10 +140,10 @@
     font-size: clamp(92px, 10.5vw, 158px);
     line-height: 0.76;
     text-transform: uppercase;
-    color: var(--color-les-cream);
+    color: var(--aud-cream);
   }
   .aud-hero h1 span {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
   }
   .aud-hero-intro {
     display: grid;
@@ -150,7 +157,7 @@
     position: relative;
     top: 38px;
     margin: 0;
-    color: var(--color-les-muted);
+    color: var(--aud-sage);
     font-size: 17px;
     line-height: 1.6;
   }
@@ -173,11 +180,11 @@
     z-index: 3;
     width: min(100%, 460px);
     padding: 28px;
-    color: var(--color-les-ink);
-    background: var(--color-les-cream);
+    color: var(--aud-ink);
+    background: var(--aud-cream);
     border-width: 1px;
     border-style: solid;
-    box-shadow: 12px 12px 0 var(--color-les-lime);
+    box-shadow: 12px 12px 0 var(--aud-lime);
     transform: rotate(2deg);
   }
   .aud-card-meta,
@@ -188,7 +195,6 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
   }
   .aud-survey-q {
     max-width: 360px;
@@ -197,7 +203,6 @@
     font-size: clamp(44px, 5vw, 68px);
     font-weight: 900;
     line-height: 0.92;
-    text-transform: uppercase;
   }
   .aud-survey-options {
     display: grid;
@@ -209,7 +214,7 @@
     gap: 12px;
     width: 100%;
     padding: 13px;
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
     background: transparent;
     border-width: 1px;
     border-style: solid;
@@ -219,7 +224,7 @@
   }
   .aud-survey-option:hover,
   .aud-survey-option[aria-checked="true"] {
-    background: var(--color-les-lime);
+    background: var(--aud-lime);
   }
   .aud-radio-dot {
     flex: none;
@@ -230,8 +235,8 @@
     border-radius: 50%;
   }
   .aud-survey-option[aria-checked="true"] .aud-radio-dot {
-    box-shadow: inset 0 0 0 3px var(--color-les-lime);
-    background: var(--color-les-ink);
+    box-shadow: inset 0 0 0 3px var(--aud-lime);
+    background: var(--aud-ink);
   }
   .aud-survey-status {
     margin: 18px 0 0;
@@ -247,8 +252,8 @@
     width: 310px;
     min-height: 185px;
     padding: 25px;
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
     border-width: 1px;
     border-style: solid;
     transform: rotate(-5deg);
@@ -259,13 +264,11 @@
     font-weight: 900;
     font-size: 35px;
     line-height: 0.95;
-    text-transform: uppercase;
   }
   .aud-ticket-label {
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
   }
 
   .aud-orbit {
@@ -281,11 +284,11 @@
     left: -6px;
     width: 12px;
     height: 12px;
-    background: var(--color-les-coral);
+    background: var(--aud-coral);
     border-radius: 50%;
   }
   .aud-orbit-two::after {
-    background: var(--color-les-lime);
+    background: var(--aud-lime);
   }
   .aud-orbit-three::after {
     background: var(--aud-teal);
@@ -319,7 +322,7 @@
     display: flex;
     gap: 12px;
     align-items: center;
-    color: var(--color-les-muted);
+    color: var(--aud-sage);
     font-size: 9px;
     letter-spacing: 0.16em;
     transform: rotate(90deg);
@@ -329,18 +332,25 @@
     display: block;
     width: 70px;
     height: 1px;
-    background: var(--color-les-lime);
+    background: var(--aud-lime);
   }
 
   /* Benefit strip -------------------------------------------------------- */
   .aud-benefit-strip {
     padding: clamp(72px, 8vw, 112px) var(--aud-gutter);
-    background: var(--color-les-panel);
+    background: var(--aud-forest);
     border-block-width: 1px;
     border-block-style: solid;
   }
-  .aud-benefit-strip .aud-eyebrow {
-    margin-bottom: 40px;
+  .aud-benefit-strip-heading {
+    display: grid;
+    grid-template-columns: 1.4fr 0.6fr;
+    gap: 40px;
+    align-items: end;
+  }
+  .aud-benefit-strip-heading .aud-eyebrow {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
   }
   .aud-benefit-track {
     position: relative;
@@ -364,15 +374,15 @@
     aspect-ratio: 1;
     padding: 34px;
     overflow: hidden;
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
     border-width: 2px;
     border-style: solid;
     border-radius: 50%;
     transform: translateY(calc(var(--aud-offset) - 10px)) scale(1.025);
     box-shadow:
-      0 14px 0 -6px var(--color-les-ink),
-      0 14px 0 -4px var(--color-les-line);
+      0 14px 0 -6px var(--aud-ink),
+      0 14px 0 -4px var(--aud-line);
     transition:
       transform 0.35s ease,
       box-shadow 0.35s ease;
@@ -397,7 +407,7 @@
   }
   .aud-benefit-item:nth-child(2) {
     --aud-offset: -24px;
-    background: var(--color-les-coral);
+    background: var(--aud-coral);
   }
   .aud-benefit-item:nth-child(3) {
     --aud-offset: 38px;
@@ -450,14 +460,14 @@
   .aud-section-copy {
     max-width: 480px;
     margin: 0;
-    color: var(--color-les-muted);
+    color: var(--aud-sage);
     font-size: 16px;
     line-height: 1.65;
   }
 
   /* Process -------------------------------------------------------------- */
   .aud-process {
-    background: var(--color-les-panel);
+    background: var(--aud-forest);
   }
   .aud-steps {
     margin: 0;
@@ -481,22 +491,21 @@
   }
   .aud-step:hover {
     padding-inline: 24px;
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
   }
   .aud-step-number {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-family: var(--font-poster);
     font-weight: 900;
     font-size: 45px;
   }
   .aud-step:hover .aud-step-number {
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
   }
   .aud-step h3 {
     margin: 0;
     font-size: 34px;
-    text-transform: uppercase;
   }
   .aud-step p {
     grid-row: 2;
@@ -504,7 +513,7 @@
     width: min(100%, 620px);
     margin: -12px 0 0;
     padding: 4px 0 4px 16px;
-    color: var(--color-les-muted);
+    color: var(--aud-sage);
     border-left-width: 2px;
     border-left-style: solid;
     font-size: 14px;
@@ -514,12 +523,12 @@
       border-color 0.25s;
   }
   .aud-step:hover p {
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
   }
 
   /* Value cards ---------------------------------------------------------- */
   .aud-value {
-    background: var(--color-les-ink);
+    background: var(--aud-ink);
   }
   .aud-value-grid {
     display: grid;
@@ -536,8 +545,8 @@
     min-height: 380px;
     padding: 28px;
     overflow: hidden;
-    color: var(--color-les-ink);
-    background: var(--color-les-cream);
+    color: var(--aud-ink);
+    background: var(--aud-cream);
     border-width: 1px;
     border-style: solid;
     transition:
@@ -558,7 +567,7 @@
   .aud-value-card:hover {
     z-index: 2;
     transform: translateY(-10px);
-    box-shadow: 10px 10px 0 var(--color-les-lime);
+    box-shadow: 10px 10px 0 var(--aud-lime);
   }
   .aud-value-card-top {
     position: relative;
@@ -571,7 +580,6 @@
     font-size: 9px;
     font-weight: 700;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
   }
   .aud-value-card-copy {
     position: relative;
@@ -582,7 +590,6 @@
     margin: 0 0 13px;
     font-size: 34px;
     line-height: 0.9;
-    text-transform: uppercase;
   }
   .aud-value-card p {
     max-width: 260px;
@@ -622,14 +629,14 @@
     background: var(--aud-teal);
   }
   .aud-value-card-2 {
-    background: var(--color-les-lime);
+    background: var(--aud-lime);
   }
   .aud-value-card-3 {
-    color: var(--color-les-cream);
-    background: var(--color-les-panel);
+    color: var(--aud-cream);
+    background: var(--aud-forest);
   }
   .aud-value-card-4 {
-    background: var(--color-les-coral);
+    background: var(--aud-coral);
   }
   .aud-value-card-2::before {
     top: 76px;
@@ -677,15 +684,15 @@
     display: grid;
     grid-template-columns: 0.75fr 1.25fr;
     gap: clamp(60px, 10vw, 150px);
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
   }
   .aud-campaigns .aud-eyebrow {
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
   }
   .aud-campaigns .aud-display span {
     color: transparent;
-    -webkit-text-stroke: 2px var(--color-les-ink);
+    -webkit-text-stroke: 2px var(--aud-ink);
   }
   .aud-campaign-intro > p:not(.aud-eyebrow) {
     max-width: 420px;
@@ -710,8 +717,8 @@
     width: min(100%, 500px);
     min-height: 540px;
     padding: 30px;
-    color: var(--color-les-cream);
-    background: var(--color-les-ink);
+    color: var(--aud-cream);
+    background: var(--aud-ink);
     transform: rotate(-2deg);
   }
   .aud-poster-main::after {
@@ -721,26 +728,23 @@
     bottom: 80px;
     width: 110px;
     height: 110px;
-    border: 18px solid var(--color-les-coral);
+    border: 18px solid var(--aud-coral);
     border-radius: 50%;
     mix-blend-mode: screen;
   }
   .aud-poster-kicker {
-    display: block;
     margin: 60px 0 12px;
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-size: 10px;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
   }
   .aud-poster-main h3 {
     margin: 0;
     font-size: clamp(58px, 6vw, 88px);
     line-height: 0.82;
-    text-transform: uppercase;
   }
   .aud-poster-main h3 em {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-style: normal;
   }
   .aud-poster-bottom {
@@ -759,28 +763,27 @@
     z-index: 3;
     width: 285px;
     padding: 24px;
-    background: var(--color-les-cream);
+    background: var(--aud-cream);
     transform: rotate(6deg);
   }
   .aud-poster-secondary .aud-poster-kicker {
     margin: 0 0 12px;
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
   }
   .aud-poster-secondary strong {
     font-family: var(--font-poster);
     font-weight: 900;
     font-size: 30px;
     line-height: 0.95;
-    text-transform: uppercase;
   }
   .aud-barcode {
     height: 38px;
     margin-top: 22px;
     background: repeating-linear-gradient(
       90deg,
-      var(--color-les-ink) 0 2px,
+      var(--aud-ink) 0 2px,
       transparent 2px 5px,
-      var(--color-les-ink) 5px 6px,
+      var(--aud-ink) 5px 6px,
       transparent 6px 10px
     );
   }
@@ -790,7 +793,7 @@
     display: grid;
     grid-template-columns: 0.6fr 1.4fr;
     gap: clamp(50px, 9vw, 130px);
-    background: var(--color-les-panel);
+    background: var(--aud-forest);
   }
   .aud-faq-heading {
     position: relative;
@@ -798,7 +801,7 @@
   .aud-question-mark {
     display: block;
     margin-top: 45px;
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-family: var(--font-poster);
     font-weight: 900;
     font-size: 190px;
@@ -823,26 +826,27 @@
     align-items: center;
     width: 100%;
     padding: 25px 0;
-    color: var(--color-les-cream);
+    color: var(--aud-cream);
     background: transparent;
     border: 0;
     text-align: left;
     cursor: pointer;
   }
   .aud-faq-num {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-family: var(--font-display);
+    font-weight: 400;
     font-size: 10px;
   }
   .aud-faq-q {
     font-family: var(--font-poster);
     font-weight: 900;
     font-size: 27px;
-    text-transform: uppercase;
   }
   .aud-faq-symbol {
-    color: var(--color-les-lime);
+    color: var(--aud-lime);
     font-family: var(--font-display);
+    font-weight: 400;
     font-size: 28px;
   }
   .aud-faq-answer {
@@ -855,7 +859,7 @@
     margin: 0;
     padding: 0 63px;
     overflow: hidden;
-    color: var(--color-les-muted);
+    color: var(--aud-sage);
     font-size: 14px;
     line-height: 1.65;
   }
@@ -870,11 +874,11 @@
   .aud-final {
     position: relative;
     padding: clamp(80px, 11vw, 160px) var(--aud-gutter);
-    color: var(--color-les-ink);
-    background: var(--color-les-lime);
+    color: var(--aud-ink);
+    background: var(--aud-lime);
   }
   .aud-final .aud-eyebrow {
-    color: var(--color-les-ink);
+    color: var(--aud-ink);
   }
   .aud-final h2 {
     margin: 0 0 45px;
@@ -883,7 +887,7 @@
     text-transform: uppercase;
   }
   .aud-final h2 span {
-    color: var(--color-les-cream);
+    color: var(--aud-cream);
   }
   .aud-final-actions {
     display: flex;
@@ -918,6 +922,9 @@
     .aud-playground {
       min-height: 600px;
     }
+    .aud-benefit-strip-heading {
+      grid-template-columns: 1fr;
+    }
     .aud-benefit-track {
       grid-template-columns: 1fr;
       gap: 24px;
@@ -934,9 +941,6 @@
     .aud-faq,
     .aud-campaigns {
       grid-template-columns: 1fr;
-    }
-    .aud-heading-split .aud-eyebrow {
-      margin-bottom: 22px;
     }
     .aud-value-grid {
       grid-template-columns: 1fr 1fr;
@@ -979,7 +983,6 @@
       right: 10px;
       left: 0;
       width: auto;
-      padding: 22px;
     }
     .aud-ticket {
       right: 0;
@@ -1008,7 +1011,6 @@
     }
     .aud-step {
       grid-template-columns: 54px 1fr;
-      gap: 16px;
     }
     .aud-step p {
       grid-column: 2 / 3;
@@ -1027,9 +1029,6 @@
     .aud-poster-main {
       min-height: 500px;
     }
-    .aud-poster-main h3 {
-      font-size: clamp(46px, 13vw, 58px);
-    }
     .aud-poster-secondary {
       right: 0;
       bottom: 0;
@@ -1038,26 +1037,12 @@
     .aud-question-mark {
       display: none;
     }
-    .aud-faq-item button {
-      grid-template-columns: 32px 1fr auto;
-      gap: 12px;
-    }
-    .aud-faq-q {
-      font-size: 23px;
-    }
-    .aud-faq-answer p {
-      padding: 0 0 0 44px;
-    }
-    .aud-final h2 {
-      font-size: clamp(64px, 21vw, 92px);
-    }
     .aud-stamp {
-      position: relative;
       top: auto;
-      right: auto;
+      right: 5%;
+      bottom: 9%;
       width: 110px;
       height: 110px;
-      margin: 48px 0 0 auto;
     }
   }
 
@@ -1093,29 +1078,38 @@
 .les-site .aud-page :is(.aud-hero h1, .aud-display, .aud-final h2) {
   letter-spacing: -0.035em;
 }
+.les-site .aud-page .aud-benefit-strip .aud-display {
+  letter-spacing: -0.03em;
+}
+.les-site .aud-page :is(.aud-benefit-strip, .aud-steps, .aud-step, .aud-faq-list, .aud-faq-item) {
+  border-color: var(--aud-line);
+}
 .les-site .aud-page :is(.aud-benefit-item h3, .aud-step h3, .aud-value-card h3, .aud-poster-main h3) {
   letter-spacing: normal;
 }
 .les-site .aud-btn-primary {
-  border-color: var(--color-les-lime);
+  border-color: var(--aud-lime);
 }
 .les-site .aud-btn-dark {
-  border-color: var(--color-les-ink);
+  border-color: var(--aud-ink);
 }
 .les-site .aud-text-link {
+  border-color: var(--aud-cream);
+}
+.les-site .aud-on-lime .aud-text-link {
   border-color: currentColor;
 }
 .les-site :is(.aud-survey-card, .aud-survey-option, .aud-ticket, .aud-poster, .aud-stamp) {
-  border-color: var(--color-les-ink);
+  border-color: var(--aud-ink);
 }
 .les-site :is(.aud-radio-dot, .aud-value-card-top, .aud-value-card-mark) {
   border-color: currentColor;
 }
 .les-site .aud-value-card {
-  border-color: var(--color-les-ink);
+  border-color: var(--aud-ink);
 }
 .les-site .aud-value-card-3 {
-  border-color: var(--color-les-line);
+  border-color: var(--aud-line);
 }
 .les-site .aud-orbit-one {
   border-color: rgba(255, 60, 90, 0.35);
@@ -1127,17 +1121,17 @@
   border-color: rgba(43, 201, 173, 0.4);
 }
 .les-site .aud-benefit-item {
-  border-color: var(--color-les-lime);
+  border-color: var(--aud-lime);
 }
 .les-site .aud-benefit-item:nth-child(2) {
-  border-color: var(--color-les-coral);
+  border-color: var(--aud-coral);
 }
 .les-site .aud-benefit-item:nth-child(3) {
   border-color: var(--aud-teal);
 }
 .les-site .aud-step p {
-  border-color: var(--color-les-lime);
+  border-color: var(--aud-lime);
 }
 .les-site .aud-step:hover p {
-  border-color: var(--color-les-ink);
+  border-color: var(--aud-ink);
 }
