@@ -1,0 +1,36 @@
+/* How It Works page (Figma "How It Works Page"). Global CSS, so every name
+   carries the hiw- prefix; layered so Tailwind utilities still win. */
+@layer components {
+  .hiw-orbit-a {
+    animation: hiw-orbit 36s linear infinite;
+  }
+  .hiw-orbit-b {
+    animation: hiw-orbit 28s linear infinite reverse;
+  }
+  .hiw-orbit-c {
+    animation: hiw-orbit 32s linear infinite;
+  }
+
+  /* The design draws its own clear button. */
+  .hiw-search::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hiw-orbit-a,
+    .hiw-orbit-b,
+    .hiw-orbit-c {
+      animation: none;
+    }
+  }
+}
+
+@keyframes hiw-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

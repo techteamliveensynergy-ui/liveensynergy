@@ -6,6 +6,7 @@ import { getPublicLiveEvents } from "@/lib/public-event";
 import { formatEventDateTime } from "@/lib/event-time";
 import { eventImage } from "@/lib/event-images";
 import { FAQS } from "@/lib/faqs";
+import "./home.css";
 
 /**
  * Home page in the public-site design (#82): lime hero, marquee, the three
@@ -15,6 +16,10 @@ import { FAQS } from "@/lib/faqs";
  * prices come from campaign_packages, live events from public_live_events()
  * (0095) — that section hides itself when there's nothing live. Lives in the
  * (marketing) group so it shares the site header/footer and loading state.
+ *
+ * Gridlines (`.hm-grid`, home.css) come from the client's gridlines Make
+ * file: ink grid on the lime bands (hero, benefits, closing CTA), faint
+ * cream grid on the dark "How it works" panel.
  */
 
 const SIDES = [
@@ -93,6 +98,7 @@ export default async function HomePage() {
           >
             LIVE
           </p>
+          <div aria-hidden className="hm-grid" />
           <div className="relative z-10 mx-auto w-full max-w-[1200px]">
             <div className="mb-6 flex items-center gap-3">
               <span className="h-[2px] w-8 bg-[var(--color-les-ink)]" />
@@ -162,8 +168,9 @@ export default async function HomePage() {
         </section>
 
         {/* How it works */}
-        <section id="how-it-works" className="les-wedge-up scroll-mt-20 bg-[var(--color-les-panel)] px-5 py-32 md:px-10">
-          <div className="mx-auto max-w-[1200px]">
+        <section id="how-it-works" className="les-wedge-up relative scroll-mt-20 overflow-hidden bg-[var(--color-les-panel)] px-5 py-32 md:px-10">
+          <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
+          <div className="relative mx-auto max-w-[1200px]">
             <p className="les-eyebrow mb-4 text-[var(--color-les-coral)]">How it works</p>
             <h2 className="les-poster mb-16 text-[var(--color-les-cream)]" style={{ fontSize: "clamp(44px, 7vw, 88px)" }}>
               Three steps.
@@ -236,7 +243,7 @@ export default async function HomePage() {
         )}
 
         {/* What a campaign gives a brand */}
-        <section className="les-wedge-down bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10">
+        <section className="les-wedge-down relative overflow-hidden bg-[var(--color-les-lime)] px-5 pb-36 pt-24 md:px-10">
           <div className="mx-auto max-w-[1200px]">
             <p className="mb-8 text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">For brands</p>
             <div className="mb-16 flex flex-wrap items-end justify-between gap-8">
@@ -252,7 +259,7 @@ export default async function HomePage() {
                     <span className="ml-2 align-middle font-sans text-xs font-normal">ex. VAT</span>
                   </p>
                 )}
-                <Link href="/brands#packages" className="btn btn-dark h-[52px] px-8">
+                <Link href="/packages" className="btn btn-dark h-[52px] px-8">
                   See packages →
                 </Link>
               </div>
@@ -266,6 +273,8 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
+          {/* Over the opaque benefit tiles so the grid reads through them, as in the design */}
+          <div aria-hidden className="hm-grid" />
         </section>
 
         {/* FAQs */}
@@ -296,7 +305,11 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <FinalCta />
+        {/* Grid sits between the shared band's lime background and its z-10 content */}
+        <div className="relative">
+          <FinalCta />
+          <div aria-hidden className="hm-grid z-[5]" />
+        </div>
     </div>
   );
 }

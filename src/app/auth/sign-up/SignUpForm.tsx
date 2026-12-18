@@ -181,7 +181,7 @@ export function SignUpForm({
             <span>
               I&apos;ve read and agree to the{" "}
               <Link
-                href={`/terms#${terms.key}`}
+                href={`/policies#${terms.key}`}
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >
@@ -189,7 +189,7 @@ export function SignUpForm({
               </Link>{" "}
               and the{" "}
               <Link
-                href="/privacy"
+                href="/policies#privacy"
                 target="_blank"
                 className="font-semibold text-[var(--color-brand-dark)] underline"
               >

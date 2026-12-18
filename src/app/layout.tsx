@@ -62,6 +62,27 @@ const playfairDisplay = localFont({
   display: "swap",
 });
 
+// Two display faces used by individual public pages in the Dec 2026 Figma
+// Make designs: Barlow Condensed (How it works) and Barrio (one accent label).
+const barlowCondensed = localFont({
+  src: [
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2", weight: "800", style: "normal" },
+    { path: "../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-barlow-condensed",
+  display: "swap",
+});
+
+const barrio = localFont({
+  src: "../../node_modules/@fontsource/barrio/files/barrio-latin-400-normal.woff2",
+  variable: "--font-barrio",
+  weight: "400",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Live·En·Synergy — Performance-based partnership for live events",
@@ -77,7 +98,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${albertSans.variable} ${dmSans.variable} ${playfairDisplay.variable} ${bigShoulders.variable}`}
+      className={`${albertSans.variable} ${dmSans.variable} ${playfairDisplay.variable} ${bigShoulders.variable} ${barlowCondensed.variable} ${barrio.variable}`}
     >
       <body>{children}</body>
     </html>

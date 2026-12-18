@@ -266,11 +266,11 @@ export default async function PublicEventPage({ params }: { params: Promise<{ id
         </div>
         <p className="mt-6 text-xs text-white/70">
           By taking part you agree to the{" "}
-          <Link href="/terms" className="underline">
+          <Link href="/policies#terms" className="underline">
             participant and promotion terms
           </Link>{" "}
           and our{" "}
-          <Link href="/privacy" className="underline">
+          <Link href="/policies#privacy" className="underline">
             privacy policy
           </Link>
           .
@@ -330,7 +330,7 @@ function ParticipationFaq({ ev }: { ev: PublicEvent }) {
       "Who sees my answers?",
       <>
         The brand sees combined results only, never your name or contact details. See our{" "}
-        <Link href="/privacy" className="underline">
+        <Link href="/policies#privacy" className="underline">
           privacy policy
         </Link>
         .

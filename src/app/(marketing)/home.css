@@ -1,0 +1,31 @@
+/*
+ * Home page gridlines (client's "Make file for Gridlines design only"):
+ * a 44px square grid of 1px lines laid over a section, the same pattern as
+ * the Make file's GridOverlay SVG (top + left edge of each 44px cell,
+ * anchored at the section's top-left). Decorative only — render with
+ * aria-hidden. Colours/opacities follow the Make file: ink lines at 12% on
+ * lime, cream lines at 6% on dark, 4% on a dark panel.
+ */
+@layer components {
+  .hm-grid {
+    --hm-grid-color: var(--color-les-ink);
+    --hm-grid-opacity: 0.12;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--hm-grid-color) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--hm-grid-color) 1px, transparent 1px);
+    background-size: 44px 44px;
+    opacity: var(--hm-grid-opacity);
+  }
+
+  .hm-grid-cream {
+    --hm-grid-color: var(--color-les-cream);
+    --hm-grid-opacity: 0.06;
+  }
+
+  .hm-grid-faint {
+    --hm-grid-opacity: 0.04;
+  }
+}

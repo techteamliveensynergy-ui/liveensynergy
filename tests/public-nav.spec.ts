@@ -15,24 +15,28 @@ import { test, expect, type Page } from "@playwright/test";
  */
 
 const HEADER = [
-  ["For brands", /\/brands$/],
+  ["How it works", /\/how-it-works$/],
+  ["Brands", /\/brands$/],
+  ["Artists & Organisers", /\/artists$/],
+  ["Audiences", /\/audiences$/],
+  ["Packages", /\/packages$/],
   ["Events", /\/events$/],
-  ["How it works", /\/#how-it-works$/],
-  ["About", /\/about$/],
-  ["Contact", /\/contact$/],
 ] as const;
 
 const FOOTER = [
+  ["How it works", /\/how-it-works$/],
+  ["Campaign packages", /\/packages$/],
   ["For brands", /\/brands$/],
+  ["For artists & organisers", /\/artists$/],
+  ["For audiences", /\/audiences$/],
   ["Browse events", /\/events$/],
-  ["How it works", /\/#how-it-works$/],
-  ["Get started", /\/auth\/sign-up/],
   ["About us", /\/about$/],
   ["Contact", /\/contact$/],
   ["FAQs", /\/faqs$/],
-  ["Terms & Conditions", /\/terms$/],
-  ["Privacy Policy", /\/privacy$/],
-  ["Cookie Policy", /\/cookies$/],
+  ["Terms of Service", /\/policies#terms$/],
+  ["Privacy Policy", /\/policies#privacy$/],
+  ["Cookie Policy", /\/policies#cookies$/],
+  ["All policies", /\/policies$/],
 ] as const;
 
 const HOME_BUTTONS = [
@@ -42,7 +46,7 @@ const HOME_BUTTONS = [
   ["Explore brand campaigns", /\/brands$/],
   ["List your events", /role=artist/],
   ["Find a live campaign", /\/events$/],
-  ["See packages", /\/brands#packages$/],
+  ["See packages", /\/packages$/],
   ["All FAQs", /\/faqs$/],
   ["Build a campaign", /role=brand/],
   ["Become an event partner", /role=artist/],
@@ -102,7 +106,7 @@ test.describe("public site navigation", () => {
 
   test("every public link resolves (no 404 / 500)", async ({ page, request }) => {
     const hrefs = new Set<string>();
-    for (const p of ["/", "/brands", "/about", "/events", "/faqs", "/contact", "/terms", "/privacy", "/cookies"]) {
+    for (const p of ["/", "/how-it-works", "/brands", "/artists", "/audiences", "/packages", "/about", "/events", "/faqs", "/contact", "/policies"]) {
       await page.goto(p);
       for (const h of await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href") ?? ""))) {
         if (h.startsWith("/") ) hrefs.add(h.split("#")[0] || "/");

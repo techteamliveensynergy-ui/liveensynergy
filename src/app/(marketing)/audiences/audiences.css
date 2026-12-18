@@ -1,0 +1,1143 @@
+/* Audiences page (Figma "Audiences Page"). Every class is prefixed .aud-
+   because app-router CSS is global. Rules live in @layer components so
+   Tailwind utilities still win; the short unlayered block at the end only
+   holds what globals.css sets unlayered (h1-h4 font-family, .les-site h1
+   letter-spacing, .les-site * border-color), which a layered rule can't beat. */
+
+@layer components {
+  .aud-page {
+    --aud-teal: #2bc9ad;
+    --aud-gutter: max(20px, calc((100vw - 1296px) / 2));
+    overflow-x: clip;
+    color: var(--color-les-cream);
+  }
+
+  /* Buttons + links ------------------------------------------------------ */
+  .aud-btn {
+    display: inline-flex;
+    min-height: 48px;
+    padding: 0 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .aud-btn:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 var(--color-les-cream);
+  }
+  .aud-btn:focus-visible,
+  .aud-text-link:focus-visible,
+  .aud-survey-option:focus-visible,
+  .aud-faq-item button:focus-visible {
+    outline: 2px solid var(--color-les-lime);
+    outline-offset: 3px;
+  }
+  .aud-on-lime .aud-btn:focus-visible,
+  .aud-on-lime .aud-text-link:focus-visible {
+    outline-color: var(--color-les-ink);
+  }
+  .aud-btn-primary {
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+  }
+  .aud-btn-dark {
+    color: var(--color-les-cream);
+    background: var(--color-les-ink);
+  }
+  .aud-text-link {
+    display: inline-flex;
+    gap: 6px;
+    padding-bottom: 5px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .aud-eyebrow {
+    margin: 0 0 22px;
+    color: var(--color-les-lime);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 3.84px;
+    text-transform: uppercase;
+  }
+
+  .aud-display {
+    margin: 0;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.84;
+    font-size: clamp(48px, 12vw, 60px);
+  }
+  .aud-display span {
+    color: var(--color-les-lime);
+  }
+
+  .aud-section {
+    padding: clamp(80px, 10vw, 144px) var(--aud-gutter);
+  }
+
+  /* Hero ----------------------------------------------------------------- */
+  .aud-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(380px, 0.92fr);
+    gap: clamp(44px, 6vw, 96px);
+    max-width: 1440px;
+    min-height: 780px;
+    margin: 0 auto;
+    padding: clamp(72px, 9vw, 128px) clamp(20px, 5vw, 72px) 110px;
+  }
+  .aud-hero-ghost {
+    position: absolute;
+    top: 52%;
+    left: clamp(12px, 2vw, 32px);
+    z-index: 0;
+    color: transparent;
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: clamp(100px, 14vw, 210px);
+    line-height: 0.75;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    -webkit-text-stroke: 1px rgba(212, 240, 64, 0.4);
+    transform: rotate(-4deg);
+    pointer-events: none;
+    user-select: none;
+  }
+  .aud-hero-copy,
+  .aud-playground {
+    position: relative;
+    z-index: 1;
+  }
+  .aud-hero-copy > .aud-eyebrow {
+    font-size: 12px;
+    line-height: 16.5px;
+  }
+  .aud-hero h1 {
+    max-width: 760px;
+    margin: 0;
+    font-size: clamp(92px, 10.5vw, 158px);
+    line-height: 0.76;
+    text-transform: uppercase;
+    color: var(--color-les-cream);
+  }
+  .aud-hero h1 span {
+    color: var(--color-les-lime);
+  }
+  .aud-hero-intro {
+    display: grid;
+    grid-template-columns: minmax(180px, 320px) 1fr;
+    gap: 32px;
+    align-items: end;
+    margin-top: 48px;
+    padding-left: clamp(0px, 6vw, 92px);
+  }
+  .aud-hero-intro > p {
+    position: relative;
+    top: 38px;
+    margin: 0;
+    color: var(--color-les-muted);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .aud-hero-actions {
+    position: relative;
+    top: 38px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .aud-playground {
+    min-height: 570px;
+  }
+  .aud-survey-card {
+    position: absolute;
+    top: 8px;
+    right: 5%;
+    z-index: 3;
+    width: min(100%, 460px);
+    padding: 28px;
+    color: var(--color-les-ink);
+    background: var(--color-les-cream);
+    border-width: 1px;
+    border-style: solid;
+    box-shadow: 12px 12px 0 var(--color-les-lime);
+    transform: rotate(2deg);
+  }
+  .aud-card-meta,
+  .aud-poster-top,
+  .aud-poster-bottom {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .aud-survey-q {
+    max-width: 360px;
+    margin: 30px 0;
+    font-family: var(--font-poster);
+    font-size: clamp(44px, 5vw, 68px);
+    font-weight: 900;
+    line-height: 0.92;
+    text-transform: uppercase;
+  }
+  .aud-survey-options {
+    display: grid;
+    gap: 7px;
+  }
+  .aud-survey-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px;
+    color: var(--color-les-ink);
+    background: transparent;
+    border-width: 1px;
+    border-style: solid;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .aud-survey-option:hover,
+  .aud-survey-option[aria-checked="true"] {
+    background: var(--color-les-lime);
+  }
+  .aud-radio-dot {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 50%;
+  }
+  .aud-survey-option[aria-checked="true"] .aud-radio-dot {
+    box-shadow: inset 0 0 0 3px var(--color-les-lime);
+    background: var(--color-les-ink);
+  }
+  .aud-survey-status {
+    margin: 18px 0 0;
+    font-size: 11px;
+  }
+  .aud-ticket {
+    position: absolute;
+    right: -2%;
+    bottom: 20px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    width: 310px;
+    min-height: 185px;
+    padding: 25px;
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+    border-width: 1px;
+    border-style: solid;
+    transform: rotate(-5deg);
+  }
+  .aud-ticket strong {
+    margin: 18px 0 auto;
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: 35px;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  .aud-ticket-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .aud-orbit {
+    position: absolute;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 50%;
+  }
+  .aud-orbit::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -6px;
+    width: 12px;
+    height: 12px;
+    background: var(--color-les-coral);
+    border-radius: 50%;
+  }
+  .aud-orbit-two::after {
+    background: var(--color-les-lime);
+  }
+  .aud-orbit-three::after {
+    background: var(--aud-teal);
+  }
+  .aud-orbit-one {
+    top: 40px;
+    left: -20px;
+    width: 480px;
+    height: 480px;
+    animation: aud-spin 24s linear infinite;
+  }
+  .aud-orbit-two {
+    top: 110px;
+    left: -80px;
+    width: 360px;
+    height: 360px;
+    animation: aud-spin 17s linear infinite reverse;
+  }
+  .aud-orbit-three {
+    top: 180px;
+    left: -120px;
+    width: 240px;
+    height: 240px;
+    animation: aud-spin 12s linear infinite;
+  }
+
+  .aud-scroll-note {
+    position: absolute;
+    right: 44px;
+    bottom: 35px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--color-les-muted);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    transform: rotate(90deg);
+    transform-origin: right;
+  }
+  .aud-scroll-line {
+    display: block;
+    width: 70px;
+    height: 1px;
+    background: var(--color-les-lime);
+  }
+
+  /* Benefit strip -------------------------------------------------------- */
+  .aud-benefit-strip {
+    padding: clamp(72px, 8vw, 112px) var(--aud-gutter);
+    background: var(--color-les-panel);
+    border-block-width: 1px;
+    border-block-style: solid;
+  }
+  .aud-benefit-strip .aud-eyebrow {
+    margin-bottom: 40px;
+  }
+  .aud-benefit-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(24px, 5vw, 68px);
+    align-items: center;
+    min-height: 390px;
+    margin-top: 60px;
+  }
+  .aud-benefit-item {
+    --aud-offset: 0px;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    justify-self: center;
+    width: 100%;
+    max-width: 290px;
+    aspect-ratio: 1;
+    padding: 34px;
+    overflow: hidden;
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 50%;
+    transform: translateY(calc(var(--aud-offset) - 10px)) scale(1.025);
+    box-shadow:
+      0 14px 0 -6px var(--color-les-ink),
+      0 14px 0 -4px var(--color-les-line);
+    transition:
+      transform 0.35s ease,
+      box-shadow 0.35s ease;
+  }
+  .aud-benefit-item::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.28;
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease;
+  }
+  .aud-benefit-item > * {
+    position: relative;
+    z-index: 1;
+  }
+  .aud-benefit-item:nth-child(1) {
+    --aud-offset: 24px;
+  }
+  .aud-benefit-item:nth-child(2) {
+    --aud-offset: -24px;
+    background: var(--color-les-coral);
+  }
+  .aud-benefit-item:nth-child(3) {
+    --aud-offset: 38px;
+    background: var(--aud-teal);
+  }
+  .aud-benefit-item:hover {
+    z-index: 2;
+    transform: translateY(var(--aud-offset));
+    box-shadow: none;
+  }
+  .aud-benefit-item:hover::before {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  .aud-benefit-num {
+    font-family: var(--font-poster);
+    font-size: 34px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .aud-benefit-item h3 {
+    margin: 0 0 10px;
+    font-size: clamp(34px, 3.2vw, 48px);
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+  .aud-benefit-item p {
+    position: relative;
+    left: 12px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  /* Section headings ------------------------------------------------------ */
+  .aud-heading {
+    display: grid;
+    grid-template-columns: 1fr minmax(240px, 420px);
+    gap: 30px;
+    align-items: end;
+    margin-bottom: 60px;
+  }
+  .aud-heading > .aud-eyebrow {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+  .aud-heading-split .aud-eyebrow {
+    margin-bottom: 30px;
+  }
+  .aud-section-copy {
+    max-width: 480px;
+    margin: 0;
+    color: var(--color-les-muted);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  /* Process -------------------------------------------------------------- */
+  .aud-process {
+    background: var(--color-les-panel);
+  }
+  .aud-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top-width: 1px;
+    border-top-style: solid;
+  }
+  .aud-step {
+    display: grid;
+    grid-template-columns: 90px minmax(170px, 0.7fr) 1fr;
+    gap: 24px;
+    align-items: center;
+    padding: 22px 12px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    transition:
+      color 0.25s,
+      background 0.25s,
+      padding 0.25s;
+  }
+  .aud-step:hover {
+    padding-inline: 24px;
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+  }
+  .aud-step-number {
+    color: var(--color-les-lime);
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: 45px;
+  }
+  .aud-step:hover .aud-step-number {
+    color: var(--color-les-ink);
+  }
+  .aud-step h3 {
+    margin: 0;
+    font-size: 34px;
+    text-transform: uppercase;
+  }
+  .aud-step p {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    width: min(100%, 620px);
+    margin: -12px 0 0;
+    padding: 4px 0 4px 16px;
+    color: var(--color-les-muted);
+    border-left-width: 2px;
+    border-left-style: solid;
+    font-size: 14px;
+    line-height: 1.6;
+    transition:
+      color 0.25s,
+      border-color 0.25s;
+  }
+  .aud-step:hover p {
+    color: var(--color-les-ink);
+  }
+
+  /* Value cards ---------------------------------------------------------- */
+  .aud-value {
+    background: var(--color-les-ink);
+  }
+  .aud-value-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+    padding-block: 24px;
+  }
+  .aud-value-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 380px;
+    padding: 28px;
+    overflow: hidden;
+    color: var(--color-les-ink);
+    background: var(--color-les-cream);
+    border-width: 1px;
+    border-style: solid;
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+  .aud-value-card::before {
+    content: "";
+    position: absolute;
+    top: 72px;
+    right: -58px;
+    width: 150px;
+    height: 150px;
+    border: 24px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.12;
+  }
+  .aud-value-card:hover {
+    z-index: 2;
+    transform: translateY(-10px);
+    box-shadow: 10px 10px 0 var(--color-les-lime);
+  }
+  .aud-value-card-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 18px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .aud-value-card-copy {
+    position: relative;
+    z-index: 1;
+  }
+  .aud-value-card h3 {
+    max-width: 260px;
+    margin: 0 0 13px;
+    font-size: 34px;
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+  .aud-value-card p {
+    max-width: 260px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .aud-value-card-mark {
+    position: absolute;
+    top: 112px;
+    left: 28px;
+    width: 34px;
+    height: 34px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 50%;
+  }
+  .aud-value-card-mark::before,
+  .aud-value-card-mark::after {
+    content: "";
+    position: absolute;
+    background: currentColor;
+  }
+  .aud-value-card-mark::before {
+    top: 50%;
+    right: -13px;
+    left: -13px;
+    height: 1px;
+  }
+  .aud-value-card-mark::after {
+    top: -13px;
+    bottom: -13px;
+    left: 50%;
+    width: 1px;
+  }
+  .aud-value-card-1 {
+    background: var(--aud-teal);
+  }
+  .aud-value-card-2 {
+    background: var(--color-les-lime);
+  }
+  .aud-value-card-3 {
+    color: var(--color-les-cream);
+    background: var(--color-les-panel);
+  }
+  .aud-value-card-4 {
+    background: var(--color-les-coral);
+  }
+  .aud-value-card-2::before {
+    top: 76px;
+    right: -42px;
+    background: currentColor;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(
+      50% 0,
+      60% 30%,
+      85% 15%,
+      70% 40%,
+      100% 50%,
+      70% 60%,
+      85% 85%,
+      60% 70%,
+      50% 100%,
+      40% 70%,
+      15% 85%,
+      30% 60%,
+      0 50%,
+      30% 40%,
+      15% 15%,
+      40% 30%
+    );
+    transform: rotate(10deg);
+    opacity: 0.14;
+  }
+  .aud-value-card-3::before {
+    border-radius: 0;
+    transform: rotate(45deg);
+  }
+  .aud-value-card-4::before {
+    width: 120px;
+    height: 120px;
+    border-width: 1px;
+    border-radius: 0;
+    background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 10px);
+    transform: rotate(12deg);
+    opacity: 0.16;
+  }
+
+  /* Campaigns ------------------------------------------------------------ */
+  .aud-campaigns {
+    display: grid;
+    grid-template-columns: 0.75fr 1.25fr;
+    gap: clamp(60px, 10vw, 150px);
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+  }
+  .aud-campaigns .aud-eyebrow {
+    color: var(--color-les-ink);
+  }
+  .aud-campaigns .aud-display span {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--color-les-ink);
+  }
+  .aud-campaign-intro > p:not(.aud-eyebrow) {
+    max-width: 420px;
+    margin: 30px 0;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .aud-poster-stack {
+    position: relative;
+    min-height: 590px;
+  }
+  .aud-poster {
+    position: absolute;
+    border-width: 2px;
+    border-style: solid;
+    box-shadow: 12px 12px 0 rgba(7, 16, 10, 0.2);
+  }
+  .aud-poster-main {
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: min(100%, 500px);
+    min-height: 540px;
+    padding: 30px;
+    color: var(--color-les-cream);
+    background: var(--color-les-ink);
+    transform: rotate(-2deg);
+  }
+  .aud-poster-main::after {
+    content: "";
+    position: absolute;
+    right: 32px;
+    bottom: 80px;
+    width: 110px;
+    height: 110px;
+    border: 18px solid var(--color-les-coral);
+    border-radius: 50%;
+    mix-blend-mode: screen;
+  }
+  .aud-poster-kicker {
+    display: block;
+    margin: 60px 0 12px;
+    color: var(--color-les-lime);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .aud-poster-main h3 {
+    margin: 0;
+    font-size: clamp(58px, 6vw, 88px);
+    line-height: 0.82;
+    text-transform: uppercase;
+  }
+  .aud-poster-main h3 em {
+    color: var(--color-les-lime);
+    font-style: normal;
+  }
+  .aud-poster-bottom {
+    position: absolute;
+    right: 30px;
+    bottom: 30px;
+    left: 30px;
+    align-items: center;
+  }
+  .aud-poster-bottom span:last-child {
+    font-size: 32px;
+  }
+  .aud-poster-secondary {
+    right: -20px;
+    bottom: -10px;
+    z-index: 3;
+    width: 285px;
+    padding: 24px;
+    background: var(--color-les-cream);
+    transform: rotate(6deg);
+  }
+  .aud-poster-secondary .aud-poster-kicker {
+    margin: 0 0 12px;
+    color: var(--color-les-ink);
+  }
+  .aud-poster-secondary strong {
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: 30px;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  .aud-barcode {
+    height: 38px;
+    margin-top: 22px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-les-ink) 0 2px,
+      transparent 2px 5px,
+      var(--color-les-ink) 5px 6px,
+      transparent 6px 10px
+    );
+  }
+
+  /* FAQ ------------------------------------------------------------------ */
+  .aud-faq {
+    display: grid;
+    grid-template-columns: 0.6fr 1.4fr;
+    gap: clamp(50px, 9vw, 130px);
+    background: var(--color-les-panel);
+  }
+  .aud-faq-heading {
+    position: relative;
+  }
+  .aud-question-mark {
+    display: block;
+    margin-top: 45px;
+    color: var(--color-les-lime);
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: 190px;
+    line-height: 0.5;
+    transform: rotate(12deg);
+  }
+  .aud-faq-list {
+    border-top-width: 1px;
+    border-top-style: solid;
+  }
+  .aud-faq-item {
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+  }
+  .aud-faq-item h3 {
+    margin: 0;
+  }
+  .aud-faq-item button {
+    display: grid;
+    grid-template-columns: 45px 1fr auto;
+    gap: 18px;
+    align-items: center;
+    width: 100%;
+    padding: 25px 0;
+    color: var(--color-les-cream);
+    background: transparent;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+  .aud-faq-num {
+    color: var(--color-les-lime);
+    font-family: var(--font-display);
+    font-size: 10px;
+  }
+  .aud-faq-q {
+    font-family: var(--font-poster);
+    font-weight: 900;
+    font-size: 27px;
+    text-transform: uppercase;
+  }
+  .aud-faq-symbol {
+    color: var(--color-les-lime);
+    font-family: var(--font-display);
+    font-size: 28px;
+  }
+  .aud-faq-answer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease;
+  }
+  .aud-faq-answer p {
+    min-height: 0;
+    margin: 0;
+    padding: 0 63px;
+    overflow: hidden;
+    color: var(--color-les-muted);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .aud-faq-item[data-open="true"] .aud-faq-answer {
+    grid-template-rows: 1fr;
+  }
+  .aud-faq-item[data-open="true"] .aud-faq-answer p {
+    padding-bottom: 25px;
+  }
+
+  /* Final CTA ------------------------------------------------------------ */
+  .aud-final {
+    position: relative;
+    padding: clamp(80px, 11vw, 160px) var(--aud-gutter);
+    color: var(--color-les-ink);
+    background: var(--color-les-lime);
+  }
+  .aud-final .aud-eyebrow {
+    color: var(--color-les-ink);
+  }
+  .aud-final h2 {
+    margin: 0 0 45px;
+    font-size: clamp(92px, 14vw, 210px);
+    line-height: 0.72;
+    text-transform: uppercase;
+  }
+  .aud-final h2 span {
+    color: var(--color-les-cream);
+  }
+  .aud-final-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    align-items: center;
+  }
+  .aud-stamp {
+    position: absolute;
+    top: 25%;
+    right: 9%;
+    display: grid;
+    place-items: center;
+    width: 150px;
+    height: 150px;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    transform: rotate(13deg);
+  }
+
+  /* Responsive ----------------------------------------------------------- */
+  @media (max-width: 900px) {
+    .aud-hero {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+    .aud-playground {
+      min-height: 600px;
+    }
+    .aud-benefit-track {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      min-height: auto;
+      margin-top: 50px;
+    }
+    .aud-benefit-item,
+    .aud-benefit-item:nth-child(2),
+    .aud-benefit-item:nth-child(3) {
+      --aud-offset: 0px;
+      width: min(100%, 290px);
+    }
+    .aud-heading,
+    .aud-faq,
+    .aud-campaigns {
+      grid-template-columns: 1fr;
+    }
+    .aud-heading-split .aud-eyebrow {
+      margin-bottom: 22px;
+    }
+    .aud-value-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .aud-value-card {
+      min-height: 340px;
+    }
+    .aud-campaigns {
+      gap: 60px;
+    }
+    .aud-poster-stack {
+      width: min(100%, 620px);
+    }
+    .aud-question-mark {
+      position: absolute;
+      top: 20px;
+      right: 5%;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .aud-hero {
+      padding-top: 70px;
+    }
+    .aud-hero h1 {
+      font-size: clamp(76px, 25vw, 112px);
+    }
+    .aud-hero-intro {
+      grid-template-columns: 1fr;
+      padding-left: 0;
+    }
+    .aud-hero-intro > p,
+    .aud-hero-actions {
+      top: 0;
+    }
+    .aud-playground {
+      min-height: 570px;
+    }
+    .aud-survey-card {
+      right: 10px;
+      left: 0;
+      width: auto;
+      padding: 22px;
+    }
+    .aud-ticket {
+      right: 0;
+      width: 260px;
+    }
+    .aud-orbit-one {
+      top: 100px;
+      left: -30px;
+      width: 380px;
+      height: 380px;
+    }
+    .aud-orbit-two {
+      top: 150px;
+      left: -80px;
+      width: 280px;
+      height: 280px;
+    }
+    .aud-orbit-three {
+      top: 200px;
+      left: -100px;
+      width: 180px;
+      height: 180px;
+    }
+    .aud-scroll-note {
+      display: none;
+    }
+    .aud-step {
+      grid-template-columns: 54px 1fr;
+      gap: 16px;
+    }
+    .aud-step p {
+      grid-column: 2 / 3;
+    }
+    .aud-value-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding-block: 0;
+    }
+    .aud-value-card {
+      min-height: 320px;
+    }
+    .aud-poster-stack {
+      min-height: 560px;
+    }
+    .aud-poster-main {
+      min-height: 500px;
+    }
+    .aud-poster-main h3 {
+      font-size: clamp(46px, 13vw, 58px);
+    }
+    .aud-poster-secondary {
+      right: 0;
+      bottom: 0;
+      width: 230px;
+    }
+    .aud-question-mark {
+      display: none;
+    }
+    .aud-faq-item button {
+      grid-template-columns: 32px 1fr auto;
+      gap: 12px;
+    }
+    .aud-faq-q {
+      font-size: 23px;
+    }
+    .aud-faq-answer p {
+      padding: 0 0 0 44px;
+    }
+    .aud-final h2 {
+      font-size: clamp(64px, 21vw, 92px);
+    }
+    .aud-stamp {
+      position: relative;
+      top: auto;
+      right: auto;
+      width: 110px;
+      height: 110px;
+      margin: 48px 0 0 auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aud-orbit {
+      animation: none;
+    }
+    .aud-page *,
+    .aud-page *::before,
+    .aud-page *::after {
+      transition-duration: 0.01ms !important;
+    }
+    .aud-btn:hover,
+    .aud-value-card:hover {
+      transform: none;
+    }
+  }
+}
+
+@keyframes aud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Unlayered on purpose: these properties are set unlayered in globals.css
+   (h1-h4 font-family, .les-site h1 letter-spacing, .les-site * border-color),
+   so a layered rule can't override them. Scoped by .les-site + an .aud- class. */
+.les-site .aud-page :is(h1, h2, h3) {
+  font-family: var(--font-poster);
+  font-weight: 900;
+}
+.les-site .aud-page :is(.aud-hero h1, .aud-display, .aud-final h2) {
+  letter-spacing: -0.035em;
+}
+.les-site .aud-page :is(.aud-benefit-item h3, .aud-step h3, .aud-value-card h3, .aud-poster-main h3) {
+  letter-spacing: normal;
+}
+.les-site .aud-btn-primary {
+  border-color: var(--color-les-lime);
+}
+.les-site .aud-btn-dark {
+  border-color: var(--color-les-ink);
+}
+.les-site .aud-text-link {
+  border-color: currentColor;
+}
+.les-site :is(.aud-survey-card, .aud-survey-option, .aud-ticket, .aud-poster, .aud-stamp) {
+  border-color: var(--color-les-ink);
+}
+.les-site :is(.aud-radio-dot, .aud-value-card-top, .aud-value-card-mark) {
+  border-color: currentColor;
+}
+.les-site .aud-value-card {
+  border-color: var(--color-les-ink);
+}
+.les-site .aud-value-card-3 {
+  border-color: var(--color-les-line);
+}
+.les-site .aud-orbit-one {
+  border-color: rgba(255, 60, 90, 0.35);
+}
+.les-site .aud-orbit-two {
+  border-color: rgba(212, 240, 64, 0.35);
+}
+.les-site .aud-orbit-three {
+  border-color: rgba(43, 201, 173, 0.4);
+}
+.les-site .aud-benefit-item {
+  border-color: var(--color-les-lime);
+}
+.les-site .aud-benefit-item:nth-child(2) {
+  border-color: var(--color-les-coral);
+}
+.les-site .aud-benefit-item:nth-child(3) {
+  border-color: var(--aud-teal);
+}
+.les-site .aud-step p {
+  border-color: var(--color-les-lime);
+}
+.les-site .aud-step:hover p {
+  border-color: var(--color-les-ink);
+}

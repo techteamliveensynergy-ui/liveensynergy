@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { submitContactMessage, type ContactState } from "./actions";
+import { CONTACT_SENDER_TYPES } from "@/lib/contact";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -85,6 +86,18 @@ export function ContactForm({
           />
         </Field>
       </div>
+      <Field label="I’m messaging as" htmlFor="sender_type" required>
+        <select id="sender_type" name="sender_type" className="select" defaultValue="" required>
+          <option value="" disabled>
+            Choose one…
+          </option>
+          {CONTACT_SENDER_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label="Subject" htmlFor="subject">
         <input
           id="subject"

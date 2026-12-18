@@ -6,7 +6,7 @@ import type { Role } from "./constants";
  * blanket checkbox at sign-up didn't reflect what was actually being accepted).
  *
  * The summaries below are what someone sees next to the sign-up checkbox; the
- * full copy lives on /terms under the matching anchor. Both read from here so
+ * full copy lives on /policies under the matching anchor. Both read from here so
  * they can't drift apart.
  *
  * The full legal copy is still being drafted — see the note at the foot of the
@@ -21,7 +21,7 @@ import type { Role } from "./constants";
 export const TERMS_VERSION = "2026-07-12";
 
 export interface PartyTerms {
-  /** Anchor on /terms, and the key used for lookups. */
+  /** Anchor on /policies, and the key used for lookups. */
   key: "brand" | "artist" | "audience";
   /** How the agreement names this party. */
   party: string;

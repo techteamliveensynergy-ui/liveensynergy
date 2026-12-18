@@ -46,12 +46,12 @@ const POLICIES: Resource[] = [
   {
     title: "Terms & conditions",
     body: "The agreement covering use of the platform.",
-    href: "/terms",
+    href: "/policies#terms",
   },
   {
     title: "Privacy policy",
     body: "What we collect, why, and how personal data is handled.",
-    href: "/privacy",
+    href: "/policies#privacy",
   },
   {
     title: "Contact the team",

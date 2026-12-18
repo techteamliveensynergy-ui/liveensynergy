@@ -101,7 +101,7 @@ export function RegistrationForm({
         <span>
           I agree to the{" "}
           <Link
-            href="/terms"
+            href="/policies#terms"
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-[var(--color-brand-dark)] underline"

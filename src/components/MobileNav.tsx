@@ -6,7 +6,7 @@ import { useState } from "react";
 /**
  * Mobile disclosure for the public site nav.
  *
- * Without this the header's links are `hidden md:flex`, so on a phone the
+ * Without this the header's links are `hidden lg:flex`, so on a phone the
  * whole public site (How it works / Events / About / Contact) is unreachable —
  * only the logo and the auth buttons render.
  */
@@ -18,7 +18,7 @@ export function MobileNav({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         aria-label="Toggle navigation"

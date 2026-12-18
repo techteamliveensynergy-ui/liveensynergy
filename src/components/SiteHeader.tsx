@@ -4,11 +4,12 @@ import { SiteWordmark } from "./SiteWordmark";
 import { MobileNav } from "./MobileNav";
 
 const NAV = [
-  { href: "/brands", label: "For brands" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/brands", label: "Brands" },
+  { href: "/artists", label: "Artists & Organisers" },
+  { href: "/audiences", label: "Audiences" },
+  { href: "/packages", label: "Packages" },
   { href: "/events", label: "Events" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
 ];
 
 /** Public site header with auth-aware CTAs (dark theme, #82). */
@@ -22,7 +23,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-[var(--color-les-line)] bg-[var(--color-les-ink)]/90 backdrop-blur">
       <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-4 md:px-10">
         <SiteWordmark />
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-6 lg:flex">
           {NAV.map((item) => (
             <Link
               key={item.href}

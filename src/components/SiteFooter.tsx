@@ -5,10 +5,12 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
     heading: "Platform",
     items: [
+      { href: "/how-it-works", label: "How it works" },
+      { href: "/packages", label: "Campaign packages" },
       { href: "/brands", label: "For brands" },
+      { href: "/artists", label: "For artists & organisers" },
+      { href: "/audiences", label: "For audiences" },
       { href: "/events", label: "Browse events" },
-      { href: "/#how-it-works", label: "How it works" },
-      { href: "/auth/sign-up", label: "Get started" },
     ],
   },
   {
@@ -22,9 +24,10 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
     heading: "Legal",
     items: [
-      { href: "/terms", label: "Terms & Conditions" },
-      { href: "/privacy", label: "Privacy Policy" },
-      { href: "/cookies", label: "Cookie Policy" },
+      { href: "/policies#terms", label: "Terms of Service" },
+      { href: "/policies#privacy", label: "Privacy Policy" },
+      { href: "/policies#cookies", label: "Cookie Policy" },
+      { href: "/policies", label: "All policies" },
     ],
   },
 ];

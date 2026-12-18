@@ -122,11 +122,11 @@ export function FulfilmentConsent({
         <input type="checkbox" name="consent_terms" required className="mt-0.5 h-4 w-4" />
         <span>
           I/We agree to the{" "}
-          <a href="/terms#artist" target="_blank" rel="noopener noreferrer" className="underline">
+          <a href="/policies#artist" target="_blank" rel="noopener noreferrer" className="underline">
             Terms and Conditions
           </a>{" "}
           and{" "}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline">
+          <a href="/policies#privacy" target="_blank" rel="noopener noreferrer" className="underline">
             Privacy Policy
           </a>
           .
