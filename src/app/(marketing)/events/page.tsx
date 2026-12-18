@@ -123,7 +123,7 @@ export default async function EventsPage({
               {live.length} of {all.length} event{all.length === 1 ? "" : "s"}
             </p>
           )}
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:mt-6 lg:grid-cols-3 lg:gap-5">
             {live.map((e) => {
               const image = eventImage(e.banner_url, e.category, e.name);
               const when = formatEventDateTime({ date: e.event_date, time: e.start_time, timeZone: e.timezone });
@@ -133,7 +133,7 @@ export default async function EventsPage({
                   href={`/events/${e.id}`}
                   className="les-lift block rounded-3xl border border-[var(--color-les-line)] bg-[var(--color-les-panel)] p-3 hover:border-[var(--color-les-lime)]"
                 >
-                  <EventBanner src={image.src} alt={image.alt} className="h-40 w-full rounded-2xl" />
+                  <EventBanner src={image.src} alt={image.alt} className="h-40 w-full rounded-2xl lg:h-36" />
                   <div className="space-y-2 p-3">
                     {(e.brand_name || e.artist_name) && (
                       <p className="flex items-center gap-2 text-sm font-semibold text-[var(--color-ink)]">

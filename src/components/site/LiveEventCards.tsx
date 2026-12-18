@@ -28,7 +28,7 @@ export function LiveEventCards({ events }: { events: PublicLiveEvent[] }) {
                   <span className="truncate">{[e.brand_name, e.artist_name].filter(Boolean).join(" × ")}</span>
                 </p>
               )}
-              <h3 className="les-poster text-[length:calc(26px*var(--les-type,1))] text-[var(--color-les-cream)]">{e.name}</h3>
+              <h3 className="les-poster text-[length:calc((min(26px,var(--les-knee,9999px))_+_max(26px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-cream)]">{e.name}</h3>
               <p className="text-sm text-[var(--color-les-muted)]">
                 {[when ?? "Date to be confirmed", e.venue].filter(Boolean).join(" · ")}
               </p>

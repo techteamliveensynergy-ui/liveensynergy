@@ -7,15 +7,15 @@ export function FinalCta() {
       <p
         aria-hidden
         className="les-poster pointer-events-none absolute bottom-0 right-0 select-none text-[var(--color-les-ink)]/5"
-        style={{ fontSize: "calc(clamp(80px, 18vw, 260px) * var(--les-type,1))", lineHeight: 0.85 }}
+        style={{ fontSize: "calc((min(clamp(80px, 18vw, 260px),var(--les-knee,9999px)) + max(clamp(80px, 18vw, 260px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))", lineHeight: 0.85 }}
       >
         LES
       </p>
       <div className="relative z-10 mx-auto max-w-[1200px]">
-        <p className="mb-8 text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">
+        <p className="mb-8 text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">
           Brands · Artists & organisers · Audiences
         </p>
-        <h2 className="les-poster mb-10 text-[var(--color-les-ink)]" style={{ fontSize: "calc(clamp(56px, 10vw, 120px) * var(--les-type,1))" }}>
+        <h2 className="les-poster mb-10 text-[var(--color-les-ink)]" style={{ fontSize: "calc((min(clamp(56px, 10vw, 120px),var(--les-knee,9999px)) + max(clamp(56px, 10vw, 120px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
           Be part of
           <br />
           the synergy.

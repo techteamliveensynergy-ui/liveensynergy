@@ -96,7 +96,7 @@ body {
   border-radius: 9999px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: calc(0.95rem * var(--les-type,1));
+  font-size: calc((min(0.95rem,var(--les-knee,9999px)) + max(0.95rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   padding: 0.7rem 1.4rem;
   transition:
     transform 0.12s ease,
@@ -146,13 +146,13 @@ body {
 
 .field-label {
   display: block;
-  font-size: calc(0.85rem * var(--les-type,1));
+  font-size: calc((min(0.85rem,var(--les-knee,9999px)) + max(0.85rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   font-weight: 600;
   color: var(--color-ink-soft);
   margin-bottom: 0.35rem;
 }
 .field-hint {
-  font-size: calc(0.78rem * var(--les-type,1));
+  font-size: calc((min(0.78rem,var(--les-knee,9999px)) + max(0.78rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   color: var(--color-ink-soft);
   margin-top: 0.3rem;
 }
@@ -299,7 +299,7 @@ body {
     border: 1px solid rgba(44, 36, 34, 0.16);
     background: #fff;
     padding: 0.65rem 0.85rem;
-    font-size: calc(0.95rem * var(--les-type,1));
+    font-size: calc((min(0.95rem,var(--les-knee,9999px)) + max(0.95rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     color: var(--color-ink);
     transition:
       border-color 0.12s ease,
@@ -384,7 +384,7 @@ body {
   background: #fff;
   border: 1px solid rgba(44, 36, 34, 0.12);
   color: var(--color-brand-dark);
-  font-size: calc(0.78rem * var(--les-type,1));
+  font-size: calc((min(0.78rem,var(--les-knee,9999px)) + max(0.78rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   font-weight: 600;
   padding: 0.3rem 0.75rem;
 }
@@ -459,25 +459,30 @@ body {
    use it too (with .les-dash); survey cards keep their own light styling
    (.survey-scope). */
 /* Public-page text scale (client, 18 Dec 2026: "make it smaller throughout
-   the public pages" — text only, 10%). Every public font size, and every px
-   line-height / letter-spacing, is written as calc(value * var(--les-type,1)),
-   so it is 1 everywhere else; the public layout's <main> sets .9 here. Header,
-   footer and dashboard are untouched. Change the one number to resize. */
+   the public pages" — text only). Every size is 80% of the design, and above
+   32px only 63% of each extra pixel is kept, so big headings shrink most
+   (home headline 140px -> 80px) while sizes keep their order. Every public
+   font size, and every px line-height / letter-spacing, is written as
+   calc((min(v, knee) + max(v - knee, 0px) * head) * type) with defaults that
+   make it v everywhere else; only the public layout's <main> (.les-public)
+   sets the three numbers below. Header, footer and dashboard are untouched. */
 .les-public {
-  --les-type: 0.9;
-  --text-xs: calc(0.75rem * var(--les-type));
-  --text-sm: calc(0.875rem * var(--les-type));
-  --text-base: calc(1rem * var(--les-type));
-  --text-lg: calc(1.125rem * var(--les-type));
-  --text-xl: calc(1.25rem * var(--les-type));
-  --text-2xl: calc(1.5rem * var(--les-type));
-  --text-3xl: calc(1.875rem * var(--les-type));
-  --text-4xl: calc(2.25rem * var(--les-type));
-  --text-5xl: calc(3rem * var(--les-type));
-  --text-6xl: calc(3.75rem * var(--les-type));
-  --text-7xl: calc(4.5rem * var(--les-type));
-  --text-8xl: calc(6rem * var(--les-type));
-  --text-9xl: calc(8rem * var(--les-type));
+  --les-type: 0.8;
+  --les-knee: 32px;
+  --les-head: 0.63;
+  --text-xs: calc((min(0.75rem, var(--les-knee)) + max(0.75rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-sm: calc((min(0.875rem, var(--les-knee)) + max(0.875rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-base: calc((min(1rem, var(--les-knee)) + max(1rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-lg: calc((min(1.125rem, var(--les-knee)) + max(1.125rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-xl: calc((min(1.25rem, var(--les-knee)) + max(1.25rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-2xl: calc((min(1.5rem, var(--les-knee)) + max(1.5rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-3xl: calc((min(1.875rem, var(--les-knee)) + max(1.875rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-4xl: calc((min(2.25rem, var(--les-knee)) + max(2.25rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-5xl: calc((min(3rem, var(--les-knee)) + max(3rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-6xl: calc((min(3.75rem, var(--les-knee)) + max(3.75rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-7xl: calc((min(4.5rem, var(--les-knee)) + max(4.5rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-8xl: calc((min(6rem, var(--les-knee)) + max(6rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
+  --text-9xl: calc((min(8rem, var(--les-knee)) + max(8rem - var(--les-knee), 0px) * var(--les-head)) * var(--les-type));
   font-size: calc(1rem * var(--les-type));
 }
 
@@ -563,7 +568,7 @@ body {
 /* Blog articles (0141): long-form reading on the dark site. */
 .blog-prose {
   color: var(--color-les-muted);
-  font-size: calc(17px * var(--les-type,1));
+  font-size: calc((min(17px,var(--les-knee,9999px)) + max(17px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   line-height: 1.8;
 }
 .blog-prose > * + * {
@@ -579,11 +584,11 @@ body {
   scroll-margin-top: 6rem;
 }
 .blog-prose h2 {
-  font-size: calc(28px * var(--les-type,1));
+  font-size: calc((min(28px,var(--les-knee,9999px)) + max(28px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   margin-top: 2em;
 }
 .blog-prose h3 {
-  font-size: calc(21px * var(--les-type,1));
+  font-size: calc((min(21px,var(--les-knee,9999px)) + max(21px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   margin-top: 1.6em;
 }
 .blog-prose strong {
@@ -652,7 +657,7 @@ body {
 
 .legal-prose {
   color: var(--color-ink-soft);
-  font-size: calc(15px * var(--les-type,1));
+  font-size: calc((min(15px,var(--les-knee,9999px)) + max(15px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   line-height: 1.7;
 }
 .legal-prose > * + * {
@@ -668,7 +673,7 @@ body {
 .legal-prose h2 {
   font-family: var(--font-poster);
   font-weight: 900;
-  font-size: calc(30px * var(--les-type,1));
+  font-size: calc((min(30px,var(--les-knee,9999px)) + max(30px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   line-height: 1;
   margin-top: 2.6em;
   padding-top: 1em;
@@ -678,14 +683,14 @@ body {
 .legal-prose h3 {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: calc(19px * var(--les-type,1));
+  font-size: calc((min(19px,var(--les-knee,9999px)) + max(19px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   margin-top: 2em;
 }
 .legal-prose h4,
 .legal-prose h5 {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: calc(16px * var(--les-type,1));
+  font-size: calc((min(16px,var(--les-knee,9999px)) + max(16px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   margin-top: 1.6em;
 }
 .legal-prose > h2:first-child,
@@ -726,7 +731,7 @@ body {
   width: 100%;
   min-width: 520px;
   border-collapse: collapse;
-  font-size: calc(13.5px * var(--les-type,1));
+  font-size: calc((min(13.5px,var(--les-knee,9999px)) + max(13.5px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
   line-height: 1.5;
 }
 .legal-prose th,
@@ -762,7 +767,7 @@ body {
   color: var(--color-les-lime);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: calc(0.68rem * var(--les-type,1));
+  font-size: calc((min(0.68rem,var(--les-knee,9999px)) + max(0.68rem - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
 }
 
 /* Sign-in and sign-up (client, 27 Nov): the dark theme on the auth screens. The
@@ -918,7 +923,7 @@ body {
   /* Site building blocks. */
   .les-eyebrow {
     font-family: var(--font-display);
-    font-size: calc(11px * var(--les-type,1));
+    font-size: calc((min(11px,var(--les-knee,9999px)) + max(11px - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1));
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-les-lime);
