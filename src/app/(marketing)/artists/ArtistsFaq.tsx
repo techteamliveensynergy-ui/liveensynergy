@@ -31,16 +31,16 @@ export function ArtistsFaq({ faqs }: { faqs: ArtistsFaqItem[] }) {
                 className="flex w-full cursor-pointer items-start justify-between gap-8 px-1 py-7 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#d4f040]"
               >
                 <span className="flex items-start gap-6">
-                  <span aria-hidden className="ao-poster mt-0.5 w-8 shrink-0 text-[20px] font-black text-[#2e4028]">
+                  <span aria-hidden className="ao-poster mt-0.5 w-8 shrink-0 text-[length:calc(20px*var(--les-type,1))] font-black text-[#2e4028]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <span className="ao-poster text-[clamp(20px,2.5vw,28px)] font-black leading-tight text-[#f2efe4] transition-colors group-hover:text-[#d4f040]">
+                  <span className="ao-poster text-[length:calc(clamp(20px,2.5vw,28px)*var(--les-type,1))] font-black leading-tight text-[#f2efe4] transition-colors group-hover:text-[#d4f040]">
                     {faq.q}
                   </span>
                 </span>
                 <span
                   aria-hidden
-                  className="ao-poster mt-0.5 shrink-0 text-[28px] font-black leading-none text-[#d4f040] transition-transform duration-300"
+                  className="ao-poster mt-0.5 shrink-0 text-[length:calc(28px*var(--les-type,1))] font-black leading-none text-[#d4f040] transition-transform duration-300"
                   style={{ transform: isOpen ? "rotate(45deg)" : "none" }}
                 >
                   +
@@ -55,7 +55,7 @@ export function ArtistsFaq({ faqs }: { faqs: ArtistsFaqItem[] }) {
               className="px-14 pb-7"
               onClick={() => setOpen(null)}
             >
-              <p className="max-w-3xl whitespace-pre-line text-[17px] font-normal leading-[1.6] text-[#a7b2a2]">
+              <p className="max-w-3xl whitespace-pre-line text-[length:calc(17px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">
                 {faq.a}
               </p>
             </div>

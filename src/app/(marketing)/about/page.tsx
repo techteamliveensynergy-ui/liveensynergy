@@ -47,16 +47,16 @@ export default function AboutPage() {
         <p
           aria-hidden
           className="les-poster pointer-events-none absolute right-[-2%] top-[10%] select-none whitespace-nowrap text-[var(--color-les-ink)]/[0.07]"
-          style={{ fontSize: "clamp(120px, 22vw, 320px)" }}
+          style={{ fontSize: "calc(clamp(120px, 22vw, 320px) * var(--les-type,1))" }}
         >
           STORY
         </p>
         <div className="relative z-10 mx-auto max-w-[1200px]">
           <div className="mb-6 flex items-center gap-3">
             <span className="h-[2px] w-8 bg-[var(--color-les-ink)]" />
-            <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Our story</p>
+            <p className="text-[length:calc(11px*var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Our story</p>
           </div>
-          <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "clamp(52px, 9vw, 120px)" }}>
+          <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc(clamp(52px, 9vw, 120px) * var(--les-type,1))" }}>
             Creating more value
             <br />
             around live
@@ -84,7 +84,7 @@ export default function AboutPage() {
         <div className="mx-auto grid max-w-[1200px] gap-16 lg:grid-cols-2">
           <div>
             <p className="les-eyebrow mb-8 text-[var(--color-les-coral)]">Our bigger purpose</p>
-            <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "clamp(48px, 7vw, 96px)" }}>
+            <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc(clamp(48px, 7vw, 96px) * var(--les-type,1))" }}>
               More engagement.
               <br />
               More experiences.
@@ -100,7 +100,7 @@ export default function AboutPage() {
           <div className="flex flex-col justify-center gap-6">
             {PURPOSE.map((p) => (
               <div key={p.title} className="border-l-2 pl-6 transition-all hover:pl-8" style={{ borderColor: p.color }}>
-                <h3 className="les-poster mb-2 text-[26px]" style={{ color: p.color }}>
+                <h3 className="les-poster mb-2 text-[length:calc(26px*var(--les-type,1))]" style={{ color: p.color }}>
                   {p.title}
                 </h3>
                 <p className="text-sm leading-relaxed text-[var(--color-les-muted)]">{p.body}</p>
@@ -116,8 +116,8 @@ export default function AboutPage() {
           <div className="grid gap-px bg-[var(--color-les-line)] md:grid-cols-3">
             {PRINCIPLES.map(([title, body], i) => (
               <div key={title} className="flex flex-col gap-4 bg-[var(--color-les-panel)] p-8">
-                <p className="text-[11px] text-[var(--color-les-lime)]">{String(i + 1).padStart(2, "0")}</p>
-                <h3 className="les-poster text-[36px] text-[var(--color-les-cream)]">{title}</h3>
+                <p className="text-[length:calc(11px*var(--les-type,1))] text-[var(--color-les-lime)]">{String(i + 1).padStart(2, "0")}</p>
+                <h3 className="les-poster text-[length:calc(36px*var(--les-type,1))] text-[var(--color-les-cream)]">{title}</h3>
                 <p className="text-sm leading-relaxed text-[var(--color-les-muted)]">{body}</p>
               </div>
             ))}

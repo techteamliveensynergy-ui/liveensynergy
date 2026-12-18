@@ -39,7 +39,7 @@ function PrimaryLink({ href, label, className = "" }: { href: string; label: str
   return (
     <Link
       href={href}
-      className={`group relative inline-flex h-14 cursor-pointer items-center gap-3 overflow-hidden rounded-none border border-[#080e09] bg-[#d4f040] px-7 text-[13px] font-bold uppercase tracking-widest text-[#080e09] transition-all hover:border-[#d4f040] hover:bg-[#080e09] hover:text-[#d4f040] ${FOCUS} ${className}`}
+      className={`group relative inline-flex h-14 cursor-pointer items-center gap-3 overflow-hidden rounded-none border border-[#080e09] bg-[#d4f040] px-7 text-[length:calc(13px*var(--les-type,1))] font-bold uppercase tracking-widest text-[#080e09] transition-all hover:border-[#d4f040] hover:bg-[#080e09] hover:text-[#d4f040] ${FOCUS} ${className}`}
     >
       {label}
     </Link>
@@ -50,7 +50,7 @@ function SecondaryLink({ href, label, className = "" }: { href: string; label: s
   return (
     <Link
       href={href}
-      className={`group relative inline-flex h-14 cursor-pointer items-center gap-3 rounded-none border-2 border-[#080e09] bg-transparent px-7 text-[13px] font-bold uppercase tracking-widest text-[#080e09] transition-all hover:bg-[#080e09] hover:text-[#f2efe4] ${FOCUS} ${className}`}
+      className={`group relative inline-flex h-14 cursor-pointer items-center gap-3 rounded-none border-2 border-[#080e09] bg-transparent px-7 text-[length:calc(13px*var(--les-type,1))] font-bold uppercase tracking-widest text-[#080e09] transition-all hover:bg-[#080e09] hover:text-[#f2efe4] ${FOCUS} ${className}`}
     >
       {label}
     </Link>
@@ -61,7 +61,7 @@ function SecondaryLink({ href, label, className = "" }: { href: string; label: s
 function SectionLabel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <p
-      className={`text-[13px] font-normal uppercase text-[#d4f040] ${className}`}
+      className={`text-[length:calc(13px*var(--les-type,1))] font-normal uppercase text-[#d4f040] ${className}`}
       style={{ letterSpacing: "3.84px", fontWeight: 900 }}
     >
       {children}
@@ -86,7 +86,7 @@ function Ticker({ text }: { text: string }) {
   return (
     <div aria-hidden className="overflow-hidden border-y border-[#2e4028] bg-[#101b11] py-4">
       <div className="ao-ticker flex gap-0 whitespace-nowrap">
-        <span className="ao-poster pr-24 text-[20px] font-black uppercase tracking-widest text-[#2e4028]">
+        <span className="ao-poster pr-24 text-[length:calc(20px*var(--les-type,1))] font-black uppercase tracking-widest text-[#2e4028]">
           {repeated}
           {"    "}
           {repeated}
@@ -104,7 +104,7 @@ const STATS = [
   { stat: "Connect", label: "Build deeper connections with your audience" },
 ];
 
-const HERO_LINE = "ao-poster block font-black uppercase leading-[0.88] tracking-tighter text-[clamp(72px,11vw,170px)]";
+const HERO_LINE = "ao-poster block font-black uppercase leading-[0.88] tracking-tighter text-[length:calc(clamp(72px,11vw,170px)*var(--les-type,1))]";
 
 function HeroSection() {
   return (
@@ -157,7 +157,7 @@ function HeroSection() {
       <div aria-hidden className="ao-side-label absolute left-0 top-1/2 z-20 hidden items-center gap-3 lg:flex">
         <div className="h-16 w-px bg-[#2e4028]" />
         <span
-          className="text-[16px] font-bold uppercase text-[#d4f040]"
+          className="text-[length:calc(16px*var(--les-type,1))] font-bold uppercase text-[#d4f040]"
           style={{ letterSpacing: "3px", marginTop: "23px", marginBottom: "-13px" }}
         >
           <strong>Artists &amp; Organisers</strong>
@@ -169,7 +169,7 @@ function HeroSection() {
         {/* Top-right badge */}
         <div className="absolute right-10 top-8 flex items-center gap-3 lg:right-20">
           <div aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#d4f040] motion-safe:animate-pulse" />
-          <span className="ao-wordmark text-[16px] uppercase text-[#d4f040]">Live En Synergy</span>
+          <span className="ao-wordmark text-[length:calc(16px*var(--les-type,1))] uppercase text-[#d4f040]">Live En Synergy</span>
         </div>
 
         {/* Hero headline — massive, bottom-anchored */}
@@ -185,14 +185,14 @@ function HeroSection() {
         {/* Bottom bar: sub-headline + body + CTA */}
         <div className="grid grid-cols-1 gap-8 pb-12 lg:grid-cols-12">
           <div className="flex flex-col gap-3 lg:col-span-5">
-            <p className="ao-poster text-[clamp(20px,2vw,28px)] font-black uppercase not-italic leading-tight tracking-[0] text-[#f2efe4]">
+            <p className="ao-poster text-[length:calc(clamp(20px,2vw,28px)*var(--les-type,1))] font-black uppercase not-italic leading-tight tracking-[0] text-[#f2efe4]">
               You Bring People Together.
               <span className="block text-[#d4f040]">We Help You Create More Value.</span>
             </p>
           </div>
           <div className="flex flex-col gap-4 lg:col-span-4">
             <p
-              className="text-[16px] font-normal leading-[1.6] text-[#a7b2a2]"
+              className="text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]"
               style={{ marginTop: "-4px", marginBottom: "-4px", marginLeft: "-24px", marginRight: "-24px" }}
             >
               Share brand campaigns with your community, giving audience opportunity to earn ticket discounts for taking
@@ -214,10 +214,10 @@ function HeroSection() {
               className="ao-stat-card group relative flex flex-col gap-4 px-8 py-2 transition-colors duration-300 hover:bg-[#101b11] lg:px-12"
             >
               <span aria-hidden className="ao-stat-line" />
-              <span className="ao-poster text-[28px] font-black leading-none text-[#080e09] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:text-[#d4f040]">
+              <span className="ao-poster text-[length:calc(28px*var(--les-type,1))] font-black leading-none text-[#080e09] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:text-[#d4f040]">
                 {stat}
               </span>
-              <span className="pt-[2px] text-[14px] font-normal uppercase tracking-wide text-[#344019] transition-colors duration-300 group-hover:text-[#f2efe4]">
+              <span className="pt-[2px] text-[length:calc(14px*var(--les-type,1))] font-normal uppercase tracking-wide text-[#344019] transition-colors duration-300 group-hover:text-[#f2efe4]">
                 {label}
               </span>
               {i < 2 && <span aria-hidden className="ao-stat-star absolute right-6 top-[34px] z-10 sm:-right-[10px]" />}
@@ -237,7 +237,7 @@ function CommunitySection() {
       {/* Giant decorative text */}
       <div
         aria-hidden
-        className="ao-poster pointer-events-none absolute right-0 top-0 select-none text-[clamp(80px,12vw,180px)] font-black uppercase leading-none text-[#080e09]"
+        className="ao-poster pointer-events-none absolute right-0 top-0 select-none text-[length:calc(clamp(80px,12vw,180px)*var(--les-type,1))] font-black uppercase leading-none text-[#080e09]"
       >
         COMMUNITY
       </div>
@@ -246,25 +246,25 @@ function CommunitySection() {
         <div className="col-span-12 flex flex-col gap-4 lg:col-span-5">
           <SectionLabel className="whitespace-nowrap">Your Community. More Opportunities.</SectionLabel>
           <div aria-hidden className="h-px w-full bg-[#2e4028]" />
-          <h2 className="ao-poster text-[clamp(40px,5vw,68px)] font-black uppercase leading-[1.0] text-[#f2efe4]">
+          <h2 className="ao-poster text-[length:calc(clamp(40px,5vw,68px)*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
             Give your audience another reason to get <span className="text-[#d4f040]">involved.</span>
           </h2>
         </div>
 
         <div className="col-span-12 flex flex-col gap-8 pt-0 lg:col-span-7 lg:pt-14">
-          <p className="text-[20px] font-normal leading-[1.6] text-[#f2efe4]">
+          <p className="text-[length:calc(20px*var(--les-type,1))] font-normal leading-[1.6] text-[#f2efe4]">
             From sharing a campaign with your followers to helping fans access incentives or ticket discount, partnering
             with Live En Synergy creates another way to connect with your community.
           </p>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <BracketCard accent="#d4f040">
-              <p className="text-[15px] font-normal leading-[1.6] text-[#a7b2a2]">
+              <p className="text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">
                 We bring together brand research objectives, audience participation and event ticket incentives to create
                 value around live experiences.
               </p>
             </BracketCard>
             <BracketCard accent="#55d7bd">
-              <p className="text-[15px] font-normal leading-[1.6] text-[#a7b2a2]">
+              <p className="text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">
                 You work with Live En Synergy to agree the campaign arrangements for your event. We manage the research
                 and coordinate the campaign with the brand.
               </p>
@@ -326,7 +326,7 @@ function BenefitsSection() {
   return (
     <section className="w-full bg-[#080e09] px-10 py-24 lg:px-20">
       <SectionHead label="Why Partner With Live En Synergy?">
-        <h2 className="ao-poster max-w-3xl text-[52px] font-black uppercase leading-[1.0] text-[#f2efe4]">
+        <h2 className="ao-poster max-w-3xl text-[length:calc(52px*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
           Create more opportunities around the <span className="text-[#d4f040]">experience you are building</span>.
         </h2>
       </SectionHead>
@@ -349,16 +349,16 @@ function BenefitsSection() {
             {/* Number pill */}
             <div className="flex items-center gap-3">
               <span
-                className="ao-poster border px-3 py-1 text-[13px] font-black tracking-widest"
+                className="ao-poster border px-3 py-1 text-[length:calc(13px*var(--les-type,1))] font-black tracking-widest"
                 style={{ color: b.accent, borderColor: b.accent }}
               >
                 {b.num}
               </span>
             </div>
-            <h3 className="ao-poster text-[clamp(22px,2.2vw,30px)] font-black uppercase leading-tight text-[#f2efe4]">
+            <h3 className="ao-poster text-[length:calc(clamp(22px,2.2vw,30px)*var(--les-type,1))] font-black uppercase leading-tight text-[#f2efe4]">
               {b.title}
             </h3>
-            <p className="flex-1 text-[15px] font-normal leading-[1.6] text-[#a7b2a2]">{b.body}</p>
+            <p className="flex-1 text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">{b.body}</p>
           </div>
         ))}
       </div>
@@ -401,7 +401,7 @@ function HowItWorksSection() {
     <section className="w-full overflow-hidden bg-[#101b11] py-24">
       <div className="mb-16 grid grid-cols-1 items-end gap-8 px-10 lg:grid-cols-2 lg:px-20">
         <SectionHead label="How It Works" className="">
-          <h2 className="ao-poster text-[clamp(40px,5vw,68px)] font-black uppercase leading-[1.0] text-[#f2efe4]">
+          <h2 className="ao-poster text-[length:calc(clamp(40px,5vw,68px)*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
             YOUR PATH TO
             <span className="block text-[#d4f040]">PARTNERSHIP.</span>
           </h2>
@@ -416,7 +416,7 @@ function HowItWorksSection() {
             <div className="z-10 flex shrink-0 flex-col items-center pt-8">
               <div
                 aria-hidden
-                className="ao-poster flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#d4f040] bg-[#101b11] text-[14px] font-black text-[#d4f040]"
+                className="ao-poster flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#d4f040] bg-[#101b11] text-[length:calc(14px*var(--les-type,1))] font-black text-[#d4f040]"
               >
                 {i + 1}
               </div>
@@ -428,7 +428,7 @@ function HowItWorksSection() {
               {/* Large ghost number behind card */}
               <div
                 aria-hidden
-                className="ao-poster pointer-events-none absolute -right-4 -top-2 select-none text-[clamp(80px,10vw,140px)] font-black leading-none text-[#2e4028]/40"
+                className="ao-poster pointer-events-none absolute -right-4 -top-2 select-none text-[length:calc(clamp(80px,10vw,140px)*var(--les-type,1))] font-black leading-none text-[#2e4028]/40"
               >
                 {s.num}
               </div>
@@ -436,20 +436,20 @@ function HowItWorksSection() {
               <div className="relative flex flex-col items-start gap-6 border border-[#2e4028] bg-[#080e09] p-7 transition-colors group-hover:border-[#d4f040]/40 lg:flex-row lg:gap-12 lg:p-10">
                 {/* Step label */}
                 <div className="flex shrink-0 flex-col gap-1 lg:w-12">
-                  <span className="text-[10px] font-normal uppercase tracking-[0.25em] text-[#d4f040]">Step</span>
-                  <span className="ao-poster text-[40px] font-black leading-none text-[#d4f040]">{s.num}</span>
+                  <span className="text-[length:calc(10px*var(--les-type,1))] font-normal uppercase tracking-[0.25em] text-[#d4f040]">Step</span>
+                  <span className="ao-poster text-[length:calc(40px*var(--les-type,1))] font-black leading-none text-[#d4f040]">{s.num}</span>
                 </div>
 
                 <div className="flex flex-1 flex-col gap-3">
-                  <h3 className="ao-poster text-[clamp(22px,2.5vw,32px)] font-black leading-tight text-[#f2efe4]">
+                  <h3 className="ao-poster text-[length:calc(clamp(22px,2.5vw,32px)*var(--les-type,1))] font-black leading-tight text-[#f2efe4]">
                     {s.title}
                   </h3>
-                  <p className="text-[16px] font-normal leading-[1.6] text-[#a7b2a2]">{s.body}</p>
+                  <p className="text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">{s.body}</p>
                 </div>
 
                 {/* Hover accent arrow */}
                 <div aria-hidden className="hidden shrink-0 items-center self-center lg:flex">
-                  <span className="ao-poster text-[32px] font-black text-[#2e4028] transition-colors group-hover:text-[#d4f040]">
+                  <span className="ao-poster text-[length:calc(32px*var(--les-type,1))] font-black text-[#2e4028] transition-colors group-hover:text-[#d4f040]">
                     →
                   </span>
                 </div>
@@ -491,7 +491,7 @@ function ArrowItems({ items, accent }: { items: string[]; accent: string }) {
           <span aria-hidden className="mt-1 shrink-0" style={{ color: accent, fontFamily: SYSTEM_SANS }}>
             →
           </span>
-          <p className="text-[16px] font-normal leading-[1.6] text-[#f2efe4]">{item}</p>
+          <p className="text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.6] text-[#f2efe4]">{item}</p>
         </li>
       ))}
     </ul>
@@ -502,7 +502,7 @@ function WorkingTogetherSection() {
   return (
     <section className="w-full bg-[#080e09] px-10 py-24 lg:px-20">
       <SectionHead label="Working Together">
-        <h2 className="ao-poster max-w-3xl text-[52px] font-black uppercase leading-[1.0] text-[#f2efe4]">
+        <h2 className="ao-poster max-w-3xl text-[length:calc(52px*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
           Working in <span className="text-[#d4f040]">Synergy</span>.
         </h2>
       </SectionHead>
@@ -512,7 +512,7 @@ function WorkingTogetherSection() {
         <div className="flex flex-col gap-5 border-b border-[#2e4028] p-10 lg:border-b-0 lg:border-r">
           <div className="mb-2 flex items-center gap-3">
             <div aria-hidden className="h-2 w-2 rounded-full bg-[#d4f040]" />
-            <h3 className="ao-poster text-[28px] font-black uppercase leading-tight text-[#d4f040]">
+            <h3 className="ao-poster text-[length:calc(28px*var(--les-type,1))] font-black uppercase leading-tight text-[#d4f040]">
               Live En Synergy manages:
             </h3>
           </div>
@@ -523,7 +523,7 @@ function WorkingTogetherSection() {
         <div className="flex flex-col gap-5 p-10">
           <div className="mb-2 flex items-center gap-3">
             <div aria-hidden className="h-2 w-2 rounded-full bg-[#55d7bd]" />
-            <h3 className="ao-poster text-[24px] font-black uppercase leading-tight text-[#55d7bd]">
+            <h3 className="ao-poster text-[length:calc(24px*var(--les-type,1))] font-black uppercase leading-tight text-[#55d7bd]">
               Artists &amp; organisers provide:
             </h3>
           </div>
@@ -549,7 +549,7 @@ function TicketDiscountsSection() {
     <section className="relative w-full overflow-hidden bg-[#d4f040]">
       {/* Big decorative background text */}
       <div aria-hidden className="pointer-events-none absolute inset-0 flex select-none items-center overflow-hidden">
-        <span className="ao-poster whitespace-nowrap text-[clamp(100px,16vw,260px)] font-black uppercase leading-none text-[#c8e830]">
+        <span className="ao-poster whitespace-nowrap text-[length:calc(clamp(100px,16vw,260px)*var(--les-type,1))] font-black uppercase leading-none text-[#c8e830]">
           TICKET TICKET TICKET
         </span>
       </div>
@@ -558,11 +558,11 @@ function TicketDiscountsSection() {
         {/* Left */}
         <div className="flex flex-col gap-6 pr-0 lg:pr-16">
           {/* In the design this label's lime colour wins over its dark override, so it sits lime-on-lime. */}
-          <p className="text-[11px] font-normal uppercase tracking-[0.2em] text-[#d4f040]">
+          <p className="text-[length:calc(11px*var(--les-type,1))] font-normal uppercase tracking-[0.2em] text-[#d4f040]">
             Ticket Discounts, Clearly Arranged
           </p>
           <div aria-hidden className="h-px w-40 bg-[#080e09]/20" />
-          <h2 className="ao-poster text-[clamp(40px,5vw,72px)] font-black uppercase leading-[1.0] text-[#080e09]">
+          <h2 className="ao-poster text-[length:calc(clamp(40px,5vw,72px)*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#080e09]">
             A participant benefit connected to your event.
           </h2>
           {/* Empty paragraph in the design: zero height, but it still takes a flex gap. */}
@@ -571,16 +571,16 @@ function TicketDiscountsSection() {
 
         {/* Right: dark card */}
         <div className="flex flex-col gap-5 bg-[#080e09] p-10">
-          <h3 className="ao-poster mb-2 text-[28px] font-black uppercase leading-tight text-[#d4f040]">
+          <h3 className="ao-poster mb-2 text-[length:calc(28px*var(--les-type,1))] font-black uppercase leading-tight text-[#d4f040]">
             We work with you to confirm:
           </h3>
           <ol className="contents">
             {CONFIRM_ITEMS.map((item, i) => (
               <li key={item} className="flex items-start gap-4 border-t border-[#2e4028] pt-5">
-                <span aria-hidden className="ao-poster mt-0.5 shrink-0 text-[20px] font-black leading-none text-[#d4f040]">
+                <span aria-hidden className="ao-poster mt-0.5 shrink-0 text-[length:calc(20px*var(--les-type,1))] font-black leading-none text-[#d4f040]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <p className="text-[16px] font-normal leading-[1.6] text-[#f2efe4]">{item}</p>
+                <p className="text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.6] text-[#f2efe4]">{item}</p>
               </li>
             ))}
           </ol>
@@ -619,7 +619,7 @@ function ThreeSidesSection() {
   return (
     <section className="w-full bg-[#080e09] px-10 py-24 lg:px-20">
       <SectionHead label="Three Sides. One Synergy.">
-        <h2 className="ao-poster max-w-4xl text-[44px] font-black uppercase leading-[1.0] text-[#f2efe4]">
+        <h2 className="ao-poster max-w-4xl text-[length:calc(44px*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
           When brands, artists and audiences benefit, <span className="text-[#d4f040]">live events</span> benefit too.
         </h2>
       </SectionHead>
@@ -636,19 +636,19 @@ function ThreeSidesSection() {
               className="absolute left-0 top-0 h-1 w-0 transition-all duration-500 group-hover:w-full"
               style={{ background: c.accent }}
             />
-            <span className="text-[16px] font-bold uppercase tracking-[0.2em]" style={{ color: c.accent }}>
+            <span className="text-[length:calc(16px*var(--les-type,1))] font-bold uppercase tracking-[0.2em]" style={{ color: c.accent }}>
               {c.label}
             </span>
-            <h3 className="ao-poster text-[22px] font-black leading-tight" style={{ color: c.accent }}>
+            <h3 className="ao-poster text-[length:calc(22px*var(--les-type,1))] font-black leading-tight" style={{ color: c.accent }}>
               {c.title}
             </h3>
-            <p className="text-[16px] font-normal leading-[1.6] text-[#a7b2a2]">{c.body}</p>
+            <p className="text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">{c.body}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-14 flex flex-col gap-3">
-        <p className="text-[20px] font-normal text-[#d4f040]">That&apos;s the synergy.</p>
+        <p className="text-[length:calc(20px*var(--les-type,1))] font-normal text-[#d4f040]">That&apos;s the synergy.</p>
       </div>
 
       <Ticker text="Brands · Artists · Audiences · Live Events · One Synergy" />
@@ -689,7 +689,7 @@ function FAQSection() {
   return (
     <section className="w-full bg-[#101b11] px-10 py-24 lg:px-20">
       <SectionHead label="Your Questions, Answered">
-        <h2 className="ao-poster max-w-3xl text-[52px] font-black uppercase leading-[1.0] text-[#f2efe4]">
+        <h2 className="ao-poster max-w-3xl text-[length:calc(52px*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
           Before We Get <span className="text-[#d4f040]">Started</span>.
         </h2>
       </SectionHead>
@@ -705,7 +705,7 @@ function CTASection() {
     <section className="relative w-full overflow-hidden bg-[#d4f040] px-10 py-24 lg:px-20">
       {/* Ghost text backdrop */}
       <div aria-hidden className="pointer-events-none absolute bottom-0 right-0 select-none">
-        <span className="ao-poster block text-[clamp(80px,14vw,220px)] font-black uppercase leading-none text-[#c8e830]">
+        <span className="ao-poster block text-[length:calc(clamp(80px,14vw,220px)*var(--les-type,1))] font-black uppercase leading-none text-[#c8e830]">
           PARTNER
         </span>
       </div>
@@ -714,10 +714,10 @@ function CTASection() {
         {/* As in the design, this label renders lime (its dark override loses). */}
         <SectionLabel>Become an Event Partner</SectionLabel>
         <div aria-hidden className="h-px w-40 bg-[#080e09]/20" />
-        <h2 className="ao-poster text-[clamp(48px,6vw,88px)] font-black uppercase leading-[1.0] text-[#080e09]">
+        <h2 className="ao-poster text-[length:calc(clamp(48px,6vw,88px)*var(--les-type,1))] font-black uppercase leading-[1.0] text-[#080e09]">
           Tell us what you&apos;re bringing to the stage.
         </h2>
-        <p className="max-w-xl text-[18px] font-normal leading-[1.6] text-[#080e09]/70">
+        <p className="max-w-xl text-[length:calc(18px*var(--les-type,1))] font-normal leading-[1.6] text-[#080e09]/70">
           Set-up your Artist / Event Organiser profile. Share your event plans, audience and ticketing details. We&apos;ll
           review whether there is a suitable opportunity and discuss next steps.
         </p>

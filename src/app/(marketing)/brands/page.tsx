@@ -101,7 +101,7 @@ const PURPOSE = [
   { color: "#ff3c5a", title: "Artists & Events Gain Support", body: "Bring new opportunities for audience engagement and provide valuable incentives, with any additional support agreed as part of the campaign arrangements." },
 ];
 
-const EYEBROW = "font-black text-[16px] tracking-[3.84px] leading-[16px]";
+const EYEBROW = "font-black text-[length:calc(16px*var(--les-type,1))] tracking-[calc(3.84px*var(--les-type,1))] leading-[calc(16px*var(--les-type,1))]";
 
 export default async function BrandsPage() {
   const supabase = await createClient();
@@ -115,7 +115,7 @@ export default async function BrandsPage() {
         <p
           aria-hidden
           className="pointer-events-none absolute select-none font-poster font-black leading-none text-[#080e09]/8"
-          style={{ fontSize: "clamp(120px, 22vw, 320px)", top: "10%", left: "-2%", whiteSpace: "nowrap" }}
+          style={{ fontSize: "calc(clamp(120px, 22vw, 320px) * var(--les-type,1))", top: "10%", left: "-2%", whiteSpace: "nowrap" }}
         >
           BRANDS
         </p>
@@ -126,7 +126,7 @@ export default async function BrandsPage() {
               <p className={`${EYEBROW} uppercase text-[#080e09]`}>More than market research</p>
             </div>
           </div>
-          <h1 className="font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "clamp(56px, 9vw, 128px)" }}>
+          <h1 className="font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "calc(clamp(56px, 9vw, 128px) * var(--les-type,1))" }}>
             Your Brand
             <br />
             Can Help
@@ -139,7 +139,7 @@ export default async function BrandsPage() {
             Experiences.
           </h1>
           <div className="mt-10 flex max-w-[640px] flex-col gap-4">
-            <p className="text-[18px] font-normal leading-[1.6] text-[#080e09]">
+            <p className="text-[length:calc(18px*var(--les-type,1))] font-normal leading-[1.6] text-[#080e09]">
               When a brand works with Live En Synergy, its campaign goes beyond audience insight, contributing to the
               live-event ecosystem and creating real engagement around participating events.
             </p>
@@ -147,13 +147,13 @@ export default async function BrandsPage() {
           <div className="mt-10 flex flex-wrap gap-4">
             <a
               href="#packages"
-              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[13px] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
+              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
             >
               EXPLORE PACKAGES →
             </a>
             <a
               href="#journey"
-              className="inline-flex h-[52px] items-center rounded-[8px] border border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
+              className="inline-flex h-[52px] items-center rounded-[8px] border border-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
             >
               HOW IT WORKS
             </a>
@@ -161,7 +161,7 @@ export default async function BrandsPage() {
         </div>
         <div aria-hidden className="absolute bottom-[15%] right-10 hidden flex-col items-end gap-2 lg:flex">
           <div className="flex h-[120px] w-[120px] items-center justify-center rounded-full border-2 border-[#080e09]/30">
-            <p className="text-center font-poster text-[13px] font-black leading-tight text-[#080e09]">
+            <p className="text-center font-poster text-[length:calc(13px*var(--les-type,1))] font-black leading-tight text-[#080e09]">
               FOR
               <br />
               BRANDS
@@ -175,8 +175,8 @@ export default async function BrandsPage() {
         <div className="br-marquee-track flex gap-0 whitespace-nowrap" style={{ width: "max-content" }}>
           {MARQUEE_ITEMS.map((item, i) => (
             <span key={i} className="inline-flex items-center gap-6 px-6">
-              <span className="font-poster text-[48px] font-black leading-none text-[#2e4028]">{item}</span>
-              <span className="text-[32px] leading-none text-[#d4f040]">·</span>
+              <span className="font-poster text-[length:calc(48px*var(--les-type,1))] font-black leading-none text-[#2e4028]">{item}</span>
+              <span className="text-[length:calc(32px*var(--les-type,1))] leading-none text-[#d4f040]">·</span>
             </span>
           ))}
         </div>
@@ -203,15 +203,15 @@ export default async function BrandsPage() {
                 <div className="relative flex items-start justify-between gap-4">
                   <p
                     aria-hidden
-                    className="font-poster text-[56px] font-black leading-none tracking-[-0.04em] text-[#2e4028] transition-[color,transform] duration-300 group-hover:-translate-y-1 group-hover:text-[#d4f040] lg:text-[64px]"
+                    className="font-poster text-[length:calc(56px*var(--les-type,1))] font-black leading-none tracking-[-0.04em] text-[#2e4028] transition-[color,transform] duration-300 group-hover:-translate-y-1 group-hover:text-[#d4f040] lg:text-[length:calc(64px*var(--les-type,1))]"
                   >
                     {num}
                   </p>
                 </div>
-                <h2 className="relative font-poster text-[48px] font-black leading-none text-[#d4f040] transition-transform duration-300 group-hover:translate-x-1">
+                <h2 className="relative font-poster text-[length:calc(48px*var(--les-type,1))] font-black leading-none text-[#d4f040] transition-transform duration-300 group-hover:translate-x-1">
                   {title}
                 </h2>
-                <p className="relative mt-auto text-[14px] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
+                <p className="relative mt-auto text-[length:calc(14px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
                 <div aria-hidden className="relative flex items-center gap-3 text-[#2e4028] transition-colors duration-300 group-hover:text-[#d4f040]">
                   <span className="h-px w-8 bg-current transition-all duration-300 group-hover:w-14" />
                 </div>
@@ -227,20 +227,20 @@ export default async function BrandsPage() {
           <div className="grid items-center gap-16 lg:grid-cols-2">
             <div className="flex flex-col gap-8">
               <p className={`${EYEBROW} text-[#ff3c5a]`}>THE CAMPAIGN EXPERIENCE</p>
-              <h2 className="font-poster font-black leading-[0.95] text-[#f2efe4]" style={{ fontSize: "64px" }}>
+              <h2 className="font-poster font-black leading-[0.95] text-[#f2efe4]" style={{ fontSize: "calc(64px * var(--les-type,1))" }}>
                 More
                 <br />
                 Than a
                 <br />
                 Survey.
               </h2>
-              <p className="text-[17px] font-normal leading-[1.7] text-[#a7b2a2]">
+              <p className="text-[length:calc(17px*var(--les-type,1))] font-normal leading-[1.7] text-[#a7b2a2]">
                 Every campaign brings together meaningful research and brand storytelling in one engaging audience
                 experience. Your brand comes to life through a custom-designed survey featuring your logo, tagline,
                 images and video, creating an opportunity to connect with audiences while gathering valuable feedback.
               </p>
               <div className="border-l-2 border-[#d4f040] pl-5">
-                <p className="text-[15px] font-normal leading-[1.7] text-[#f2efe4]">
+                <p className="text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.7] text-[#f2efe4]">
                   Eligible audiences may receive event ticket discounts or other approved benefits, in accordance with
                   the applicable campaign terms.
                 </p>
@@ -252,32 +252,32 @@ export default async function BrandsPage() {
               <div aria-hidden className="absolute inset-0 translate-x-2 translate-y-2 rounded-[20px] bg-[#1a3020]" />
               <div className="relative flex flex-col gap-5 rounded-[20px] bg-[#f2efe4] p-8">
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] font-normal tracking-widest text-[#080e09]">ILLUSTRATIVE SURVEY EXPERIENCE</p>
+                  <p className="text-[length:calc(10px*var(--les-type,1))] font-normal tracking-widest text-[#080e09]">ILLUSTRATIVE SURVEY EXPERIENCE</p>
                   <div aria-hidden className="flex gap-1">
                     {[0, 1, 2, 3].map((i) => (
                       <div key={i} className={`h-2 w-2 rounded-full ${i === 0 ? "bg-[#080e09]" : "bg-[#080e09]/20"}`} />
                     ))}
                   </div>
                 </div>
-                <p className="font-poster text-[20px] font-black text-[#080e09]">ABC / YOUR BRAND</p>
+                <p className="font-poster text-[length:calc(20px*var(--les-type,1))] font-black text-[#080e09]">ABC / YOUR BRAND</p>
                 <div className="relative h-[160px] overflow-hidden rounded-[12px]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img alt="Live concert crowd" className="h-full w-full object-cover" src={surveyImage} />
                   <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#080e09]/40 to-transparent" />
                 </div>
-                <p className="font-poster text-[28px] font-black leading-tight text-[#080e09]">Tell us what matters to you.</p>
-                <p className="text-[15px] font-normal text-[#080e09]">What matters most when choosing a new product?</p>
+                <p className="font-poster text-[length:calc(28px*var(--les-type,1))] font-black leading-tight text-[#080e09]">Tell us what matters to you.</p>
+                <p className="text-[length:calc(15px*var(--les-type,1))] font-normal text-[#080e09]">What matters most when choosing a new product?</p>
                 {["Quality and performance", "Value for money", "Brand values"].map((a, i) => (
                   <div
                     key={a}
                     className={`rounded-[8px] border px-4 py-3 ${i === 0 ? "border-[#080e09] bg-[#080e09]" : "border-[#080e09]/20 bg-transparent"}`}
                   >
-                    <p className="text-[14px] font-normal" style={{ color: i === 0 ? "#d4f040" : "#080e09" }}>
+                    <p className="text-[length:calc(14px*var(--les-type,1))] font-normal" style={{ color: i === 0 ? "#d4f040" : "#080e09" }}>
                       {i === 0 ? "●" : "○"} {a}
                     </p>
                   </div>
                 ))}
-                <div className="flex h-[48px] items-center justify-center rounded-[8px] bg-[#d4f040] text-[12px] font-bold text-[#080e09]">
+                <div className="flex h-[48px] items-center justify-center rounded-[8px] bg-[#d4f040] text-[length:calc(12px*var(--les-type,1))] font-bold text-[#080e09]">
                   NEXT →
                 </div>
               </div>
@@ -299,7 +299,7 @@ export default async function BrandsPage() {
         <p
           aria-hidden
           className="pointer-events-none absolute -right-6 top-8 select-none font-poster font-black leading-none text-[#f2efe4]/[0.025]"
-          style={{ fontSize: "clamp(120px, 20vw, 300px)" }}
+          style={{ fontSize: "calc(clamp(120px, 20vw, 300px) * var(--les-type,1))" }}
         >
           JOURNEY
         </p>
@@ -310,7 +310,7 @@ export default async function BrandsPage() {
       <section className="br-wedge-down bg-[#d4f040] px-10 py-24">
         <div className="mx-auto max-w-[1200px]">
           <p className={`${EYEBROW} mb-8 text-[#080e09]`}>A MORE MEANINGFUL WAY TO CONNECT</p>
-          <h2 className="mb-16 font-poster font-black leading-tight text-[#080e09]" style={{ fontSize: "64px" }}>
+          <h2 className="mb-16 font-poster font-black leading-tight text-[#080e09]" style={{ fontSize: "calc(64px * var(--les-type,1))" }}>
             From Audience
             <br />
             Participation to
@@ -320,11 +320,11 @@ export default async function BrandsPage() {
           <div className="grid grid-cols-1 gap-px bg-[#080e09]/20 sm:grid-cols-2">
             {DELIVERS.map(({ title, icon, body }) => (
               <div key={title} className="group flex flex-col gap-4 bg-[#d4f040] p-10">
-                <div aria-hidden className="text-[40px] leading-none text-[#080e09]/30 transition-colors group-hover:text-[#080e09]/60">
+                <div aria-hidden className="text-[length:calc(40px*var(--les-type,1))] leading-none text-[#080e09]/30 transition-colors group-hover:text-[#080e09]/60">
                   {icon}
                 </div>
-                <h3 className="font-poster text-[36px] font-black leading-tight text-[#080e09]">{title}</h3>
-                <p className="text-[15px] font-normal leading-[1.7] text-[#080e09]/70">{body}</p>
+                <h3 className="font-poster text-[length:calc(36px*var(--les-type,1))] font-black leading-tight text-[#080e09]">{title}</h3>
+                <p className="text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.7] text-[#080e09]/70">{body}</p>
               </div>
             ))}
           </div>
@@ -337,7 +337,7 @@ export default async function BrandsPage() {
           <p className={`${EYEBROW} mb-8 text-[#ff3c5a]`}>OUR BIGGER PURPOSE</p>
           <div className="grid gap-16 lg:grid-cols-[1fr_1fr]">
             <div>
-              <h2 className="font-poster font-black leading-[0.92] text-[#f2efe4]" style={{ fontSize: "72px" }}>
+              <h2 className="font-poster font-black leading-[0.92] text-[#f2efe4]" style={{ fontSize: "calc(72px * var(--les-type,1))" }}>
                 More
                 <br />
                 engagement.
@@ -350,7 +350,7 @@ export default async function BrandsPage() {
                 <br />
                 live events.
               </h2>
-              <p className="mt-8 max-w-[460px] text-[16px] font-normal leading-[1.7] text-[#a7b2a2]">
+              <p className="mt-8 max-w-[460px] text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.7] text-[#a7b2a2]">
                 Our goal is to create more reasons for people to discover, engage with and attend live events. Live En
                 Synergy brings together insights for brands, audience participation and campaign incentives to create
                 value around the experiences people care about.
@@ -359,10 +359,10 @@ export default async function BrandsPage() {
             <div className="flex flex-col justify-center gap-6">
               {PURPOSE.map(({ color, title, body }) => (
                 <div key={title} className="group relative border-l-2 pl-6 transition-all hover:pl-8" style={{ borderColor: color }}>
-                  <h3 className="mb-2 font-poster text-[26px] font-black leading-tight" style={{ color }}>
+                  <h3 className="mb-2 font-poster text-[length:calc(26px*var(--les-type,1))] font-black leading-tight" style={{ color }}>
                     {title}
                   </h3>
-                  <p className="text-[14px] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
+                  <p className="text-[length:calc(14px*var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]">{body}</p>
                 </div>
               ))}
             </div>
@@ -377,12 +377,12 @@ export default async function BrandsPage() {
             <p className={`${EYEBROW} text-[#d4f040]`}>YOUR CAMPAIGN STARTS HERE</p>
           </div>
           <div className="mb-16 flex flex-wrap items-end justify-between gap-6">
-            <h2 className="font-poster font-black leading-tight text-[#f2efe4]" style={{ fontSize: "clamp(40px, 6vw, 80px)" }}>
+            <h2 className="font-poster font-black leading-tight text-[#f2efe4]" style={{ fontSize: "calc(clamp(40px, 6vw, 80px) * var(--les-type,1))" }}>
               Find Your
               <br />
               Campaign Fit.
             </h2>
-            <p className="max-w-[420px] text-[16px] font-normal leading-[1.7] text-[#a7b2a2]">
+            <p className="max-w-[420px] text-[length:calc(16px*var(--les-type,1))] font-normal leading-[1.7] text-[#a7b2a2]">
               Research packages designed around your objectives and the scale of your campaign.
             </p>
           </div>
@@ -399,30 +399,30 @@ export default async function BrandsPage() {
                     style={{ ["--br-accent" as string]: accent }}
                   >
                     <div className="flex items-start justify-between">
-                      <h3 className="text-[11px] font-normal tracking-widest" style={{ color: accent }}>
+                      <h3 className="text-[length:calc(11px*var(--les-type,1))] font-normal tracking-widest" style={{ color: accent }}>
                         {tier}
                       </h3>
-                      <div aria-hidden className="br-pkg-arrow flex h-8 w-8 items-center justify-center rounded-full text-[14px]">
+                      <div aria-hidden className="br-pkg-arrow flex h-8 w-8 items-center justify-center rounded-full text-[length:calc(14px*var(--les-type,1))]">
                         →
                       </div>
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <p className="font-poster font-black leading-none text-[#f2efe4]" style={{ fontSize: "72px" }}>
+                      <p className="font-poster font-black leading-none text-[#f2efe4]" style={{ fontSize: "calc(72px * var(--les-type,1))" }}>
                         {gbp(p.price_gbp!)}
                       </p>
-                      <p className="text-[12px] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
+                      <p className="text-[length:calc(12px*var(--les-type,1))] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
                     </div>
                     <ul className="flex flex-1 flex-col gap-2">
                       {brandsPageFeatures(p).map((f) => (
                         <li key={f} className="flex items-center gap-3">
                           <div aria-hidden className="h-1 w-1 shrink-0 rounded-full" style={{ background: accent }} />
-                          <p className="text-[14px] font-normal text-[#a7b2a2]">{f}</p>
+                          <p className="text-[length:calc(14px*var(--les-type,1))] font-normal text-[#a7b2a2]">{f}</p>
                         </li>
                       ))}
                     </ul>
                     <Link
                       href="/auth/sign-up?role=brand"
-                      className="br-pkg-cta flex h-[48px] items-center justify-center rounded-[8px] text-[13px] font-bold"
+                      className="br-pkg-cta flex h-[48px] items-center justify-center rounded-[8px] text-[length:calc(13px*var(--les-type,1))] font-bold"
                     >
                       EXPLORE {tier} →
                     </Link>
@@ -437,23 +437,23 @@ export default async function BrandsPage() {
               <div aria-hidden className="absolute bottom-0 left-0 top-0 w-1 bg-[#d4f040]" />
               <div className="flex flex-wrap items-center justify-between gap-8 px-10 py-8">
                 <div>
-                  <h3 className="mb-2 text-[11px] font-normal tracking-widest text-[#d4f040]">ENTERPRISE</h3>
+                  <h3 className="mb-2 text-[length:calc(11px*var(--les-type,1))] font-normal tracking-widest text-[#d4f040]">ENTERPRISE</h3>
                   <div className="flex items-baseline gap-2">
-                    <p className="font-poster text-[48px] font-black leading-none text-[#f2efe4]">
+                    <p className="font-poster text-[length:calc(48px*var(--les-type,1))] font-black leading-none text-[#f2efe4]">
                       {custom.min_price_gbp ? `From ${gbp(custom.min_price_gbp)}` : "Bespoke"}
                     </p>
                     {custom.min_price_gbp ? (
-                      <p className="text-[12px] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
+                      <p className="text-[length:calc(12px*var(--les-type,1))] font-normal leading-none tracking-wider text-[#a7b2a2]">+VAT</p>
                     ) : null}
                   </div>
                 </div>
-                <p className="max-w-[400px] flex-1 text-[15px] font-normal leading-[1.7] text-[#a7b2a2]">
+                <p className="max-w-[400px] flex-1 text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.7] text-[#a7b2a2]">
                   {custom.min_price_gbp ? `Custom campaigns from ${gbp(custom.min_price_gbp)}, or a` : "A"} bespoke
                   brief tailored to your research needs. Contact Live En Synergy to discuss scope.
                 </p>
                 <Link
                   href="/contact?subject=Enterprise%20campaign"
-                  className="inline-flex h-[52px] items-center whitespace-nowrap rounded-[8px] border border-[#2e4028] bg-[#080e09] px-8 text-[13px] font-bold text-[#f2efe4] transition-colors hover:border-[#d4f040] hover:text-[#d4f040]"
+                  className="inline-flex h-[52px] items-center whitespace-nowrap rounded-[8px] border border-[#2e4028] bg-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#f2efe4] transition-colors hover:border-[#d4f040] hover:text-[#d4f040]"
                 >
                   DISCUSS A CAMPAIGN →
                 </Link>
@@ -468,37 +468,37 @@ export default async function BrandsPage() {
         <p
           aria-hidden
           className="pointer-events-none absolute bottom-0 right-0 select-none font-poster font-black leading-none text-[#080e09]/5"
-          style={{ fontSize: "clamp(80px, 18vw, 260px)", lineHeight: 0.85 }}
+          style={{ fontSize: "calc(clamp(80px, 18vw, 260px) * var(--les-type,1))", lineHeight: 0.85 }}
         >
           LES
         </p>
         <div className="relative z-10 mx-auto max-w-[1200px]">
           <p className={`${EYEBROW} mb-8 text-[#080e09]`}>BRANDS · ARTISTS &amp; ORGANISERS · AUDIENCES</p>
-          <h2 className="mb-10 font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "clamp(56px, 10vw, 120px)" }}>
+          <h2 className="mb-10 font-poster font-black leading-[0.92] text-[#080e09]" style={{ fontSize: "calc(clamp(56px, 10vw, 120px) * var(--les-type,1))" }}>
             Be Part of
             <br />
             the Synergy.
           </h2>
-          <p className="mb-10 max-w-[600px] text-[18px] font-normal leading-[1.7] text-[#080e09]">
+          <p className="mb-10 max-w-[600px] text-[length:calc(18px*var(--les-type,1))] font-normal leading-[1.7] text-[#080e09]">
             Build a campaign, become an event partner or explore opportunities to share your views and access ticket
             discounts.
           </p>
           <div className="flex flex-wrap gap-4">
             <Link
               href="/auth/sign-up?role=brand"
-              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[13px] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
+              className="inline-flex h-[52px] items-center rounded-[8px] bg-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#d4f040] transition-colors hover:bg-[#1a2e1b]"
             >
               BUILD A CAMPAIGN →
             </Link>
             <Link
               href="/auth/sign-up?role=artist"
-              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
+              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
             >
               BECOME AN EVENT PARTNER →
             </Link>
             <Link
               href="/events"
-              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[13px] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
+              className="inline-flex h-[52px] items-center rounded-[8px] border-2 border-[#080e09] px-8 text-[length:calc(13px*var(--les-type,1))] font-bold text-[#080e09] transition-colors hover:bg-[#080e09]/10"
             >
               EXPLORE CAMPAIGNS →
             </Link>

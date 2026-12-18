@@ -96,7 +96,7 @@ body {
   border-radius: 9999px;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--les-type,1));
   padding: 0.7rem 1.4rem;
   transition:
     transform 0.12s ease,
@@ -146,13 +146,13 @@ body {
 
 .field-label {
   display: block;
-  font-size: 0.85rem;
+  font-size: calc(0.85rem * var(--les-type,1));
   font-weight: 600;
   color: var(--color-ink-soft);
   margin-bottom: 0.35rem;
 }
 .field-hint {
-  font-size: 0.78rem;
+  font-size: calc(0.78rem * var(--les-type,1));
   color: var(--color-ink-soft);
   margin-top: 0.3rem;
 }
@@ -299,7 +299,7 @@ body {
     border: 1px solid rgba(44, 36, 34, 0.16);
     background: #fff;
     padding: 0.65rem 0.85rem;
-    font-size: 0.95rem;
+    font-size: calc(0.95rem * var(--les-type,1));
     color: var(--color-ink);
     transition:
       border-color 0.12s ease,
@@ -384,7 +384,7 @@ body {
   background: #fff;
   border: 1px solid rgba(44, 36, 34, 0.12);
   color: var(--color-brand-dark);
-  font-size: 0.78rem;
+  font-size: calc(0.78rem * var(--les-type,1));
   font-weight: 600;
   padding: 0.3rem 0.75rem;
 }
@@ -458,6 +458,29 @@ body {
    (27 Nov) the dashboard, auth, onboarding, order forms and the survey page
    use it too (with .les-dash); survey cards keep their own light styling
    (.survey-scope). */
+/* Public-page text scale (client, 18 Dec 2026: "make it smaller throughout
+   the public pages" — text only, 10%). Every public font size, and every px
+   line-height / letter-spacing, is written as calc(value * var(--les-type,1)),
+   so it is 1 everywhere else; the public layout's <main> sets .9 here. Header,
+   footer and dashboard are untouched. Change the one number to resize. */
+.les-public {
+  --les-type: 0.9;
+  --text-xs: calc(0.75rem * var(--les-type));
+  --text-sm: calc(0.875rem * var(--les-type));
+  --text-base: calc(1rem * var(--les-type));
+  --text-lg: calc(1.125rem * var(--les-type));
+  --text-xl: calc(1.25rem * var(--les-type));
+  --text-2xl: calc(1.5rem * var(--les-type));
+  --text-3xl: calc(1.875rem * var(--les-type));
+  --text-4xl: calc(2.25rem * var(--les-type));
+  --text-5xl: calc(3rem * var(--les-type));
+  --text-6xl: calc(3.75rem * var(--les-type));
+  --text-7xl: calc(4.5rem * var(--les-type));
+  --text-8xl: calc(6rem * var(--les-type));
+  --text-9xl: calc(8rem * var(--les-type));
+  font-size: calc(1rem * var(--les-type));
+}
+
 .les-site {
   --color-ink: var(--color-les-cream);
   --color-ink-soft: var(--color-les-muted);
@@ -540,7 +563,7 @@ body {
 /* Blog articles (0141): long-form reading on the dark site. */
 .blog-prose {
   color: var(--color-les-muted);
-  font-size: 17px;
+  font-size: calc(17px * var(--les-type,1));
   line-height: 1.8;
 }
 .blog-prose > * + * {
@@ -556,11 +579,11 @@ body {
   scroll-margin-top: 6rem;
 }
 .blog-prose h2 {
-  font-size: 28px;
+  font-size: calc(28px * var(--les-type,1));
   margin-top: 2em;
 }
 .blog-prose h3 {
-  font-size: 21px;
+  font-size: calc(21px * var(--les-type,1));
   margin-top: 1.6em;
 }
 .blog-prose strong {
@@ -629,7 +652,7 @@ body {
 
 .legal-prose {
   color: var(--color-ink-soft);
-  font-size: 15px;
+  font-size: calc(15px * var(--les-type,1));
   line-height: 1.7;
 }
 .legal-prose > * + * {
@@ -645,7 +668,7 @@ body {
 .legal-prose h2 {
   font-family: var(--font-poster);
   font-weight: 900;
-  font-size: 30px;
+  font-size: calc(30px * var(--les-type,1));
   line-height: 1;
   margin-top: 2.6em;
   padding-top: 1em;
@@ -655,14 +678,14 @@ body {
 .legal-prose h3 {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 19px;
+  font-size: calc(19px * var(--les-type,1));
   margin-top: 2em;
 }
 .legal-prose h4,
 .legal-prose h5 {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 16px;
+  font-size: calc(16px * var(--les-type,1));
   margin-top: 1.6em;
 }
 .legal-prose > h2:first-child,
@@ -703,7 +726,7 @@ body {
   width: 100%;
   min-width: 520px;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--les-type,1));
   line-height: 1.5;
 }
 .legal-prose th,
@@ -739,7 +762,7 @@ body {
   color: var(--color-les-lime);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--les-type,1));
 }
 
 /* Sign-in and sign-up (client, 27 Nov): the dark theme on the auth screens. The
@@ -895,7 +918,7 @@ body {
   /* Site building blocks. */
   .les-eyebrow {
     font-family: var(--font-display);
-    font-size: 11px;
+    font-size: calc(11px * var(--les-type,1));
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-les-lime);
