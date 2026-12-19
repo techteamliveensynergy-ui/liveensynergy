@@ -31,7 +31,7 @@ export function SelectablePackageCard({
     <article
       data-pk-reveal
       style={{ "--pk-reveal-delay": `${delay}ms` } as CSSProperties}
-      className={`pk-card relative flex flex-col rounded-xl border bg-[var(--color-les-panel)] p-7 ${
+      className={`pk-card relative flex flex-col rounded-xl border bg-[var(--color-les-panel)] p-7 lg:px-6 lg:py-5 ${
         selected === name ? "pk-card-selected" : ""
       }`}
     >

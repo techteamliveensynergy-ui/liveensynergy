@@ -64,7 +64,7 @@ export function HiwIcon({ name, className = "" }: { name: string; className?: st
 export function HiwEyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <p
-      className={`flex items-center gap-3 text-xs font-black uppercase tracking-[calc(3.84px*var(--les-type,1))] text-les-lime ${className}`}
+      className={`flex items-center gap-3 text-xs font-black uppercase tracking-[calc((min(3.84px,var(--les-knee,9999px))_+_max(3.84px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-les-lime ${className}`}
     >
       <span className="h-1.5 w-1.5 bg-current" aria-hidden="true" />
       {children}

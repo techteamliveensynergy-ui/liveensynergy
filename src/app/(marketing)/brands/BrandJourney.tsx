@@ -29,10 +29,10 @@ export function BrandJourney() {
     <div className="relative mx-auto grid max-w-[1200px] items-start gap-12 lg:grid-cols-[0.72fr_1.28fr] xl:gap-20">
       <div className="lg:sticky lg:top-28">
         <div className="mb-5 flex items-center gap-4">
-          <p className="text-[length:calc(16px*var(--les-type,1))] font-black leading-[calc(16px*var(--les-type,1))] tracking-[calc(3.84px*var(--les-type,1))] text-[#d4f040]">FROM OBJECTIVE TO INSIGHT</p>
+          <p className="text-[length:calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-[calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] tracking-[calc((min(3.84px,var(--les-knee,9999px))_+_max(3.84px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[#d4f040]">FROM OBJECTIVE TO INSIGHT</p>
           <div aria-hidden className="hidden h-px flex-1 bg-[#d4f040]/30 xl:block" />
         </div>
-        <h2 className="font-poster font-black leading-[0.94] text-[#f2efe4]" style={{ fontSize: "calc(clamp(56px, 6vw, 86px) * var(--les-type,1))" }}>
+        <h2 className="font-poster font-black leading-[0.94] text-[#f2efe4]" style={{ fontSize: "calc((min(clamp(56px, 6vw, 86px),var(--les-knee,9999px)) + max(clamp(56px, 6vw, 86px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
           Bringing
           <br />
           Value at Every
@@ -41,8 +41,8 @@ export function BrandJourney() {
         </h2>
         <div className="mt-12 max-w-[320px]">
           <div className="mb-3 flex items-end justify-between">
-            <p className="text-[length:calc(12px*var(--les-type,1))] font-black tracking-[0.2em] text-[#f2efe4]">{active >= 0 ? `STAGE ${stage}` : "EXPLORE"}</p>
-            <p className="font-poster text-[length:calc(28px*var(--les-type,1))] font-black leading-none text-[#2e4028]">{stage} / 06</p>
+            <p className="text-[length:calc((min(12px,var(--les-knee,9999px))_+_max(12px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black tracking-[0.2em] text-[#f2efe4]">{active >= 0 ? `STAGE ${stage}` : "EXPLORE"}</p>
+            <p className="font-poster text-[length:calc((min(28px,var(--les-knee,9999px))_+_max(28px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-none text-[#2e4028]">{stage} / 06</p>
           </div>
           <div aria-hidden className="h-[3px] overflow-hidden bg-[#2e4028]">
             <div
@@ -80,19 +80,19 @@ export function BrandJourney() {
                 aria-expanded={isActive}
                 aria-controls={isActive ? panelId : undefined}
                 onClick={() => setActive(isActive ? -1 : i)}
-                className="flex w-full cursor-pointer items-center gap-5 px-6 py-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d4f040] sm:gap-7 sm:px-8"
+                className="flex w-full cursor-pointer items-center gap-5 px-6 py-4 text-left lg:py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d4f040] sm:gap-7 sm:px-8"
               >
                 <span
                   className="block shrink-0 font-poster font-black leading-none transition-[color,transform] duration-300 group-hover:-translate-y-0.5"
-                  style={{ fontSize: "calc(clamp(38px, 4vw, 58px) * var(--les-type,1))", color: isActive ? color : "#2e4028" }}
+                  style={{ fontSize: "calc((min(clamp(38px, 4vw, 58px),var(--les-knee,9999px)) + max(clamp(38px, 4vw, 58px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))", color: isActive ? color : "#2e4028" }}
                 >
                   {step.num}
                 </span>
                 <span className="block min-w-0 flex-1">
-                  <span className="mb-2 block text-[length:calc(12px*var(--les-type,1))] tracking-widest" style={{ fontWeight: 900, color }}>
+                  <span className="mb-2 block text-[length:calc((min(12px,var(--les-knee,9999px))_+_max(12px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] tracking-widest" style={{ fontWeight: 900, color }}>
                     {step.actor}
                   </span>
-                  <span className="block font-poster text-[length:calc(25px*var(--les-type,1))] font-black leading-tight text-[#f2efe4] lg:text-[length:calc(31px*var(--les-type,1))]">
+                  <span className="block font-poster text-[length:calc((min(25px,var(--les-knee,9999px))_+_max(25px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-tight text-[#f2efe4] lg:text-[length:calc((min(31px,var(--les-knee,9999px))_+_max(31px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))]">
                     {step.title}
                   </span>
                 </span>
@@ -107,13 +107,13 @@ export function BrandJourney() {
                     background: isActive ? color : "transparent",
                   }}
                 >
-                  <span className="text-[length:calc(20px*var(--les-type,1))] leading-none">+</span>
+                  <span className="text-[length:calc((min(20px,var(--les-knee,9999px))_+_max(20px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-none">+</span>
                 </span>
               </button>
               {isActive && (
                 <div id={panelId} className="br-fade-up px-6 pb-7 sm:px-8 sm:pl-[calc(2rem+58px+28px)]">
                   <div aria-hidden className="mb-4 h-px w-12" style={{ background: color }} />
-                  <p className="max-w-[580px] text-[length:calc(15px*var(--les-type,1))] font-normal leading-[1.75] text-[#a7b2a2]">{step.desc}</p>
+                  <p className="max-w-[580px] text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal leading-[1.75] text-[#a7b2a2]">{step.desc}</p>
                 </div>
               )}
             </li>

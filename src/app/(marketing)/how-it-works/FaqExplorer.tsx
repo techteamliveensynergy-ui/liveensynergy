@@ -38,7 +38,7 @@ function FAQRow({
           aria-expanded={open}
           aria-controls={id}
           onClick={onClick}
-          className="group flex min-h-17 w-full items-center justify-between gap-5 px-1 py-5 text-left text-[length:calc(15px*var(--les-type,1))] font-medium text-les-cream transition-colors hover:text-les-lime md:text-base"
+          className="group flex min-h-17 w-full items-center justify-between gap-5 px-1 py-5 text-left md:min-h-14 md:py-4 text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-medium text-les-cream transition-colors hover:text-les-lime md:text-base"
         >
           <span>
             {label && <span className="mb-1 block text-xs tracking-wider text-les-lime">{label}</span>}
@@ -92,7 +92,7 @@ export function FaqExplorer() {
 
   return (
     <>
-      <div className="mx-auto mt-9 flex max-w-[720px] items-center gap-3 rounded-lg border border-les-cream/15! bg-[#17251b] px-5 focus-within:border-les-lime!">
+      <div className="mx-auto mt-9 flex max-w-[720px] md:mt-6 items-center gap-3 rounded-lg border border-les-cream/15! bg-[#17251b] px-5 focus-within:border-les-lime!">
         <HiwIcon name="search" className="text-les-lime" />
         <label htmlFor="hiw-faq-search" className="sr-only">
           Search frequently asked questions
@@ -106,7 +106,7 @@ export function FaqExplorer() {
             setOpenFAQ(null);
           }}
           placeholder="Search frequently asked questions..."
-          className="hiw-search min-h-15 min-w-0 flex-1 bg-transparent text-sm text-les-cream outline-none placeholder:text-[#a9b5a7]"
+          className="hiw-search min-h-15 md:min-h-13 min-w-0 flex-1 bg-transparent text-sm text-les-cream outline-none placeholder:text-[#a9b5a7]"
         />
         {query ? (
           <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="h-11 w-9 text-xl text-les-cream">
@@ -119,7 +119,7 @@ export function FaqExplorer() {
         )}
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 md:mt-5 md:grid-cols-3">
         {categories.map((c, i) => {
           const active = category === i && !trimmed;
           return (
@@ -133,13 +133,13 @@ export function FaqExplorer() {
                 setQuery("");
                 setOpenFAQ(null);
               }}
-              className={`group rounded-lg border p-5 text-left transition-colors ${
+              className={`group rounded-lg border p-5 text-left transition-colors md:px-5 md:py-4 ${
                 active
                   ? "border-les-lime! bg-[#24321b]"
                   : "border-les-cream/[.07]! bg-[#14231a] hover:border-les-lime/50! hover:bg-[#1b2c1d]"
               }`}
             >
-              <div className="mb-6 flex justify-between">
+              <div className="mb-6 flex justify-between md:mb-3">
                 <HiwIcon name={c.icon} className="h-6 w-6 text-les-lime" />
                 <span className="text-xs text-les-muted">{pad(i + 1)}</span>
               </div>
@@ -153,7 +153,7 @@ export function FaqExplorer() {
         })}
       </div>
 
-      <div id="hiw-faq-content" className="mt-12">
+      <div id="hiw-faq-content" className="mt-12 md:mt-10">
         {trimmed ? (
           <>
             <div className="mb-4 flex items-center justify-between gap-3">

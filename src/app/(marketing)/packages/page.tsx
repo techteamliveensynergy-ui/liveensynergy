@@ -191,14 +191,14 @@ function PkButton({
 
 function SectionIntro({ eyebrow, title, copy, dark = false }: { eyebrow: string; title: string; copy?: string; dark?: boolean }) {
   return (
-    <div className="max-w-4xl" data-pk-reveal>
+    <div className="max-w-4xl lg:max-w-none" data-pk-reveal>
       <p className={`pk-eyebrow ${dark ? "text-[var(--color-les-ink)]" : "text-[var(--color-les-lime)]"}`}>
         <span aria-hidden="true" className={dark ? "bg-[var(--color-les-ink)]" : "bg-[var(--color-les-lime)]"} />
         {eyebrow}
       </p>
-      <h2 className={`pk-heading pk-h2 mt-5 ${dark ? "text-[var(--color-les-ink)]" : "text-[var(--color-les-cream)]"}`}>{title}</h2>
+      <h2 className={`pk-heading pk-h2 mt-5 lg:mt-3 lg:max-w-4xl ${dark ? "text-[var(--color-les-ink)]" : "text-[var(--color-les-cream)]"}`}>{title}</h2>
       {copy && (
-        <p className={`mt-6 max-w-3xl text-lg leading-7 ${dark ? "text-[#172018]" : "text-[var(--color-les-muted)]"}`}>{copy}</p>
+        <p className={`mt-6 max-w-3xl text-lg leading-7 lg:mt-3 lg:max-w-none ${dark ? "text-[#172018]" : "text-[var(--color-les-muted)]"}`}>{copy}</p>
       )}
     </div>
   );
@@ -349,34 +349,37 @@ export default async function PackagesPage() {
 
         {/* Packages */}
         {tiers.length > 0 && (
-          <section id="packages" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-24">
+          <section id="packages" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-11">
             <div className="pk-wrap">
               <SectionIntro
                 eyebrow="EXPLORE YOUR OPTIONS"
                 title="Three Packages. One Powerful Opportunity."
                 copy="Explore our campaign packages, each designed to connect your brand with live-event audiences through meaningful participation, tailored research and valuable insights."
               />
-              <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              <div className="mt-10 grid gap-6 lg:mt-7 lg:grid-cols-3">
                 {tiers.map((t, index) => (
                   <SelectablePackageCard key={t.slug} name={t.name} delay={index * 90}>
                     {t.details?.label && (
-                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[length:calc(10px*var(--les-type,1))] font-bold tracking-[.16em] text-[var(--color-les-ink)]">
+                      <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-[var(--color-les-lime)] px-4 py-2 text-[length:calc((min(10px,var(--les-knee,9999px))_+_max(10px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-bold tracking-[.16em] text-[var(--color-les-ink)]">
                         {t.details.label.toUpperCase()}
                       </span>
                     )}
                     <h3 className="pk-kicker" style={{ color: t.accent }}>
                       {t.name}
                     </h3>
-                    <div className="mt-5 flex items-end gap-2">
+                    <div className="mt-5 flex items-end gap-2 lg:mt-2">
                       <p className="pk-display text-6xl">{gbp(t.price_gbp!)}</p>
                       <span className="pb-2 text-sm text-[#7a8c7a]">+ VAT</span>
                     </div>
-                    <p className="mt-6 text-[length:calc(15px*var(--les-type,1))] leading-6 text-[var(--color-les-muted)] min-h-24">{t.description}</p>
-                    <div aria-hidden="true" className="my-6 h-px bg-[var(--color-les-line)]" />
-                    <p className="pk-kicker">WHAT&apos;S INCLUDED</p>
-                    <ul className="mt-5 flex-1 space-y-3">
+                    <p className="mt-6 text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-6 text-[var(--color-les-muted)] min-h-24 lg:mt-3">{t.description}</p>
+                    <div aria-hidden="true" className="my-6 h-px bg-[var(--color-les-line)] lg:hidden" />
+                    <p className="pk-kicker flex items-center gap-4 lg:mt-4">
+                      WHAT&apos;S INCLUDED
+                      <span aria-hidden="true" className="hidden h-px flex-1 bg-[var(--color-les-line)] lg:block" />
+                    </p>
+                    <ul className="mt-5 flex-1 space-y-3 lg:mt-4 lg:space-y-1">
                       {t.features.map((feature) => (
-                        <li key={feature} className="flex gap-3 text-sm leading-5 text-[var(--color-les-muted)]">
+                        <li key={feature} className="flex gap-3 text-sm leading-5 text-[var(--color-les-muted)] lg:leading-[18px]">
                           <span className="text-[var(--color-les-lime)]" aria-hidden="true">
                             +
                           </span>
@@ -384,7 +387,7 @@ export default async function PackagesPage() {
                         </li>
                       ))}
                     </ul>
-                    <div className="mt-8">
+                    <div className="mt-8 lg:mt-4">
                       <ChoosePackageButton name={t.name} />
                     </div>
                   </SelectablePackageCard>
@@ -394,18 +397,18 @@ export default async function PackagesPage() {
               {custom && (
                 <div
                   data-pk-reveal
-                  className="relative mt-6 overflow-hidden rounded-xl border bg-[var(--color-les-panel)]"
+                  className="relative mt-6 overflow-hidden rounded-xl border bg-[var(--color-les-panel)] lg:mt-4"
                 >
                   <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[var(--color-les-lime)]" />
-                  <div className="flex flex-wrap items-center justify-between gap-6 px-7 py-7 md:px-8">
+                  <div className="flex flex-wrap items-center justify-between gap-6 px-7 py-7 md:px-8 lg:py-3">
                     <div>
                       <h3 className="pk-kicker uppercase text-[var(--color-les-lime)]">{custom.name}</h3>
-                      <p className="pk-display mt-3 text-4xl">
+                      <p className="pk-display mt-3 text-4xl lg:mt-1">
                         {custom.min_price_gbp ? `From ${gbp(custom.min_price_gbp)}` : "Bespoke"}
                         {custom.min_price_gbp ? <span className="ml-2 font-display text-sm font-normal text-[#7a8c7a]">+ VAT</span> : null}
                       </p>
                     </div>
-                    <p className="max-w-[420px] flex-1 text-[length:calc(15px*var(--les-type,1))] leading-6 text-[var(--color-les-muted)]">
+                    <p className="max-w-[420px] flex-1 lg:max-w-[560px] text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-6 text-[var(--color-les-muted)]">
                       A custom campaign or a bespoke brief tailored to your research needs. Talk to us about scope.
                     </p>
                     <PkButton href="/contact?subject=Enterprise%20campaign" variant="secondary">
@@ -419,7 +422,7 @@ export default async function PackagesPage() {
         )}
 
         {/* More than just a survey */}
-        <section className="py-20 lg:py-24">
+        <section className="py-20 lg:py-12">
           <div className="pk-wrap">
             <SectionIntro
               eyebrow="MORE THAN JUST A SURVEY"
@@ -442,7 +445,7 @@ export default async function PackagesPage() {
                   style={{ "--pk-reveal-delay": `${index * 120}ms` } as CSSProperties}
                 >
                   <p className="pk-display text-5xl text-[var(--color-les-lime)]">{String(index + 1).padStart(2, "0")}</p>
-                  <h3 className="pk-heading mt-10 text-[length:calc(27px*var(--les-type,1))] leading-[1.05]">{item.title}</h3>
+                  <h3 className="pk-heading mt-10 text-[length:calc((min(27px,var(--les-knee,9999px))_+_max(27px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-[1.05]">{item.title}</h3>
                   <p className="mt-4 text-sm leading-6 text-[var(--color-les-muted)]">{item.text}</p>
                 </li>
               ))}
@@ -452,14 +455,14 @@ export default async function PackagesPage() {
 
         {/* Compare */}
         {tiers.length > 0 && (
-          <section id="compare" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-24">
+          <section id="compare" className="scroll-mt-20 bg-[#0f1a10] py-20 lg:py-12">
             <div className="pk-wrap">
               <SectionIntro
                 eyebrow="FIND YOUR FIT"
                 title="Compare Campaign Packages."
                 copy="Choose the package that best aligns with your research objectives and event requirements."
               />
-              <div className="mt-12 overflow-x-auto rounded-xl border" data-pk-reveal>
+              <div className="mt-12 overflow-x-auto rounded-xl border lg:mt-8" data-pk-reveal>
                 <table className="pk-table w-full min-w-[760px] border-collapse text-left">
                   <thead>
                     <tr className="bg-[var(--color-les-ink)]">
@@ -498,7 +501,7 @@ export default async function PackagesPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-6 max-w-5xl text-xs italic leading-5 text-[#7a8c7a]">
+              <p className="mt-6 max-w-5xl text-xs italic lg:mt-4 leading-5 text-[#7a8c7a]">
                 All prices are exclusive of VAT. Participant figures are estimates of valid participation, not guaranteed
                 response volumes. Campaigns are subject to applicable eligibility, quality-control and campaign conditions.
               </p>
