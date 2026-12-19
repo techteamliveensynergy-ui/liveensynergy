@@ -36,9 +36,11 @@ export default async function SurveyPreviewPage({ params }: { params: Promise<{ 
           <Logo />
         </Link>
         <p className="text-sm font-semibold">
-          Preview · {template.title}{" "}
+          <strong className="font-bold uppercase tracking-wide text-[var(--color-brand)]">This is a preview link</strong>
+          {" · "}
+          {template.title}{" "}
           <span className="font-normal text-[var(--color-ink-soft)]">
-            — {template.kind === "pre_event" ? "pre-event" : "post-event"} survey. This is a preview: nothing you answer is saved.
+            — {template.kind === "pre_event" ? "pre-event" : "post-event"} survey. Nothing you answer here is saved.
           </span>
         </p>
       </header>
