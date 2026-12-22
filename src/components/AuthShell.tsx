@@ -33,7 +33,10 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
         <Logo light size="lg" />
         <div className="relative">
           <p className="les-eyebrow">Partnership, re-imagined</p>
-          <h2 className="mt-3 text-5xl font-black uppercase leading-[0.95] text-[var(--color-les-cream)]">
+          <h2
+            className="mt-3 text-5xl font-black uppercase leading-[0.95] text-[var(--color-les-cream)]"
+            style={{ fontFamily: "var(--font-poster)" }}
+          >
             Partnership where <span className="text-[var(--color-les-lime)]">everyone wins.</span>
           </h2>
           <p className="mt-5 max-w-sm text-[var(--color-les-muted)]">

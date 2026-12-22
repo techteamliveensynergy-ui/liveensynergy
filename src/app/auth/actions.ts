@@ -113,12 +113,12 @@ export async function signUp(
       eventKey: "account.welcome",
       recipientProfileId: created.user.id,
       link: "/onboarding",
-      variables: { user_name: fullName, role_label: ROLE_LABELS[role] },
+      variables: { user_name: fullName, role_label: ROLE_LABELS[role], user_email: email },
     });
     await notifyAdmins({
       eventKey: "admin.new_signup",
       link: "/dashboard/admin/users",
-      variables: { user_name: fullName, role_label: ROLE_LABELS[role] },
+      variables: { user_name: fullName, role_label: ROLE_LABELS[role], user_email: email },
     });
 
     revalidatePath("/", "layout");
@@ -163,12 +163,12 @@ export async function signUp(
       eventKey: "account.welcome",
       recipientProfileId: data.user.id,
       link: "/onboarding",
-      variables: { user_name: fullName, role_label: ROLE_LABELS[role] },
+      variables: { user_name: fullName, role_label: ROLE_LABELS[role], user_email: email },
     });
     await notifyAdmins({
       eventKey: "admin.new_signup",
       link: "/dashboard/admin/users",
-      variables: { user_name: fullName, role_label: ROLE_LABELS[role] },
+      variables: { user_name: fullName, role_label: ROLE_LABELS[role], user_email: email },
     });
   }
 

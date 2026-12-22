@@ -1,7 +1,7 @@
 "use client";
 
 import { useDroppable } from "@dnd-kit/core";
-import { logicSummary, questionProblemAt, type SurveyQuestionDraft } from "@/lib/surveys";
+import { logicSummary, questionNumbers, questionProblemAt, type SurveyQuestionDraft } from "@/lib/surveys";
 import { SortableQuestionCard } from "./SortableQuestionCard";
 
 export function QuestionCanvas({
@@ -24,6 +24,8 @@ export function QuestionCanvas({
   // nothing else for dnd-kit to hit-test against.
   const { setNodeRef } = useDroppable({ id: "canvas" });
 
+  const numbers = questionNumbers(questions);
+
   return (
     <div ref={setNodeRef} className="min-h-[20rem] space-y-2">
       {questions.length === 0 ? (
@@ -35,7 +37,7 @@ export function QuestionCanvas({
         questions.map((q, i) => (
           <SortableQuestionCard
             key={q.key}
-            number={i + 1}
+            number={numbers[i]}
             problem={questionProblemAt(questions, i)}
             logic={logicSummary(questions, i)}
             question={q}

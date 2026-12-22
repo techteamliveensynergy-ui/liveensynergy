@@ -73,7 +73,7 @@ const META = [
   /^time taken/i,
   /^questions (answered|total)$/i,
   /^quality (status|score)$/i,
-  /^Q\d+ time \(seconds\)$/i,
+  /^Q\d+[a-z]*\d* time \(seconds\)$/i,
 ];
 
 /**

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { surveyBlocks } from "@/lib/surveys";
+import type { SurveyQuestion } from "@/lib/types";
 import { surveyCapacity } from "@/lib/survey-capacity";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -37,7 +39,7 @@ export default async function AdminSurveysPage() {
       .from("survey_templates")
       .select("id, title, kind, status, is_public, created_at, campaigns(reference, campaign_name, brands(brand_name))")
       .order("created_at", { ascending: false }),
-    supabase.from("survey_questions").select("template_id"),
+    supabase.from("survey_questions").select("template_id, type, config").order("order_index"),
   ]);
 
   const templates = (templateRows ?? []) as unknown as Row[];
@@ -57,10 +59,10 @@ export default async function AdminSurveysPage() {
       }),
     ),
   );
-  const questionCounts = new Map<string, number>();
-  for (const q of questionRows ?? []) {
-    questionCounts.set(q.template_id, (questionCounts.get(q.template_id) ?? 0) + 1);
-  }
+  // A rating group counts as one question, as respondents see it (FB-40).
+  const questionCounts = new Map(
+    templates.map((t) => [t.id, surveyBlocks(((questionRows ?? []) as SurveyQuestion[]).filter((q) => q.template_id === t.id)).length]),
+  );
 
   return (
     <div>

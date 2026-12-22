@@ -188,15 +188,19 @@ export function SignUpForm({
           the role they picked in step 1 (3 Aug standup). */}
       {terms && (
         <div className="rounded-xl border border-black/10 bg-[var(--color-mist)] p-4">
-          <p className="text-sm font-semibold text-[var(--color-ink)]">
-            Terms for {terms.party}
-          </p>
-          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs text-[var(--color-ink-soft)]">
-            {terms.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          <label className="mt-4 flex items-start gap-2.5 text-sm text-[var(--color-ink)]">
+          {terms.key === "audience" && (
+            <>
+              <p className="text-sm font-semibold text-[var(--color-ink)]">
+                Important Things to Know Before You Participate
+              </p>
+              <ul className="mb-4 mt-2 list-disc space-y-1.5 pl-5 text-xs text-[var(--color-ink-soft)]">
+                {terms.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <label className="flex items-start gap-2.5 text-sm text-[var(--color-ink)]">
             <input
               type="checkbox"
               name="terms_accepted"

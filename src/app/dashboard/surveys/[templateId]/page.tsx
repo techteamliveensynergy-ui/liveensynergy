@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { surveyIntroBrand } from "@/lib/survey-brand";
 import { SURVEY_ENDED_COPY, surveyClosedReason } from "@/lib/event-safety";
-import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, surveyCapacityState } from "@/lib/survey-capacity";
+import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, closedToNewRespondents, surveyCapacityState } from "@/lib/survey-capacity";
 import { CapacityNotice } from "@/components/surveys/CapacityNotice";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -143,10 +143,14 @@ export default async function TakeSurveyPage({
     );
   }
 
-  // Past the limit the form stays open and the response waits for an admin
-  // (#34, 0083); only a database without 0083 still refuses it.
+  // A pre-event survey closes to new respondents once the codes or places have
+  // gone (FB-49). A post-event one isn't about codes.
   const capacity = await surveyCapacityState(supabase, templateId);
-  if (capacity?.is_full && capacity.refusesWhenFull) {
+  if (
+    tpl.kind === "pre_event"
+      ? await closedToNewRespondents(supabase, templateId, capacity)
+      : capacity?.is_full && capacity.refusesWhenFull
+  ) {
     return (
       <div>
         <PageHeader title={tpl.title} />

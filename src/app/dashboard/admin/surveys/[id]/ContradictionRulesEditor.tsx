@@ -1,6 +1,6 @@
 "use client";
 
-import { newContradictionRuleDraft, questionSpec, type ContradictionRuleDraft, type SurveyQuestionDraft } from "@/lib/surveys";
+import { questionNumbers, newContradictionRuleDraft, questionSpec, type ContradictionRuleDraft, type SurveyQuestionDraft } from "@/lib/surveys";
 
 /**
  * "If Q3 = Never, then Q7 can't be Within the last week" style rules — feeds
@@ -41,7 +41,8 @@ export function ContradictionRulesEditor({
     const index = eligible.findIndex((q) => q.key === key);
     if (index === -1) return "";
     const q = eligible[index];
-    return `Q${index + 1}: ${q.prompt.trim() || "(untitled)"}`;
+    const no = questionNumbers(questions)[questions.indexOf(q)];
+    return `Q${no}: ${q.prompt.trim() || "(untitled)"}`;
   }
 
   function valueInput(questionKey: string, value: string, onValueChange: (v: string) => void) {

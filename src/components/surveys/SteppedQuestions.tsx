@@ -161,7 +161,7 @@ export function SteppedQuestions({
       {footer}
 
       <div className="flex items-center justify-between gap-3">
-        <button type="button" className="btn btn-ghost" onClick={goBack} disabled={isFirst}>
+        <button type="button" className="btn btn-white border border-black/10" onClick={goBack} disabled={isFirst}>
           Back
         </button>
         <div style={accentColorVars(accentColor)}>

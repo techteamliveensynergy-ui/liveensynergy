@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { csvDateTime, csvRow } from "@/lib/csv";
+import { questionNumbers } from "@/lib/surveys";
 import { answerToText, QUESTION_TYPE_LABELS, questionTitle } from "@/lib/survey-results";
 import type { SurveyQuestion } from "@/lib/types";
 import { otherLabel } from "@/lib/surveys";
@@ -43,8 +44,8 @@ export interface ExportRow {
 
 export const EXPORT_BATCH = 500;
 
-export const questionLabel = (q: ExportQuestion, i: number) =>
-  `Q${i + 1}. ${questionTitle(q) || QUESTION_TYPE_LABELS[q.type]}`;
+export const questionLabel = (q: ExportQuestion, no: string) =>
+  `Q${no}. ${questionTitle(q) || QUESTION_TYPE_LABELS[q.type]}`;
 
 /**
  * Each question column's real type, keyed by its header, for the report's
@@ -53,6 +54,7 @@ export const questionLabel = (q: ExportQuestion, i: number) =>
  * a rating's "Not applicable" stays out of its average — nothing guessed.
  */
 export function exportColumnHints(questions: ExportQuestion[]): Record<string, ColumnHint> {
+  const numbers = questionNumbers(questions);
   const hints: Record<string, ColumnHint> = {};
   questions.forEach((q, i) => {
     const config = q.config ?? {};
@@ -66,7 +68,7 @@ export function exportColumnHints(questions: ExportQuestion[]): Record<string, C
             : q.type === "ranking"
               ? "ranking"
               : "choice";
-    hints[questionLabel(q, i).trim()] = {
+    hints[questionLabel(q, numbers[i]).trim()] = {
       type,
       otherLabel: type === "choice" || type === "multi" ? otherLabel(config) : undefined,
       naLabel: q.type === "scale" ? (config.na_label as string | undefined) || "Not applicable" : undefined,
@@ -96,13 +98,14 @@ export interface ExportColumnOptions {
 const yesNo = (v: boolean | null | undefined) => (v == null ? "" : v ? "Yes" : "No");
 
 export function responsesHeader(questions: ExportQuestion[], opts: ExportColumnOptions = {}): string {
+  const numbers = questionNumbers(questions);
   return csvRow([
     "Respondent ID", "Person ID", "Source", "Started", "Submitted", "Time taken (seconds)",
     "Questions answered", "Questions total", "Quality status", "Quality score",
     ...(opts.admin ? ["Over the limit (extra)", "Got a code"] : []),
     "Age band", "Gender", "Country", "Income band",
-    ...questions.map(questionLabel),
-    ...questions.map((_q, i) => `Q${i + 1} time (seconds)`),
+    ...questions.map((q, i) => questionLabel(q, numbers[i])),
+    ...numbers.map((no) => `Q${no} time (seconds)`),
   ]);
 }
 

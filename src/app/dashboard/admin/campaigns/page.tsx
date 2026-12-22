@@ -75,6 +75,8 @@ interface Suggestion {
   name: string;
   status: string;
   campaign_id: string;
+  event_listing_id: string | null;
+  brand_declined_at: string | null;
   brand_agreed: boolean;
   artist_agreed: boolean;
   event_date: string | null;
@@ -135,7 +137,7 @@ export default async function AdminCampaignsPage({
       supabase
         .from("sponsored_events")
         .select(
-          "id, name, status, campaign_id, brand_agreed, artist_agreed, event_date, reward_codes_confirmed_at",
+          "id, name, status, campaign_id, event_listing_id, brand_declined_at, brand_agreed, artist_agreed, event_date, reward_codes_confirmed_at",
         )
         .not("campaign_id", "is", null)
         .order("created_at", { ascending: true }),
@@ -186,6 +188,11 @@ export default async function AdminCampaignsPage({
   const suggestions = (suggestedRows ?? []) as Suggestion[];
   const suggestionsFor = (campaignId: string) =>
     suggestions.filter((s) => s.campaign_id === campaignId);
+
+  /** In front of the brand now, or turned down by them — not offered again (FB-43).
+   *  One our side withdrew can be suggested again. */
+  const alreadySuggested = (mine: Suggestion[], listingId: string) =>
+    mine.some((s) => s.event_listing_id === listingId && (s.status !== "withdrawn" || !!s.brand_declined_at));
 
   /** Already has a sponsorship the parties agreed to — nothing more to offer. */
   const isSettled = (campaignId: string) =>
@@ -624,7 +631,10 @@ export default async function AdminCampaignsPage({
                         then each suggested artist is notified automatically.
                       </p>
                     )}
-                    <MatchForm campaignId={c.id} listings={listings} />
+                    <MatchForm
+                      campaignId={c.id}
+                      listings={listings.filter((l) => !alreadySuggested(suggestionsFor(c.id), l.id))}
+                    />
                   </div>
                 ) : (
                   isSettled(c.id) && (

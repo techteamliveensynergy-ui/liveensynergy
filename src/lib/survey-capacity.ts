@@ -105,6 +105,22 @@ export async function surveyCapacityState(
   };
 }
 
+/**
+ * Closed to anyone who hasn't started (FB-49, client 22 Dec 2026): every
+ * discount code has gone, or the participant limit is reached. Someone already
+ * part-way still submits — the database accepts it and holds it for review. It
+ * reopens by itself when codes are added or a place frees up.
+ */
+export async function closedToNewRespondents(
+  supabase: SupabaseClient,
+  templateId: string,
+  capacity: Pick<SurveyCapacityState, "is_full"> | null,
+): Promise<boolean> {
+  if (capacity?.is_full) return true;
+  const { data, error } = await supabase.rpc("survey_codes_state", { p_template_id: templateId });
+  return !error && data === "exhausted";
+}
+
 /** True when a submit RPC failed because the cap was reached (the 0056 trigger's message). */
 export const isSurveyClosedError = (message: string | null | undefined) =>
   !!message && message.includes("SURVEY_CLOSED");

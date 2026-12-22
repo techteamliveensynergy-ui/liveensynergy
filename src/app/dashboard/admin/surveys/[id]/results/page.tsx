@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { questionNumbers } from "@/lib/surveys";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { surveyCapacity } from "@/lib/survey-capacity";
@@ -458,7 +459,7 @@ export default async function SurveyResultsPage({
             {questions.map((q, i) => (
               <QuestionResultCard
                 key={q.id}
-                index={i}
+                number={questionNumbers(questions)[i]}
                 q={q}
                 s={qStats.get(q.id)}
                 counted={counted}

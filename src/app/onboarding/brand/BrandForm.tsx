@@ -242,13 +242,15 @@ export function BrandForm({
               defaultValue={d.manager_email ?? ""}
             />
           </Field>
-          <Field label="Manager phone" htmlFor="manager_phone" required>
+          <Field label="Manager phone" htmlFor="manager_phone" required hint="Include the country code, e.g. +44 7911 123456">
             <input
               id="manager_phone"
               name="manager_phone"
               type="tel"
               required
               className="input"
+              placeholder="+44 7911 123456"
+              autoComplete="tel"
               defaultValue={d.manager_phone ?? ""}
             />
           </Field>

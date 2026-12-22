@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { questionNumbers } from "@/lib/surveys";
 import { CSV_BOM, csvRow } from "@/lib/csv";
 import {
   answerToText,
@@ -67,12 +68,13 @@ export async function brandResponsesCsv(supabase: SupabaseClient, templateId: st
   const { data: qData } = await supabase.rpc("brand_survey_questions", { p_template_id: templateId });
   if (!qData) return null;
   const questions = qData as BrandQuestion[];
+  const numbers = questionNumbers(questions);
   let out =
     CSV_BOM +
     csvRow([
       "Response ID", "Submitted", "Time taken (seconds)", "Questions answered",
       "Age band", "Gender", "Country", "Income band",
-      ...questions.map((q, i) => `Q${i + 1}. ${questionTitle(q) || QUESTION_TYPE_LABELS[q.type]}`),
+      ...questions.map((q, i) => `Q${numbers[i]}. ${questionTitle(q) || QUESTION_TYPE_LABELS[q.type]}`),
     ]);
   let afterNo = 0;
   for (;;) {
@@ -121,7 +123,7 @@ export async function brandSummaryCsv(supabase: SupabaseClient, templateId: stri
   if (!results || results.locked) return null;
   // Number questions as the responses file does (it also has the open-text
   // ones this summary leaves out), so "Q3" means the same in both files.
-  const numberOf = new Map(((qData ?? []) as BrandQuestion[]).map((q, i) => [q.id, i + 1]));
+  const numberOf = new Map(questionNumbers((qData ?? []) as BrandQuestion[]).map((no, i) => [(qData as BrandQuestion[])[i].id, no]));
   let out = CSV_BOM + csvRow(["Question no", "Question", "Type", "Answered", "Option / measure", "Count", "% of answered", "Value"]);
   results.questions.forEach((q, i) => {
     const answered = q.answered_count ?? 0;

@@ -47,7 +47,7 @@ function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
           {(c.unmatched_pre.length > 0 || c.unmatched_post.length > 0) && (
             <p className="text-xs text-[var(--color-ink-soft)]">
               Asked in only one of the two surveys, so not compared:{" "}
-              {[...c.unmatched_pre, ...c.unmatched_post].map((q) => q.replace(/^Q\d+\.\s*/, "")).join("; ")}.
+              {[...c.unmatched_pre, ...c.unmatched_post].map((q) => q.replace(/^Q\d+[a-z]*\d*\.\s*/, "")).join("; ")}.
             </p>
           )}
         </section>

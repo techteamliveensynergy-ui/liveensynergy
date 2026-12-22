@@ -88,7 +88,7 @@ export function AdminThreadList({
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--color-ink-soft)]">
-                    <span className="rounded-full bg-white/70 px-2 py-0.5 font-medium text-[var(--color-ink)]">
+                    <span className="rounded-full bg-current/15 px-2 py-0.5 font-medium text-[var(--color-ink)]">
                       {g.role ? ROLE_LABELS[g.role] : "Account"}
                     </span>
                     {g.person && g.person !== g.label && <span className="truncate">{g.person}</span>}
@@ -102,13 +102,13 @@ export function AdminThreadList({
                     )}
                   </div>
                 </summary>
-                <ul className="border-t border-black/5 bg-white/60">
+                <ul className="border-t border-black/5 bg-current/5">
                   {g.threads.map((t) => (
                     <li key={t.id}>
                       <Link
                         href={hrefFor(t.id)}
                         className={`flex items-baseline justify-between gap-2 px-6 py-2 text-sm transition ${
-                          t.id === activeId ? "bg-white font-semibold" : "hover:bg-white"
+                          t.id === activeId ? "bg-current/15 font-semibold" : "hover:bg-current/10"
                         }`}
                       >
                         <span className="truncate">{t.label}</span>

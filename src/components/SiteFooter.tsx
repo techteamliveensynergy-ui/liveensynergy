@@ -1,32 +1,33 @@
 import Link from "next/link";
+import { LogoLoop } from "./site/LogoLoop";
 import { SiteWordmark } from "./SiteWordmark";
 
 const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
-    heading: "Explore",
+    heading: "Platform",
     items: [
-      { href: "/how-it-works", label: "How it works" },
-      { href: "/events", label: "Browse events" },
-      { href: "/brands", label: "For brands" },
+      { href: "/events", label: "Browse Events" },
+      { href: "/audience", label: "For Audiences" },
+      { href: "/artists", label: "For Artists & Organisers" },
+      { href: "/brands", label: "For Brands" },
       { href: "/packages", label: "Packages" },
-      { href: "/artists", label: "For artists & organisers" },
-      { href: "/audience", label: "For audiences" },
     ],
   },
   {
     heading: "Company",
     items: [
-      { href: "/about", label: "About us" },
-      { href: "/blog", label: "Blog" },
-      { href: "/contact", label: "Contact" },
+      { href: "/about", label: "About Us" },
+      { href: "/how-it-works", label: "How It Works" },
       { href: "/how-it-works#faqs", label: "FAQs" },
-      { href: "/auth/sign-up", label: "Get started" },
+      { href: "/blog", label: "Blog" },
+      { href: "/auth/sign-up", label: "Getting Started" },
     ],
   },
   {
-    heading: "Legal",
+    heading: "Support",
     items: [
-      { href: "/terms", label: "Terms & Conditions" },
+      { href: "/contact", label: "Contact Us" },
+      { href: "/terms", label: "Policies & Terms" },
       { href: "/privacy", label: "Privacy Policy" },
       { href: "/cookies", label: "Cookie Policy" },
     ],
@@ -40,9 +41,10 @@ export function SiteFooter() {
         <div>
           <SiteWordmark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--color-les-muted)]">
-            <span className="les-poster block text-lg text-[var(--color-les-cream)]">Three sides. One synergy.</span>
+            <span className="les-poster block text-lg text-[var(--color-les-cream)]">Three Sides. One Synergy.</span>
             Connecting brands, artists, audiences and live experiences.
           </p>
+          <LogoLoop />
         </div>
         {LINKS.map((col) => (
           <div key={col.heading}>
@@ -63,9 +65,13 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-[var(--color-les-line)]">
-        <p className="mx-auto max-w-[1200px] px-5 py-5 text-xs text-[var(--color-les-muted)]/70 md:px-10">
-          © {new Date().getFullYear()} Live En Synergy. All rights reserved.
-        </p>
+        <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-x-6 gap-y-2 px-5 py-5 text-xs text-[var(--color-les-muted)]/70 md:px-10">
+          <p>© {Math.max(2027, new Date().getFullYear())} Live En Synergy Ltd. All rights reserved.</p>
+          <p>
+            Made with <span className="text-[var(--color-les-coral)]">♥</span> for every artist, brand, and audience
+            member.
+          </p>
+        </div>
       </div>
     </footer>
   );

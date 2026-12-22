@@ -7,6 +7,7 @@ import { campaignTitle } from "@/lib/campaign-requests";
 import { isAnalysisConfigured } from "@/lib/analysis/narrative";
 import type { Campaign } from "@/lib/types";
 import { NewReportForm } from "./NewReportForm";
+import { FailureLog } from "./FailureLog";
 import { campaignLabel } from "@/lib/campaign-requests";
 
 export const metadata = { title: "Analysis playground · Admin" };
@@ -103,6 +104,8 @@ export default async function AnalysisPlaygroundPage() {
           </ul>
         )}
       </section>
+
+      <FailureLog />
     </div>
   );
 }

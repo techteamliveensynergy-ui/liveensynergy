@@ -5,13 +5,24 @@ import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { ReportArticle } from "@/components/reports/ReportArticle";
-import { deleteAnalysisReport, shareAnalysisReport } from "../actions";
+import { deleteAnalysisReport, retryAnalysisReport, shareAnalysisReport } from "../actions";
 import { formatDateTime } from "@/lib/format";
 import { loadReport, reportSubtitle } from "./report-data";
 import { PrintButton } from "./PrintButton";
 import { CLOSE_REASON_LABELS } from "@/lib/analysis/campaign-report";
 
 export const metadata = { title: "Analysis report · Admin" };
+
+// "Retry now" runs the report worker after the response (kickSurveyReports).
+export const maxDuration = 300;
+
+const RETRY_MESSAGES: Record<string, string> = {
+  queued: "Trying again now — it usually takes a few minutes, and you'll get a notification when it's ready. If the AI service is still unavailable, we'll keep trying.",
+  running: "It's already being generated.",
+  complete: "This report already has its analysis.",
+  published: "Unpublish this report first, so the brand doesn't see the new analysis before you've read it.",
+  too_few: "Reports need at least 5 passed responses for a generated analysis.",
+};
 
 /**
  * One playground report (14 Oct standup): the write-up with its charts on the
@@ -24,11 +35,11 @@ export default async function AnalysisReportPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ shared?: string; share_error?: string }>;
+  searchParams: Promise<{ shared?: string; share_error?: string; retry?: string }>;
 }) {
   await requireRole(["admin"]);
   const { id } = await params;
-  const { shared, share_error: shareError } = await searchParams;
+  const { shared, share_error: shareError, retry } = await searchParams;
   const supabase = await createClient();
   const report = await loadReport(supabase, id);
   if (!report) notFound();
@@ -36,7 +47,7 @@ export default async function AnalysisReportPage({
   // Written in the background (0132). If it's been "writing" for over ten
   // minutes the background step died: say so; the figures are still below.
   const writing = report.status === "generating";
-  const stalled = writing && Date.now() - new Date(report.created_at).getTime() > 10 * 60_000;
+  const stalled = writing && Date.now() - new Date(report.generating_since ?? report.created_at).getTime() > 10 * 60_000;
 
 
   return (
@@ -93,13 +104,27 @@ export default async function AnalysisReportPage({
       )}
       {stalled && (
         <p className="no-print rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]" role="alert">
-          The analysis didn&apos;t finish generating. The figures below are saved — create the report again to retry
-          generating it.
+          The analysis didn&apos;t finish generating. The figures below are saved, and it will be tried again
+          automatically.
         </p>
       )}
 
       {report.error && (
         <p className="no-print rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm">{report.error}</p>
+      )}
+      {retry && (
+        <p className="no-print rounded-xl bg-[var(--color-gold)]/40 px-4 py-3 text-sm" role="status">
+          {RETRY_MESSAGES[retry] ?? "The retry couldn't be started. Please try again."}
+        </p>
+      )}
+      {(report.status === "figures_only" || stalled) && !report.shared_with_brand_at && (
+        <form action={retryAnalysisReport} className="no-print flex flex-wrap items-center gap-3">
+          <input type="hidden" name="report_id" value={report.id} />
+          <button type="submit" className="btn btn-ghost text-sm">Retry now</button>
+          <Link href="/dashboard/admin/reports/analysis#failures" className="text-sm underline">
+            Failures and retries
+          </Link>
+        </form>
       )}
 
       <ReportArticle

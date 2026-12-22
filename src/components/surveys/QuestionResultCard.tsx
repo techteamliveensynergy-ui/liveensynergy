@@ -49,7 +49,7 @@ export function BarRow({ label, value, share, title }: { label: string; value: s
 }
 
 export function QuestionResultCard({
-  index,
+  number,
   q,
   s,
   counted,
@@ -59,7 +59,7 @@ export function QuestionResultCard({
   shown,
   skipNote,
 }: {
-  index: number;
+  number: string;
   q: ResultQuestion;
   s: ResultStats | undefined;
   counted: number;
@@ -81,7 +81,7 @@ export function QuestionResultCard({
   return (
 <section className="card p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-ink-soft)]">
-        Q{index + 1} · {QUESTION_TYPE_LABELS[q.type]}
+        Q{number} · {QUESTION_TYPE_LABELS[q.type]}
       </p>
       {typeof q.config?.group_prompt === "string" && q.config.group_prompt.trim() && (
         <p className="mt-1 text-xs text-[var(--color-ink-soft)]">{q.config.group_prompt}</p>

@@ -72,7 +72,7 @@ export interface AdvancedAnalysis {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const strip = (q: string) => q.replace(/^Q\d+\.\s*/i, "");
+const strip = (q: string) => q.replace(/^Q\d+[a-z]*\d*\.\s*/i, "");
 
 /** Number questions that count things rather than rate them. */
 const NOT_A_RATING = /how many|number of|times|\bage\b|£|\bcost|spend|price|budget|year|minutes|hours|distance|miles/i;

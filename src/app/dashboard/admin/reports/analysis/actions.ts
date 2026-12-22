@@ -3,20 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { notifyAdmins } from "@/lib/notifications";
 import { requireAdmin } from "@/lib/profile";
 import { ANALYSIS_MAX_BYTES, summariseCsv, type AnalysisFigures } from "@/lib/analysis/figures";
-import {
-  analysisModel,
-  AnalysisError,
-  isAnalysisConfigured,
-  writeNarrative,
-  type AnalysisContext,
-  type AnalysisNarrative,
-} from "@/lib/analysis/narrative";
-import { campaignTitle } from "@/lib/campaign-requests";
-import type { Campaign } from "@/lib/types";
-import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
+import { generateManualReport, loadAnalysisContext } from "@/lib/analysis/manual-report";
+import { isAnalysisConfigured } from "@/lib/analysis/narrative";
+import { createServiceClient } from "@/lib/supabase/service";
+import { kickSurveyReports } from "@/lib/survey-reports/kick";
 
 export interface AnalysisState {
   error?: string;
@@ -60,39 +52,8 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
     return { error: "No survey questions found in that file once personal and bookkeeping columns were removed." };
   }
 
-  const context: AnalysisContext = {
-    campaign: null,
-    brand: null,
-    event: null,
-    eventDate: null,
-    audience: null,
-    objectives: null,
-    instructions,
-  };
-  if (campaignId) {
-    const [{ data: c }, { data: ev }] = await Promise.all([
-      // Explicit columns: the package margin is the platform's own figure and
-      // has no business in an AI prompt (#45).
-      supabase
-        .from("campaigns")
-        .select(`${CAMPAIGN_COLUMNS}, brands(brand_name)`)
-        .eq("id", campaignId)
-        .maybeSingle<Campaign & { brands: { brand_name: string } | null }>(),
-      supabase
-        .from("sponsored_events")
-        .select("name, event_date, location")
-        .eq("campaign_id", campaignId)
-        .in("status", ["confirmed", "completed"])
-        .limit(1)
-        .maybeSingle<{ name: string; event_date: string | null; location: string | null }>(),
-    ]);
-    if (!c) return { error: "That campaign wasn't found." };
-    context.campaign = campaignTitle(c, c.reference);
-    context.brand = c.brands?.brand_name ?? null;
-    context.event = ev ? [ev.name, ev.location].filter(Boolean).join(", ") : null;
-    context.eventDate = ev?.event_date ?? null;
-    context.objectives = [c.description, c.expected_outcomes].filter(Boolean).join("\n\n").slice(0, 2000) || null;
-  }
+  const context = await loadAnalysisContext(supabase, campaignId, instructions);
+  if (!context) return { error: "That campaign wasn't found." };
 
   const aiReady = isAnalysisConfigured();
   const title =
@@ -113,6 +74,7 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
       narrative: null,
       model: null,
       status: aiReady ? "generating" : "figures_only",
+      attempts: aiReady ? 1 : 0,
       error: aiReady ? null : "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.",
     })
     .select("id")
@@ -122,27 +84,23 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
 
   if (aiReady) {
     after(async () => {
-      let narrative: AnalysisNarrative | null = null;
-      let error: string | null = null;
+      // The service client also writes the failure log and queues a retry
+      // (0146); without its key the report still gets its one try.
       try {
-        narrative = await writeNarrative(context, figures);
+        await generateManualReport(createServiceClient() ?? supabase, {
+          id: reportId,
+          title,
+          campaign_id: campaignId,
+          instructions,
+          figures,
+          attempts: 1,
+          service_failures: 0,
+          waiting_since: null,
+        });
       } catch (err) {
-        error =
-          err instanceof AnalysisError
-            ? `${err.message} The figures are below.`
-            : "The AI analysis didn't complete, so this report has the figures only.";
-        if (!(err instanceof AnalysisError)) console.error("[analysis] narrative failed", err);
+        // Left as "generating": the survey report worker picks it up again.
+        console.error("[analysis] report failed", reportId, err);
       }
-      const { error: updateError } = await supabase
-        .from("analysis_reports")
-        .update({
-          narrative,
-          model: narrative ? analysisModel() : null,
-          status: narrative ? "complete" : "figures_only",
-          error,
-        })
-        .eq("id", reportId);
-      if (updateError) console.error("[analysis] saving the write-up failed", reportId, updateError.message);
 
       // Compliance & audit (0060): survey data left the platform for the AI call.
       await supabase.rpc("log_admin_action", {
@@ -151,21 +109,6 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
         p_target_id: reportId,
         p_detail: { rows: figures.rows, dropped_columns: figures.dropped, sent_to_openai: true, campaign_id: campaignId },
       });
-
-      await notifyAdmins(
-        {
-          eventKey: "admin.analysis_report_ready",
-          link: `/dashboard/admin/reports/analysis/${reportId}`,
-          variables: {
-            report_title: title,
-            outcome: narrative ? "the report is ready to read" : "only the figures could be saved",
-            detail: narrative
-              ? `It covers ${figures.rows.toLocaleString("en-GB")} responses. Read it through before publishing it to the brand.`
-              : (error ?? "The report didn't finish generating."),
-          },
-        },
-        { client: supabase },
-      );
     });
   } else {
     await supabase.rpc("log_admin_action", {
@@ -178,6 +121,20 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
 
   revalidatePath("/dashboard/admin/reports/analysis");
   redirect(`/dashboard/admin/reports/analysis/${row.id}`);
+}
+
+/** "Retry now" (0146): try a report's analysis again without waiting for its next turn. */
+export async function retryAnalysisReport(formData: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = String(formData.get("report_id") ?? "");
+  if (!id) return;
+  const { data, error } = await supabase.rpc("retry_report_now", { p_report_id: id });
+  if (error) console.error("[analysis] retry failed", id, error.message);
+  const result = error ? "error" : String(data);
+  if (result === "queued") kickSurveyReports();
+  revalidatePath(`/dashboard/admin/reports/analysis/${id}`);
+  revalidatePath("/dashboard/admin/reports/analysis");
+  redirect(`/dashboard/admin/reports/analysis/${id}?retry=${encodeURIComponent(result)}`);
 }
 
 export async function deleteAnalysisReport(formData: FormData) {

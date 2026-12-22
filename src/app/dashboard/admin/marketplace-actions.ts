@@ -153,6 +153,17 @@ export async function matchCampaign(
   }[];
   if (listings.length === 0) return { error: "Those listings no longer exist." };
 
+  // The list already leaves these out; this catches a second tab or a double
+  // click (FB-43).
+  const { data: mine, error: mineError } = await supabase
+    .from("sponsored_events")
+    .select("name, status, brand_declined_at")
+    .eq("campaign_id", campaignId)
+    .in("event_listing_id", listingIds);
+  if (mineError) return { error: "Couldn't check what's already been suggested. Please try again." };
+  const repeat = (mine ?? []).find((e) => e.status !== "withdrawn" || e.brand_declined_at);
+  if (repeat) return { error: `“${repeat.name}” has already been suggested for this campaign.` };
+
   // Who is performing — the artist's stage/artist name (organiser name for
   // pre-merge `event` accounts), never the listing's event name (QA 30 Oct #7).
   const ownerIds = [...new Set(listings.map((l) => l.owner_profile_id))];

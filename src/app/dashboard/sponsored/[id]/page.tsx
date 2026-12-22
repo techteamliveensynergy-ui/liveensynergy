@@ -721,12 +721,6 @@ export default async function SponsoredEventPage({
         </div>
       )}
 
-      {isArtist && proofSection}
-
-      {isArtist && (event.status === "confirmed" || event.status === "completed") && (
-        <ArtistInvoiceCard eventId={event.id} uploaded={invoiceFiles} />
-      )}
-
       {/* Terms & agreement */}
       <div className="card p-6">
         <h2 className="text-lg font-semibold">Terms &amp; confirmation</h2>
@@ -870,6 +864,13 @@ export default async function SponsoredEventPage({
           </div>
         )}
       </div>
+
+      {/* After the consent: proofs come once the artist has agreed (FB-44). */}
+      {isArtist && proofSection}
+
+      {isArtist && (event.status === "confirmed" || event.status === "completed") && (
+        <ArtistInvoiceCard eventId={event.id} uploaded={invoiceFiles} />
+      )}
 
       {/* The brand's order is unchanged; the artist's is reordered (#58). */}
       {!isArtist && proofSection}

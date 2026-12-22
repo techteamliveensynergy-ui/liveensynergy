@@ -10,6 +10,8 @@ import { buildComparison } from "./comparison";
 import { buildAdvancedAnalysis } from "@/lib/analysis/advanced";
 import { writeCampaignReport } from "./narrative";
 import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
+import { generateManualReport, type ManualReport } from "@/lib/analysis/manual-report";
+import { logSurveyFailure, resolveSurveyFailure, SERVICE_WAIT_MAX_MS, serviceRetryDelayMs } from "@/lib/survey-failures";
 
 /**
  * The automatic survey report worker (0127). Called by /api/cron/survey-reports
@@ -26,8 +28,11 @@ import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
  *   save as a DRAFT           → admins notified; nothing reaches the brand
  *                               until an admin publishes it (0115)
  *
- * An AI failure saves the figures and retries the write-up later (3 attempts);
- * the admins are told once the job has finished either way.
+ * An AI failure saves the figures and retries the write-up later: up to 3
+ * attempts, or until the service is back (≤ 14 days) when OpenAI itself is the
+ * problem (0146). Hand-made reports that failed are retried here too. Every
+ * failure goes to survey_failures; the admins are told when a wait starts and
+ * once the job has finished either way.
  */
 
 type Job = {
@@ -39,6 +44,8 @@ type Job = {
   requested_by: string | null;
   attempts: number;
   report_id: string | null;
+  waiting_since: string | null;
+  service_failures: number;
 };
 
 type Template = {
@@ -195,6 +202,10 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   let narrative: AnalysisNarrative | null = null;
   let error: string | null = null;
   let retryAi = false;
+  let serviceDown = false;
+  let nextTry: string | null = null;
+  const waitingSince = job.waiting_since ?? new Date().toISOString();
+  const failureKey = `job:${job.id}`;
   if (passed.length < MIN_GROUP) {
     error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no generated analysis, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
   } else if (!isAnalysisConfigured()) {
@@ -203,7 +214,16 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     try {
       narrative = await writeCampaignReport(context, figures, meta);
     } catch (err) {
-      retryAi = job.attempts < MAX_ATTEMPTS;
+      serviceDown = err instanceof AnalysisError && err.service;
+      retryAi = serviceDown
+        ? Date.now() - new Date(waitingSince).getTime() < SERVICE_WAIT_MAX_MS
+        : job.attempts < MAX_ATTEMPTS;
+      if (retryAi) {
+        const delay = serviceDown
+          ? serviceRetryDelayMs(job.service_failures + 1, err instanceof AnalysisError && err.timedOut)
+          : 60 * 60 * 1000;
+        nextTry = new Date(Date.now() + delay).toISOString();
+      }
       error =
         err instanceof AnalysisError
           ? `${err.message} The figures are below.${retryAi ? " Generating will be retried automatically." : ""}`
@@ -212,13 +232,24 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     }
   }
 
-  // Save (or, on a retry, update) the draft report and its inputs.
+  // Save (or, on a retry, update) the draft report and its inputs. A report
+  // already published to the brand is left alone: the retry becomes a new
+  // draft, so nothing reaches the brand unreviewed.
+  let reportId = job.report_id;
+  if (reportId) {
+    const { data: existing } = await service
+      .from("analysis_reports")
+      .select("shared_with_brand_at")
+      .eq("id", reportId)
+      .maybeSingle<{ shared_with_brand_at: string | null }>();
+    if (!existing || existing.shared_with_brand_at) reportId = null;
+  }
   const { count: previous } = await service
     .from("analysis_reports")
     .select("id", { count: "exact", head: true })
     .eq("survey_template_id", template.id)
     .eq("source", "auto");
-  const version = job.report_id ? null : (previous ?? 0) + 1;
+  const version = reportId ? null : (previous ?? 0) + 1;
   const base = context.campaign?.title ?? template.title;
   const fields = {
     row_count: passed.length,
@@ -230,7 +261,6 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     error,
   };
 
-  let reportId = job.report_id;
   if (reportId) {
     const { error: upErr } = await service.from("analysis_reports").update(fields).eq("id", reportId);
     if (upErr) throw new Error(`report update: ${upErr.message}`);
@@ -276,22 +306,55 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   });
 
   const outcome = narrative ? "report" : passed.length < MIN_GROUP ? "too_few" : "figures_only";
+  if (narrative) {
+    await resolveSurveyFailure(service, failureKey);
+  } else if (retryAi || outcome === "figures_only") {
+    await logSurveyFailure(service, {
+      key: failureKey,
+      source: "report",
+      label: `${base} — ${kindLabel} survey report`,
+      message: error ?? "The report didn't finish generating.",
+      templateId: template.id,
+      reportId,
+      isService: serviceDown,
+      nextRetryAt: nextTry,
+      gaveUp: !retryAi,
+    });
+  }
   if (retryAi) {
-    // Figures saved; try the write-up again in an hour.
+    // Figures saved; try the write-up again later. Waiting for the service to
+    // come back doesn't use up one of the job's attempts.
     await finishJob(service, job.id, {
       status: "queued",
       report_id: reportId,
       outcome,
       last_error: error,
-      not_before: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      not_before: nextTry,
+      ...(serviceDown
+        ? { waiting_since: waitingSince, service_failures: job.service_failures + 1, attempts: job.attempts - 1 }
+        : {}),
     });
-    return "retry";
+    if (serviceDown && job.service_failures === 0) {
+      await tellAdmins(
+        service,
+        {
+          survey_title: template.title,
+          campaign_reference: reference,
+          outcome: "its report has the figures, but the AI service isn't available",
+          detail: `${error ?? ""} We'll keep trying and tell you when it's ready.`,
+        },
+        `/dashboard/admin/reports/analysis/${reportId}`,
+      );
+    }
+    return serviceDown ? "waiting" : "retry";
   }
   await finishJob(service, job.id, {
     status: "done",
     report_id: reportId,
     outcome,
     last_error: narrative ? null : error,
+    waiting_since: null,
+    service_failures: 0,
     finished_at: new Date().toISOString(),
   });
 
@@ -317,6 +380,43 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   return outcome;
 }
 
+/** The AI answered, so bring everything that was waiting for it forward. */
+async function releaseWaiting(service: SupabaseClient) {
+  const now = new Date().toISOString();
+  const [jobs, reports] = await Promise.all([
+    service.from("survey_report_jobs").update({ not_before: now }).eq("status", "queued").not("waiting_since", "is", null).gt("not_before", now),
+    service.from("analysis_reports").update({ retry_at: now }).not("waiting_since", "is", null).gt("retry_at", now),
+  ]);
+  const error = jobs.error ?? reports.error;
+  if (error) console.error("[survey-reports] releasing waiting jobs failed", error.message);
+}
+
+/** Retry one hand-made report that failed earlier (0146); null when none is due. */
+async function retryManualReport(service: SupabaseClient): Promise<{ job: string; outcome: string } | null> {
+  const { data, error } = await service.rpc("claim_analysis_report_retry");
+  if (error) {
+    console.error("[survey-reports] claim retry failed", error.message);
+    return null;
+  }
+  const report = ((data ?? []) as (ManualReport & { created_by: string | null })[])[0];
+  if (!report) return null;
+  let outcome = "failed";
+  try {
+    outcome = await generateManualReport(service, report);
+  } catch (err) {
+    // Still marked "generating": it is claimed again in 15 minutes.
+    console.error("[survey-reports] manual retry failed", report.id, err);
+  }
+  await service.from("admin_audit_log").insert({
+    actor_id: report.created_by,
+    action: "analysis.retry",
+    target_type: "analysis_report",
+    target_id: report.id,
+    detail: { outcome, sent_to_openai: true },
+  });
+  return { job: report.id, outcome };
+}
+
 /**
  * Detect closes, then work through ready jobs until the time budget is used.
  * One AI call can take a few minutes, so a new job only starts with 4 minutes
@@ -338,19 +438,41 @@ export async function runSurveyReportWorker(
       break;
     }
     const job = ((data ?? []) as Job[])[0];
-    if (!job) break;
+    if (!job) {
+      const retried = await retryManualReport(service);
+      if (!retried) break;
+      processed.push(retried);
+      if (retried.outcome === "report") await releaseWaiting(service);
+      // The service is down: the rest would only fail the same way.
+      if (retried.outcome === "waiting") break;
+      continue;
+    }
     try {
-      processed.push({ job: job.id, outcome: await processSurveyReportJob(service, job) });
+      const outcome = await processSurveyReportJob(service, job);
+      processed.push({ job: job.id, outcome });
+      if (outcome === "report") await releaseWaiting(service);
+      if (outcome === "waiting") break;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error("[survey-reports] job failed", job.id, message);
       const giveUp = job.attempts >= MAX_ATTEMPTS;
+      const nextTry = giveUp ? null : new Date(Date.now() + 30 * 60 * 1000 * job.attempts).toISOString();
       await finishJob(service, job.id, giveUp
         ? { status: "failed", last_error: message.slice(0, 1000), finished_at: new Date().toISOString() }
-        : { status: "queued", last_error: message.slice(0, 1000), not_before: new Date(Date.now() + 30 * 60 * 1000 * job.attempts).toISOString() });
+        : { status: "queued", last_error: message.slice(0, 1000), not_before: nextTry });
       processed.push({ job: job.id, outcome: giveUp ? "failed" : "retry" });
+      const { data: t } = await service.from("survey_templates").select("title").eq("id", job.template_id).maybeSingle<{ title: string }>();
+      await logSurveyFailure(service, {
+        key: `job:${job.id}`,
+        source: "report",
+        label: t?.title ?? "Survey report",
+        message,
+        templateId: job.template_id,
+        reportId: job.report_id,
+        nextRetryAt: nextTry,
+        gaveUp: giveUp,
+      });
       if (giveUp) {
-        const { data: t } = await service.from("survey_templates").select("title").eq("id", job.template_id).maybeSingle<{ title: string }>();
         const { data: c } = job.campaign_id
           ? await service.from("campaigns").select("reference").eq("id", job.campaign_id).maybeSingle<{ reference: string }>()
           : { data: null };

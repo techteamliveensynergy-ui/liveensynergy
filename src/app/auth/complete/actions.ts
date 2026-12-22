@@ -122,7 +122,7 @@ export async function completeGoogleSignup(
   await notifyAdmins({
     eventKey: "admin.new_signup",
     link: "/dashboard/admin/users",
-    variables: { user_name: name, role_label: ROLE_LABELS[role] },
+    variables: { user_name: name || "Name not given", role_label: ROLE_LABELS[role], user_email: user.email ?? "no email" },
   });
 
   revalidatePath("/", "layout");

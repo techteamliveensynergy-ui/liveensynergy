@@ -472,7 +472,7 @@ function CtaButton({ cta, compact = false }: { cta: SurveyCta; compact?: boolean
       return muted(opensLabel("Survey", cta.opensAt));
     case "deadline_passed":
     case "closed":
-      return muted("Survey closed");
+      return muted("Survey closed — all places or discount codes have gone");
     case "done":
       // Already answered: what happens next, not another invitation to start.
       return (
@@ -492,30 +492,12 @@ function CtaButton({ cta, compact = false }: { cta: SurveyCta; compact?: boolean
           </Link>
         </div>
       );
-    case "open": {
-      const codesOut = cta.codes === "exhausted";
+    case "open":
       return (
-        <div>
-          {codesOut && (
-            <p className={`mb-2 text-sm font-semibold ${compact ? "text-[var(--color-ink)]" : ""}`}>
-              Codes all claimed
-            </p>
-          )}
-          <Link href={`/survey/${cta.surveyId}`} className="btn btn-primary">
-            {codesOut ? "Take the survey anyway" : "Start survey"}
-          </Link>
-          {!compact && (cta.quota || codesOut) && (
-            <p className="mt-2 text-sm opacity-80" data-testid="event-quota-note">
-              {codesOut
-                ? "Every discount code has been claimed. Your answers still count, but a code isn't guaranteed."
-                : cta.full
-                  ? "100% of the quota has been completed and the participant limit has been reached, so we can't guarantee a discount code. You're welcome to take the survey at your own discretion — late responses are reviewed."
-                  : "100% of the quota has been completed, so we can't guarantee a discount code now. If someone cancels you may still get one, so you're welcome to take the survey at your own discretion."}
-            </p>
-          )}
-        </div>
+        <Link href={`/survey/${cta.surveyId}`} className="btn btn-primary">
+          Start survey
+        </Link>
       );
-    }
   }
 }
 

@@ -107,7 +107,23 @@ const SCHEMA = {
   },
 } as const;
 
-export class AnalysisError extends Error {}
+export class AnalysisError extends Error {
+  /** OpenAI itself was unavailable (down, over quota, key or model refused),
+   *  so the same request can work later — keep retrying (0146). */
+  readonly service: boolean;
+  readonly timedOut: boolean;
+  constructor(message: string, { service = false, timedOut = false } = {}) {
+    super(message);
+    this.service = service;
+    this.timedOut = timedOut;
+  }
+}
+
+/** Refusals about the service or our account with it, not about this report. */
+function isServiceFailure(status: number, code: string | undefined, message: string): boolean {
+  if ([401, 403, 404, 408, 409, 429].includes(status) || status >= 500) return true;
+  return code === "model_not_found" || /model.*(deprecated|does not exist)/i.test(message);
+}
 
 /**
  * One structured call to the OpenAI Responses API: a system + user prompt in,
@@ -123,6 +139,13 @@ export async function requestStructured<T>(
   const key = process.env.OPENAI_API_KEY?.trim();
   if (!key) throw new AnalysisError("OpenAI isn't set up yet (OPENAI_API_KEY).");
 
+  const unreachable = (err: unknown) => {
+    const timedOut = err instanceof Error && err.name === "TimeoutError";
+    return new AnalysisError(timedOut ? "OpenAI took too long to answer." : "OpenAI couldn't be reached.", {
+      service: true,
+      timedOut,
+    });
+  };
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -137,15 +160,22 @@ export async function requestStructured<T>(
       text: { format: { type: "json_schema", name, schema, strict: true } },
     }),
     signal: AbortSignal.timeout(240_000),
+  }).catch((err) => {
+    throw unreachable(err);
   });
 
-  const body = (await res.json().catch(() => null)) as {
-    error?: { message?: string };
+  const body = (await res.json().catch((err) => {
+    // The time limit covers reading the answer too.
+    if (err instanceof Error && err.name === "TimeoutError") throw unreachable(err);
+    return null;
+  })) as {
+    error?: { message?: string; code?: string };
     output_text?: string;
     output?: { type: string; content?: { type: string; text?: string; refusal?: string }[] }[];
   } | null;
   if (!res.ok) {
-    throw new AnalysisError(`OpenAI: ${body?.error?.message ?? `request failed (${res.status})`}`);
+    const message = body?.error?.message ?? `request failed (${res.status})`;
+    throw new AnalysisError(`OpenAI: ${message}`, { service: isServiceFailure(res.status, body?.error?.code, message) });
   }
 
   const parts = (body?.output ?? []).flatMap((o) => (o.type === "message" ? o.content ?? [] : []));

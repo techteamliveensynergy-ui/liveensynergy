@@ -117,7 +117,8 @@ written answers, the comparison and the context — never respondent rows.
 - **1–4 passed**: figures only, no AI write-up; can't be published (brands see
   reports from 5 responses).
 - **AI not set up / fails**: the figures are saved straight away; a failure is
-  retried hourly (3 attempts), then admins are told.
+  logged (`survey_failures`, shown on Reports → AI analysis) and retried
+  automatically until the AI service is back; admins are told (0146).
 - **Campaign reopened and closed again**: a new version (v2…); the old one,
   published or not, is kept.
 - **Surveys already closed when 0127 was applied** get no report

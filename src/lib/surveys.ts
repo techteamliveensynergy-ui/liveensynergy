@@ -586,7 +586,7 @@ export function logicSummary(drafts: SurveyQuestionDraft[], i: number): string |
   const d = drafts[i];
   const rules = logicRules(d);
   if (rules.length === 0) return null;
-  const position = new Map(drafts.map((x, n) => [x.key, n + 1]));
+  const position = new Map(questionNumbers(drafts).map((no, n) => [drafts[n].key, no]));
   return rules
     .map((r) =>
       describeRule(
@@ -678,6 +678,26 @@ export interface SurveyBlock {
   key: string;
   group: boolean;
   questions: SurveyQuestion[];
+}
+
+/**
+ * How questions are numbered for people (FB-40): a rating group is one question,
+ * so its rows are 12a, 12b… and the next question is 13.
+ */
+export function questionNumbers(questions: { type: string; config?: { group_id?: unknown } | null }[]): string[] {
+  const groupOf = (i: number) => (questions[i]?.type === "scale" && questions[i].config?.group_id) || null;
+  let n = 0;
+  let row = 0;
+  return questions.map((_q, i) => {
+    const group = groupOf(i);
+    const continues = group !== null && groupOf(i - 1) === group;
+    if (!continues) {
+      n += 1;
+      row = 0;
+    } else row += 1;
+    if (group === null || (!continues && groupOf(i + 1) !== group)) return String(n);
+    return `${n}${row < 26 ? String.fromCharCode(97 + row) : `z${row - 24}`}`;
+  });
 }
 
 export function surveyBlocks(questions: SurveyQuestion[]): SurveyBlock[] {

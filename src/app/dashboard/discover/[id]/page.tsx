@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/dashboard/ui";
 import { formatEventDateTime } from "@/lib/event-time";
 import { eventImage } from "@/lib/event-images";
+import { discountHeadline, getPublicEvent, redemptionLabel } from "@/lib/public-event";
 import type { AudienceMember, Participation, SponsoredEvent } from "@/lib/types";
 import { RegistrationForm } from "./RegistrationForm";
 import { leaveWaitlist } from "../actions";
@@ -30,7 +31,7 @@ export default async function EventDetailsPage({
   const { profile } = await requireRole(["audience"]);
   const supabase = await createClient();
 
-  const [{ data: ev }, { data: member }, { data: existing }] = await Promise.all([
+  const [{ data: ev }, { data: member }, { data: existing }, publicEvent] = await Promise.all([
     supabase
       .from("sponsored_events")
       .select("*")
@@ -48,6 +49,10 @@ export default async function EventDetailsPage({
       .eq("sponsored_event_id", id)
       .eq("audience_profile_id", profile.id)
       .maybeSingle<Pick<Participation, "id" | "status">>(),
+    // The row's own banner and reward text are often empty: the public page's
+    // loader falls back to the listing/campaign artwork and the discount set
+    // up for the event, so both pages say the same (FB-50).
+    getPublicEvent(supabase, id),
   ]);
 
   if (!ev) notFound();
@@ -76,7 +81,13 @@ export default async function EventDetailsPage({
     { weekday: true },
   );
 
-  const artwork = eventImage(event.banner_url, null);
+  const tiers = publicEvent?.tiers ?? [];
+  const platform = redemptionLabel(tiers);
+  const offer = tiers.length
+    ? `${[...new Set(tiers.map(discountHeadline))].join(" or ")}${platform ? ` — redeem on ${platform}` : ""}, once your survey response passes our check.`
+    : null;
+
+  const artwork = eventImage(event.banner_url || publicEvent?.banner_url || publicEvent?.event_image_url, publicEvent?.category ?? null);
 
   return (
     <div className="space-y-6">
@@ -99,8 +110,7 @@ export default async function EventDetailsPage({
       <div className="card p-6">
         <h2 className="text-lg font-semibold">What you get</h2>
         <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
-          {event.reward_rules ??
-            "The partner hasn't published reward details for this event yet."}
+          {event.reward_rules || offer || "A discount code for this event. The amount will be shown here soon."}
         </p>
 
         <h2 className="mt-6 text-lg font-semibold">How it works</h2>
