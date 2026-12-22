@@ -43,7 +43,9 @@ export default async function OrderFormSurveyPreview({
             <Logo />
           </Link>
           <p className="text-sm font-semibold">
-            Preview · {template.title}{" "}
+            <strong className="font-bold uppercase tracking-wide text-[var(--color-brand)]">This is a preview link</strong>
+            {" · "}
+            {template.title}{" "}
             <span className="font-normal text-[var(--color-ink-soft)]">
               — {template.kind === "pre_event" ? "pre-event" : "post-event"} survey. Nothing you answer here is saved.
             </span>

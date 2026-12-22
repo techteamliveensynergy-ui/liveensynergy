@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { surveyBlocks } from "@/lib/surveys";
 import type { SurveyQuestion } from "@/lib/types";
+import { publicOrigin } from "@/lib/public-origin";
+import { CopySurveyLinkButton } from "@/components/surveys/CopySurveyLinkButton";
 import { surveyCapacity } from "@/lib/survey-capacity";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -154,6 +156,16 @@ export default async function AdminSurveysPage() {
                     Results
                   </Link>
                   <DuplicateSurveyForm id={t.id} />
+                  {t.status !== "archived" && (
+                    <CopySurveyLinkButton
+                      templateId={t.id}
+                      liveUrl={
+                        t.status === "published" && t.is_public && t.kind === "pre_event"
+                          ? `${publicOrigin()}/survey/${t.id}`
+                          : null
+                      }
+                    />
+                  )}
                   {t.status === "draft" && (
                     <>
                       <PublishSurveyForm id={t.id} className="btn btn-ghost text-sm" />

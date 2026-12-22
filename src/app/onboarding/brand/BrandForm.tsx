@@ -56,7 +56,7 @@ export function BrandForm({
             name="brand_name"
             className="input"
             required
-            placeholder="e.g. Fire Away"
+            placeholder="e.g. Acme Drinks"
             defaultValue={d.brand_name ?? ""}
           />
         </Field>
@@ -275,7 +275,7 @@ export function BrandForm({
             name="billing_legal_name"
             className="input"
             autoComplete="organization"
-            placeholder="e.g. Fire Away Beverages Ltd"
+            placeholder="e.g. Acme Drinks Ltd"
             defaultValue={d.billing_legal_name ?? ""}
           />
         </Field>

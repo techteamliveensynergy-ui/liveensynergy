@@ -1,5 +1,6 @@
 import { signedUrlFor } from "@/lib/storage";
 import Link from "next/link";
+import { publicOrigin } from "@/lib/public-origin";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -83,7 +84,7 @@ export default async function AdminOrderFormPage({
       // This campaign's surveys, to pick for the form's survey links.
       supabase
         .from("survey_templates")
-        .select("id, title, kind, status")
+        .select("id, title, kind, status, is_public")
         .eq("campaign_id", id)
         .neq("status", "archived")
         .order("created_at", { ascending: true }),
@@ -99,6 +100,10 @@ export default async function AdminOrderFormPage({
   const tokenFor = new Map((tokenRows ?? []).map((t) => [t.template_id, t.token]));
   const surveyOptions: SurveyOption[] = (surveyRows ?? []).map((r) => ({
     ...(r as SurveyOption),
+    liveUrl:
+      r.status === "published" && (r as { is_public?: boolean }).is_public && r.kind === "pre_event"
+        ? `${publicOrigin()}/survey/${r.id}`
+        : null,
     previewToken: tokenFor.get(r.id as string) ?? null,
   }));
 

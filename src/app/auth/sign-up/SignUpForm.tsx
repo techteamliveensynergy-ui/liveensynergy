@@ -152,7 +152,7 @@ export function SignUpForm({
           type="text"
           autoComplete="name"
           className="input"
-          placeholder="Sakshi Gulati"
+          placeholder="John Smith"
           required
         />
       </Field>

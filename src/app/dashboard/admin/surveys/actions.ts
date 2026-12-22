@@ -6,6 +6,7 @@ import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminOrNull, requireAdmin } from "@/lib/profile";
+import { publicOrigin } from "@/lib/public-origin";
 import { uploadImage } from "@/lib/storage";
 import { DEFAULT_BACKGROUND_IMAGE_OPACITY } from "@/lib/survey-media";
 import {
@@ -405,6 +406,19 @@ export interface UploadState {
  * into that question's draft.config.media_url in the builder's client state.
  * Video stays a plain link field (4 Sep standup) — no upload path for it.
  */
+/**
+ * The shareable preview link for a survey (0143) — works before publishing,
+ * needs no sign-in, saves nothing, no way into the admin portal. Called from
+ * the "Copy link" buttons, so it answers with an error message, never a redirect.
+ */
+export async function surveyPreviewLink(templateId: string): Promise<{ url?: string; error?: string }> {
+  const authed = await adminOrNull();
+  if (!authed) return { error: SESSION_EXPIRED_MESSAGE };
+  const { data: token, error } = await authed.supabase.rpc("survey_preview_token", { p_template_id: templateId });
+  if (error || !token) return { error: "Couldn't make the preview link (has migration 0143 been applied?)." };
+  return { url: `${publicOrigin()}/survey-preview/${token}` };
+}
+
 export async function uploadQuestionMedia(formData: FormData): Promise<UploadState> {
   const authed = await adminOrNull();
   if (!authed) return { error: SESSION_EXPIRED_MESSAGE };
