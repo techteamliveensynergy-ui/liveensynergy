@@ -11,6 +11,9 @@ import { deleteArtistFile, deleteArtistFileAsAdmin } from "./artist-file-actions
 import { ARTIST_FILE_KIND_LABEL, type ArtistFileKind } from "@/lib/artist-files";
 import { PageHeader } from "@/components/dashboard/ui";
 import { FAQS } from "@/lib/faqs";
+import { REPOSITORY_SELECT, opensInline, type RepositoryResource } from "@/lib/repository";
+import { signRepositoryFile } from "@/lib/repository-storage";
+import { RepositoryItems, type FileLinks } from "./RepositoryItems";
 
 export const metadata = { title: "Repository" };
 
@@ -21,29 +24,6 @@ interface Resource {
   /** Set when the content itself isn't published yet. */
   pending?: boolean;
 }
-
-const GUIDES: Resource[] = [
-  {
-    title: "How it works",
-    body: "Walkthrough videos covering profile setup, listing an event, creating a campaign and running the reward loop.",
-    pending: true,
-  },
-  {
-    title: "Partner guidelines",
-    body: "What brands can expect from a partnership, what to include in a brief, and how matches are reviewed.",
-    pending: true,
-  },
-  {
-    title: "Artist & organiser guidelines",
-    body: "How to present your event to partners, what branding value to offer, and your obligations once a deal is confirmed.",
-    pending: true,
-  },
-  {
-    title: "Blog",
-    body: "Case studies and news from the Live En Synergy team.",
-    pending: true,
-  },
-];
 
 const POLICIES: Resource[] = [
   {
@@ -142,6 +122,31 @@ export default async function ResourcesPage() {
   }));
   const artistName = new Map(artistOptions.map((a) => [a.id, a.name]));
   void artistIds;
+  // Team content (0145): RLS returns only published items for the caller's
+  // user type (legacy event organisers count as artists); admins get every
+  // row, so they're filtered to published here and labelled with who sees them.
+  const { data: repoData } = await supabase
+    .from("repository_resources")
+    .select(REPOSITORY_SELECT)
+    .eq("status", "published")
+    .order("sort_order")
+    .order("created_at", { ascending: false });
+  const repoItems = (repoData ?? []) as RepositoryResource[];
+  const repoFiles = repoItems.flatMap((r) => (r.repository_resource_parts ?? []).filter((p) => p.kind === "file" && p.file_path));
+  const repoLinks: FileLinks = new Map(
+    await Promise.all(
+      repoFiles.map(async (p) => {
+        const [open, download] = await Promise.all([
+          opensInline(p.file_name, p.content_type) ? signRepositoryFile(p.file_path, { supabase }) : Promise.resolve(null),
+          signRepositoryFile(p.file_path, { supabase, downloadName: p.file_name ?? "document" }),
+        ]);
+        return [p.id, { open, download }] as const;
+      }),
+    ),
+  );
+  const guides = repoItems.filter((r) => r.section === "guides");
+  const policies = repoItems.filter((r) => r.section === "policies");
+
   const byBrand = new Map<string, BrandFileRow[]>();
   for (const f of files) byBrand.set(f.brand_profile_id, [...(byBrand.get(f.brand_profile_id) ?? []), f]);
 
@@ -150,6 +155,13 @@ export default async function ResourcesPage() {
       <PageHeader
         title="Repository"
         subtitle="Guides and policies — everything about how Live En Synergy works, in one place."
+        action={
+          role === "admin" ? (
+            <Link href="/dashboard/admin/repository" className="btn btn-ghost">
+              Manage repository content →
+            </Link>
+          ) : undefined
+        }
       />
 
       {role === "brand" && (
@@ -366,17 +378,22 @@ export default async function ResourcesPage() {
         <h2 className="mb-3 font-display text-lg font-semibold text-[var(--color-ink)]">
           Guides & walkthroughs
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {GUIDES.map((r) => (
-            <ResourceCard key={r.title} resource={r} />
-          ))}
-        </div>
+        {guides.length > 0 ? (
+          <RepositoryItems items={guides} links={repoLinks} showAudiences={role === "admin"} />
+        ) : (
+          <p className="text-sm text-[var(--color-ink-soft)]">Nothing here yet — the team adds guides here.</p>
+        )}
       </section>
 
       <section>
         <h2 className="mb-3 font-display text-lg font-semibold text-[var(--color-ink)]">
           Policies & support
         </h2>
+        {policies.length > 0 && (
+          <div className="mb-4">
+            <RepositoryItems items={policies} links={repoLinks} showAudiences={role === "admin"} />
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           {POLICIES.map((r) => (
             <ResourceCard key={r.title} resource={r} />
