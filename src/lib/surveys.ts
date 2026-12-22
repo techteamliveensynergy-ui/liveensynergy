@@ -800,9 +800,10 @@ export function validateAnswers(
 
   for (const [i, q] of questions.entries()) {
     if (!onPath.has(q.id)) continue;
-    // Name the question as well as its number — a rating group's rows and a
-    // stepped survey don't show numbers to the respondent.
-    const n = q.prompt ? `${i + 1} ("${q.prompt.length > 60 ? `${q.prompt.slice(0, 57)}…` : q.prompt}")` : `${i + 1}`;
+    // Name the question rather than number it: respondents aren't shown
+    // question numbers, and each rating-group row counts as one here, so
+    // "Question 31" appeared on a survey whose progress read 21 / 21.
+    const n = q.prompt ? `"${q.prompt.length > 60 ? `${q.prompt.slice(0, 57)}…` : q.prompt}"` : `${i + 1}`;
     const spec = questionSpec(q.type);
     const entry = byId.get(q.id);
     const value = entry?.value ?? null;

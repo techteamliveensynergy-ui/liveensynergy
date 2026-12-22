@@ -17,6 +17,7 @@ import { formatEventDateTime } from "@/lib/event-time";
 import { campaignLabel } from "@/lib/campaign-requests";
 
 import { PublishSurveyForm } from "../PublishSurveyForm";
+import { DuplicateSurveyForm } from "../DuplicateSurveyForm";
 import { sensitiveFlags, unacknowledgedFlags, type SensitiveAck } from "@/lib/survey-sensitive";
 export const metadata = { title: "Edit survey · Admin" };
 
@@ -26,10 +27,13 @@ export const maxDuration = 300;
 
 export default async function EditSurveyPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ copied?: string }>;
 }) {
   const { id } = await params;
+  const justCopied = (await searchParams).copied === "1";
   await requireRole(["admin"]);
   const supabase = await createClient();
 
@@ -112,6 +116,7 @@ export default async function EditSurveyPage({
         <Link href={`/dashboard/admin/surveys/${tpl.id}/preview`} className="btn btn-ghost text-sm">
           Preview
         </Link>
+        <DuplicateSurveyForm id={tpl.id} />
         {tpl.status === "draft" && (
           <>
             <PublishSurveyForm id={tpl.id} sensitive={unacknowledgedSensitive} />
@@ -140,6 +145,17 @@ export default async function EditSurveyPage({
           </form>
         )}
       </div>
+
+      {justCopied && (
+        <div className="card mb-6 p-4 text-sm" role="status">
+          <p className="font-semibold text-[var(--color-ink)]">This is a new draft with the same questions.</p>
+          <p className="mt-1 text-[var(--color-ink-soft)]">
+            The original&apos;s campaign, event, dates, branding, messages, response limit and responses were not
+            copied. Give it a title and campaign in Survey details, and check the question wording and pictures —
+            they may still mention the original brand.
+          </p>
+        </div>
+      )}
 
       <div className="card mb-6 p-4 text-sm">
         <p className="font-medium text-[var(--color-ink)]">
@@ -181,7 +197,7 @@ export default async function EditSurveyPage({
         </div>
       )}
 
-      <details className="card mb-6 p-5">
+      <details className="card mb-6 p-5" open={justCopied}>
         <summary className="cursor-pointer font-semibold text-[var(--color-ink)]">
           Survey details
         </summary>

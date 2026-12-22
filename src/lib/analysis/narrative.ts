@@ -11,7 +11,7 @@ import type { AnalysisFigures } from "./figures";
  * Needs OPENAI_API_KEY (server-only). OPENAI_MODEL overrides the model.
  */
 
-export const DEFAULT_ANALYSIS_MODEL = "gpt-5";
+export const DEFAULT_ANALYSIS_MODEL = "gpt-6.2-sol";
 
 export function analysisModel(): string {
   return process.env.OPENAI_MODEL?.trim() || DEFAULT_ANALYSIS_MODEL;

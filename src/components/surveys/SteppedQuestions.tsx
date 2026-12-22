@@ -166,7 +166,11 @@ export function SteppedQuestions({
         </button>
         <div style={accentColorVars(accentColor)}>
           {isLast ? (
+            // The keys matter: without them React reuses the Next button's DOM
+            // node and flips it to type="submit" mid-click, so pressing Next
+            // onto the last step submitted the survey before it was answered.
             <button
+              key="submit"
               type="submit"
               className="btn btn-primary"
               disabled={isPending}
@@ -183,7 +187,7 @@ export function SteppedQuestions({
               {isPending ? "Submitting…" : submitLabel}
             </button>
           ) : (
-            <button type="button" className="btn btn-primary" onClick={goNext}>
+            <button key="next" type="button" className="btn btn-primary" onClick={goNext}>
               Next
             </button>
           )}

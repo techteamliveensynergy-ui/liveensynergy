@@ -10,6 +10,7 @@ import {
 } from "./actions";
 import { campaignLabel } from "@/lib/campaign-requests";
 import { PublishSurveyForm } from "./PublishSurveyForm";
+import { DuplicateSurveyForm } from "./DuplicateSurveyForm";
 
 export const metadata = { title: "Surveys · Admin" };
 
@@ -150,6 +151,7 @@ export default async function AdminSurveysPage() {
                   >
                     Results
                   </Link>
+                  <DuplicateSurveyForm id={t.id} />
                   {t.status === "draft" && (
                     <>
                       <PublishSurveyForm id={t.id} className="btn btn-ghost text-sm" />
