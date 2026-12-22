@@ -11,7 +11,7 @@ export function Logo({ light = false, size = "md" }: { light?: boolean; size?: "
       href="/"
       aria-label="Live En Synergy"
       className={`inline-flex shrink-0 items-baseline gap-[0.25em] whitespace-nowrap font-wordmark leading-none ${
-        size === "lg" ? "text-4xl" : "text-2xl"
+        size === "lg" ? "text-4xl" : "text-xl min-[360px]:text-2xl"
       }`}
     >
       <span className={light ? "text-[var(--color-les-cream)]" : "text-[var(--color-ink)]"}>Live En</span>

@@ -28,7 +28,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-les-line)] bg-[var(--color-les-ink)]/90 backdrop-blur">
-      <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-4 md:px-10">
+      <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-3 py-4 sm:gap-3 sm:px-5 md:px-10">
         <SiteWordmark />
         <nav className="hidden items-center gap-6 lg:flex">
           {NAV.map((item) => (
