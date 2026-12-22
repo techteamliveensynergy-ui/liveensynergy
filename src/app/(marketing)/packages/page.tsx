@@ -408,7 +408,7 @@ export default async function PackagesPage() {
                         {custom.min_price_gbp ? <span className="ml-2 font-display text-sm font-normal text-[#7a8c7a]">+ VAT</span> : null}
                       </p>
                     </div>
-                    <p className="max-w-[420px] flex-1 lg:max-w-[560px] text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-6 text-[var(--color-les-muted)]">
+                    <p className="max-w-[420px] basis-full md:flex-1 lg:max-w-[560px] text-[length:calc((min(15px,var(--les-knee,9999px))_+_max(15px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] leading-6 text-[var(--color-les-muted)]">
                       A custom campaign or a bespoke brief tailored to your research needs. Talk to us about scope.
                     </p>
                     <PkButton href="/contact?subject=Enterprise%20campaign" variant="secondary">
@@ -463,7 +463,7 @@ export default async function PackagesPage() {
                 copy="Choose the package that best aligns with your research objectives and event requirements."
               />
               <div className="mt-12 overflow-x-auto rounded-xl border lg:mt-8" data-pk-reveal>
-                <table className="pk-table w-full min-w-[760px] border-collapse text-left">
+                <table className="pk-table w-full min-w-[540px] md:min-w-[760px] border-collapse text-left">
                   <thead>
                     <tr className="bg-[var(--color-les-ink)]">
                       <th scope="col" className="text-[var(--color-les-cream)]">

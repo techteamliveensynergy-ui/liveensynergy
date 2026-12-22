@@ -767,6 +767,7 @@
     transform: rotate(6deg);
   }
   .aud-poster-secondary .aud-poster-kicker {
+    display: block;
     margin: 0 0 12px;
     color: var(--aud-ink);
   }
@@ -937,6 +938,14 @@
       --aud-offset: 0px;
       width: min(100%, 290px);
     }
+    /* Centred, so the circle's edge doesn't cut the number off. */
+    .aud-benefit-item {
+      align-items: center;
+      text-align: center;
+    }
+    .aud-benefit-item p {
+      left: 0;
+    }
     .aud-heading,
     .aud-faq,
     .aud-campaigns {
@@ -977,7 +986,7 @@
       top: 0;
     }
     .aud-playground {
-      min-height: 570px;
+      min-height: 620px;
     }
     .aud-survey-card {
       right: 10px;
@@ -1024,7 +1033,7 @@
       min-height: 320px;
     }
     .aud-poster-stack {
-      min-height: 560px;
+      min-height: 660px;
     }
     .aud-poster-main {
       min-height: 500px;

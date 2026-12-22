@@ -8,6 +8,16 @@
   .br-wedge-up {
     clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 100%);
   }
+  /* Stacked on a phone these sections are very tall, so a % slope cut into the
+     text. A fixed drop keeps the slant clear of it. */
+  @media (max-width: 1023px) {
+    .br-wedge-down {
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 90px), 0 100%);
+    }
+    .br-wedge-up {
+      clip-path: polygon(0 80px, 100% 0, 100% 100%, 0 100%);
+    }
+  }
   .br-fade-up {
     animation: br-fade-up 0.35s ease forwards;
   }
