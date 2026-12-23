@@ -210,16 +210,20 @@ function HeroSection() {
           {STATS.map(({ stat, label }, i) => (
             <div
               key={stat}
-              className="ao-stat-card group relative flex flex-col gap-4 px-8 py-2 transition-colors duration-300 hover:bg-[#101b11] lg:px-12"
+              className="ao-stat-card group relative flex flex-col gap-4 px-8 py-2 transition-colors duration-300 hover:bg-[#101b11] max-sm:px-4 lg:px-12"
             >
               <span aria-hidden className="ao-stat-line" />
               <span className="ao-poster text-[length:calc((min(28px,var(--les-knee,9999px))_+_max(28px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-none text-[#080e09] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:text-[#d4f040]">
                 {stat}
               </span>
-              <span className="pt-[2px] text-[length:calc((min(14px,var(--les-knee,9999px))_+_max(14px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-wide text-[#344019] transition-colors duration-300 group-hover:text-[#f2efe4]">
+              <span className="pt-[2px] text-[length:calc((min(14px,var(--les-knee,9999px))_+_max(14px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-wide text-[#344019] max-sm:whitespace-nowrap max-sm:text-[length:min(2.7vw,11.2px)] max-sm:tracking-normal transition-colors duration-300 group-hover:text-[#f2efe4]">
                 {label}
               </span>
-              {i < 2 && <span aria-hidden className="ao-stat-star absolute right-6 top-[34px] z-10 sm:-right-[10px]" />}
+              {/* Stacked on phones every line gets its star; side by side they only sit between the columns. */}
+              <span
+                aria-hidden
+                className={`ao-stat-star absolute right-4 top-[34px] z-10 sm:-right-[10px] ${i === STATS.length - 1 ? "sm:hidden" : ""}`}
+              />
             </div>
           ))}
         </div>
