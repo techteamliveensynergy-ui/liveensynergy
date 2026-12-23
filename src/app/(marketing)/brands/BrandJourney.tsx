@@ -83,16 +83,16 @@ export function BrandJourney() {
                 className="flex w-full cursor-pointer items-center gap-5 px-6 py-4 text-left lg:py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d4f040] sm:gap-7 sm:px-8"
               >
                 <span
-                  className="block shrink-0 font-poster font-black leading-none transition-[color,transform] duration-300 group-hover:-translate-y-0.5"
+                  className="block shrink-0 font-poster font-black leading-none max-sm:text-[22px]! transition-[color,transform] duration-300 group-hover:-translate-y-0.5"
                   style={{ fontSize: "calc((min(clamp(38px, 4vw, 58px),var(--les-knee,9999px)) + max(clamp(38px, 4vw, 58px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))", color: isActive ? color : "#2e4028" }}
                 >
                   {step.num}
                 </span>
                 <span className="block min-w-0 flex-1">
-                  <span className="mb-2 block text-[length:calc((min(12px,var(--les-knee,9999px))_+_max(12px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] tracking-widest" style={{ fontWeight: 900, color }}>
+                  <span className="mb-2 block max-sm:mb-1 text-[length:calc((min(12px,var(--les-knee,9999px))_+_max(12px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] tracking-widest" style={{ fontWeight: 900, color }}>
                     {step.actor}
                   </span>
-                  <span className="block font-poster text-[length:calc((min(25px,var(--les-knee,9999px))_+_max(25px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-tight text-[#f2efe4] lg:text-[length:calc((min(31px,var(--les-knee,9999px))_+_max(31px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))]">
+                  <span className="block font-poster text-[length:calc((min(25px,var(--les-knee,9999px))_+_max(25px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-tight text-[#f2efe4] max-sm:text-[16px] lg:text-[length:calc((min(31px,var(--les-knee,9999px))_+_max(31px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))]">
                     {step.title}
                   </span>
                 </span>

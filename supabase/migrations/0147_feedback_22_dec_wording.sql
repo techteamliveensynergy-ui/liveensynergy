@@ -7,6 +7,8 @@
 --   (2) FB-39: the redemption note participants read under their code said the
 --       organiser "will configure discount codes…" (it was copied from the order
 --       form). Those notes become an instruction to the participant.
+--       Tiers the artist has confirmed are locked (0045) and are left alone: an
+--       admin reopens the codes to change the note there.
 --
 -- Data only and re-runnable.
 -- =============================================================================
@@ -39,7 +41,8 @@ update public.notification_templates
 
 update public.sponsored_event_reward_tiers
    set redemption_instructions = 'Use this discount code on the event''s ticketing website.'
- where redemption_instructions ~* 'configure .*codes?';
+ where redemption_instructions ~* 'configure .*codes?'
+   and not public.reward_config_frozen(sponsored_event_id);
 
 update public.reward_codes
    set redemption_instructions = 'Use this discount code on the event''s ticketing website.'
