@@ -269,7 +269,7 @@ export async function loadArtistPending(supabase: SupabaseClient): Promise<Artis
         overdue: false,
         anchor: "#fulfilment",
       });
-    } else if (!f?.ready_at && e.status === "in_progress") {
+    } else if (!f?.ready_at && e.status === "in_progress" && e.brand_agreed) {
       waitingOnUs.push({ text: "Fulfilment form not sent to the artist yet", href: `${eventHref}#fulfilment`, kind: "fulfilment" });
     }
 

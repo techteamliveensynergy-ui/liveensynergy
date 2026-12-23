@@ -29,7 +29,7 @@ export interface ListingOption {
 function Buttons({ disabledSend }: { disabledSend: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <div className="sticky bottom-4 z-10 flex flex-wrap justify-end gap-3 rounded-2xl bg-white/90 p-3 shadow-lg backdrop-blur">
+    <div className="sticky bottom-4 z-10 flex flex-wrap justify-end gap-3 rounded-2xl bg-white p-3 shadow-lg backdrop-blur">
       <button type="submit" name="intent" value="save" className="btn btn-ghost" disabled={pending}>
         {pending ? "Saving…" : "Save draft"}
       </button>
@@ -361,7 +361,7 @@ export function OrderFormEditor({
                 <img src={src} alt="" className="aspect-video w-full rounded-xl object-cover" />
                 <button
                   type="button"
-                  className="absolute right-1 top-1 rounded-full bg-white/90 px-2 text-sm"
+                  className="absolute right-1 top-1 rounded-full bg-white px-2 text-sm"
                   onClick={() => setKeptImages((xs) => xs.filter((x) => x !== src))}
                   aria-label="Remove image"
                 >

@@ -457,6 +457,18 @@
       padding: 12px 16px;
     }
 
+    /* The row names stay put while the package columns scroll sideways. */
+    .pk-table tr > :first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: 150px;
+      background: var(--color-les-panel);
+    }
+    .pk-table thead tr > :first-child {
+      background: var(--color-les-ink);
+    }
+
     .pk-journey::before,
     .pk-journey-card::before {
       display: none;

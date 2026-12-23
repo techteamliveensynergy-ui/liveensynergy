@@ -8,12 +8,12 @@ import { MobileNav } from "./MobileNav";
 const NAV = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/brands", label: "Brands" },
-  { href: "/packages", label: "Packages" },
-  { href: "/artists", label: "Artists & organisers" },
+  { href: "/artists", label: "Artists & Organisers" },
   { href: "/audience", label: "Audiences" },
   { href: "/events", label: "Events" },
 ];
 const MORE_MOBILE = [
+  { href: "/packages", label: "Packages" },
   { href: "/blog", label: "Blog" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
@@ -28,7 +28,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-les-line)] bg-[var(--color-les-ink)]/90 backdrop-blur">
-      <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-5 py-4 md:px-10">
+      <div className="relative mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-3 py-4 sm:gap-3 sm:px-5 md:px-10">
         <SiteWordmark />
         <nav className="hidden items-center gap-6 lg:flex">
           {NAV.map((item) => (
@@ -54,7 +54,7 @@ export async function SiteHeader() {
                   Sign in
                 </Link>
               </span>
-              <Link href="/auth/sign-up" className="btn btn-primary">
+              <Link href="/auth/sign-up" className="btn btn-primary whitespace-nowrap">
                 Join us
               </Link>
             </>

@@ -28,7 +28,7 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
   const [{ data: brandRows }, { data: campaignRows }, { data: intakeRows }, { data: liveRows }] = await Promise.all([
     supabase
       .from("brands")
-      .select("id, brand_name, profile_id, product_category, created_at, profiles(full_name, email, is_active, last_seen_at)")
+      .select("id, brand_name, profile_id, product_category, created_at, profiles!brands_profile_id_fkey(full_name, email, is_active, last_seen_at)")
       .order("brand_name"),
     supabase.from("campaigns").select("brand_id, status"),
     supabase.from("campaign_intake_requests").select("brand_id, status"),

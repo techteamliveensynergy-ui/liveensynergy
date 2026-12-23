@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, unstable_rethrow } from "next/navigation";
+import { CONNECTION_FAILED_MESSAGE, useSubmitRetry } from "@/components/surveys/useSubmitRetry";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -191,6 +192,17 @@ function ThankYouScreen({
 
 type Stage = "gate" | "contact" | "verify" | "questions";
 
+/** The server never answered (no connection, or it's down): keep the form and
+ *  its answers on screen instead of the error page, and try again (0146). */
+async function submitOrExplain(prev: PublicSurveyResponseState, formData: FormData): Promise<PublicSurveyResponseState> {
+  try {
+    return await submitPublicSurveyResponse(prev, formData);
+  } catch (err) {
+    unstable_rethrow(err); // redirects travel as errors
+    return { error: CONNECTION_FAILED_MESSAGE, retryable: true };
+  }
+}
+
 export function PublicSurveyForm({
   templateId,
   questions,
@@ -362,7 +374,7 @@ export function PublicSurveyForm({
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const [state, formAction, isPending] = useActionState<PublicSurveyResponseState, FormData>(
-    submitPublicSurveyResponse,
+    submitOrExplain,
     {},
   );
   // The database refused because the email isn't confirmed (0108): back to the
@@ -378,8 +390,29 @@ export function PublicSurveyForm({
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   useEffect(() => {
-    if (state.error) setTurnstileResetKey((k) => k + 1);
-  }, [state.error]);
+    if (!state.error) return;
+    setBotToken(null);
+    setTurnstileResetKey((k) => k + 1);
+    // Every failed submission, not just a new message: the same error twice
+    // still means the token was used.
+  }, [state]);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const savingFailed = useRef(false);
+  const autoRetry = useSubmitRetry({
+    state,
+    isPending,
+    botToken,
+    submit: () => {
+      const form = formRef.current;
+      if (form) startTransition(() => formAction(new FormData(form)));
+    },
+  });
+  // An earlier try did save and only its answer was lost: reload, and the page
+  // shows the thank-you and code instead of "already completed".
+  useEffect(() => {
+    if (state.alreadySubmitted && savingFailed.current) window.location.reload();
+    if (state.retryable) savingFailed.current = true;
+  }, [state]);
 
   useEffect(() => {
     if (stage !== "questions" || layoutMode !== "single_page") return;
@@ -665,6 +698,7 @@ export function PublicSurveyForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
@@ -680,6 +714,11 @@ export function PublicSurveyForm({
       style={typographyVars(typography ?? {})}
     >
       <ErrorBanner error={state.error} />
+      {autoRetry.notice && (
+        <p className="text-sm font-medium" role="status">
+          {autoRetry.notice}
+        </p>
+      )}
       {state.needsSignIn && (
         <p className="text-sm">
           <a

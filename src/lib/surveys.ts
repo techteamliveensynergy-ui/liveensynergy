@@ -586,7 +586,7 @@ export function logicSummary(drafts: SurveyQuestionDraft[], i: number): string |
   const d = drafts[i];
   const rules = logicRules(d);
   if (rules.length === 0) return null;
-  const position = new Map(drafts.map((x, n) => [x.key, n + 1]));
+  const position = new Map(questionNumbers(drafts).map((no, n) => [drafts[n].key, no]));
   return rules
     .map((r) =>
       describeRule(
@@ -678,6 +678,26 @@ export interface SurveyBlock {
   key: string;
   group: boolean;
   questions: SurveyQuestion[];
+}
+
+/**
+ * How questions are numbered for people (FB-40): a rating group is one question,
+ * so its rows are 12a, 12b… and the next question is 13.
+ */
+export function questionNumbers(questions: { type: string; config?: { group_id?: unknown } | null }[]): string[] {
+  const groupOf = (i: number) => (questions[i]?.type === "scale" && questions[i].config?.group_id) || null;
+  let n = 0;
+  let row = 0;
+  return questions.map((_q, i) => {
+    const group = groupOf(i);
+    const continues = group !== null && groupOf(i - 1) === group;
+    if (!continues) {
+      n += 1;
+      row = 0;
+    } else row += 1;
+    if (group === null || (!continues && groupOf(i + 1) !== group)) return String(n);
+    return `${n}${row < 26 ? String.fromCharCode(97 + row) : `z${row - 24}`}`;
+  });
 }
 
 export function surveyBlocks(questions: SurveyQuestion[]): SurveyBlock[] {
@@ -800,9 +820,10 @@ export function validateAnswers(
 
   for (const [i, q] of questions.entries()) {
     if (!onPath.has(q.id)) continue;
-    // Name the question as well as its number — a rating group's rows and a
-    // stepped survey don't show numbers to the respondent.
-    const n = q.prompt ? `${i + 1} ("${q.prompt.length > 60 ? `${q.prompt.slice(0, 57)}…` : q.prompt}")` : `${i + 1}`;
+    // Name the question rather than number it: respondents aren't shown
+    // question numbers, and each rating-group row counts as one here, so
+    // "Question 31" appeared on a survey whose progress read 21 / 21.
+    const n = q.prompt ? `"${q.prompt.length > 60 ? `${q.prompt.slice(0, 57)}…` : q.prompt}"` : `${i + 1}`;
     const spec = questionSpec(q.type);
     const entry = byId.get(q.id);
     const value = entry?.value ?? null;

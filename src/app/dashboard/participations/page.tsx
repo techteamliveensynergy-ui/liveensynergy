@@ -345,6 +345,14 @@ export default async function ParticipationsPage({
                       surveyDone: surveyDone(p),
                       hasCode: codeByParticipation.has(p.id),
                       codeWait: codeByParticipation.has(p.id) ? null : codeWaitFor(p),
+                      checkInHref:
+                        ev &&
+                        !isCancelledEvent(ev) &&
+                        ["confirmed", "completed"].includes(String(ev.status)) &&
+                        ["registered", "ticket_uploaded"].includes(p.status) &&
+                        checkInWindow(ev).state === "open"
+                          ? `#check-in-${p.id}`
+                          : null,
                     })}
                     rejected={p.status === "rejected"}
                     ticketHref={ticketLinks.get(p.id)}
@@ -371,13 +379,19 @@ export default async function ParticipationsPage({
                   }
                   if (!hasVenueLocation(ev)) {
                     return (
-                      <p className="mt-4 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm">
-                        📍 Check-in is open! Scan the QR code at the venue to check in.
+                      <p
+                        id={`check-in-${p.id}`}
+                        className="mt-4 scroll-mt-24 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm"
+                      >
+                        📍 Check-in is now open. Scan the QR code at the venue to confirm your attendance.
                       </p>
                     );
                   }
                   return (
-                    <div className="mt-4">
+                    <div id={`check-in-${p.id}`} className="mt-4 scroll-mt-24">
+                      <p className="mb-2 text-sm">
+                        📍 Check-in is now open. Please tap <strong>Check in</strong> below to confirm your attendance.
+                      </p>
                       <CheckInButton participationId={p.id} radiusM={radius} eventDate={ev.event_date} />
                     </div>
                   );
@@ -556,11 +570,10 @@ export default async function ParticipationsPage({
                         defaultChecked={p.newsletter_opt_in}
                         className="h-4 w-4"
                       />
-                      Sign me up for newsletters &amp; promotions from all Live En Synergy partner brands
+                      Keep me updated with occasional news, newsletters and special offers from Live En Synergy and its partner brands
                     </label>
                     <p className="text-xs text-[var(--color-ink-soft)]">
-                      One choice for every brand whose events you join. Turn it off any time in your profile, or with
-                      the unsubscribe link in any email.
+                      Turn it off any time in your profile, or with the unsubscribe link in any email.
                     </p>
                     <div>
                       <button type="submit" className="btn btn-ghost text-sm">

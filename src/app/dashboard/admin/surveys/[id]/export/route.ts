@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { questionNumbers } from "@/lib/surveys";
 import { requireAdmin } from "@/lib/profile";
 import { CSV_BOM, csvDateTime, csvRow } from "@/lib/csv";
 import {
@@ -75,6 +76,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     "Cache-Control": "no-store",
   };
 
+  const numbers = questionNumbers(questions);
   if (file === "summary") {
     const { data: statRows } = await supabase.from("survey_question_stats").select("*").eq("template_id", id);
     const stats = new Map(((statRows ?? []) as SurveyQuestionStats[]).map((s) => [s.question_id, s]));
@@ -82,7 +84,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     questions.forEach((q, i) => {
       const s = stats.get(q.id);
       const answered = s?.answered_count ?? 0;
-      const base = [`Q${i + 1}`, questionTitle(q), QUESTION_TYPE_LABELS[q.type], answered];
+      const base = [`Q${numbers[i]}`, questionTitle(q), QUESTION_TYPE_LABELS[q.type], answered];
       const avgTime = s && s.time_count > 0 ? (s.time_sum_ms / s.time_count / 1000).toFixed(1) : "";
       out += csvRow([...base, "Average seconds on question", "", "", avgTime]);
       if (CHOICE_TYPES.includes(q.type)) {
@@ -149,7 +151,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             const text = answerToText(q, r.answers[q.id], r.answers[`${q.id}:other`]);
             if (text === "") return;
             chunk += csvRow([
-              r.reference, r.person_key, csvDateTime(r.submitted_at), r.quality_status, `Q${i + 1}`,
+              r.reference, r.person_key, csvDateTime(r.submitted_at), r.quality_status, `Q${numbers[i]}`,
               questionTitle(q), QUESTION_TYPE_LABELS[q.type], text, r.answer_seconds[q.id] ?? "",
             ]);
           });

@@ -17,6 +17,8 @@ export interface AnalysisReportRow {
   status: "generating" | "complete" | "figures_only";
   error: string | null;
   created_at: string;
+  /** When its latest try started, if not when it was created (0146). */
+  generating_since?: string | null;
   /** Published to the campaign's brand (0115). */
   shared_with_brand_at?: string | null;
   /** 'auto' = generated when a survey closed (0127). */

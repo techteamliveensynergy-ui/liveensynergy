@@ -19,7 +19,9 @@ export function Reveal() {
           }
         });
       },
-      { threshold: 0.14 },
+      // Not a share of the element: on a phone a section can be several screens
+      // tall, and 14% of it was hundreds of pixels of blank page.
+      { threshold: 0, rootMargin: "0px 0px -10% 0px" },
     );
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();

@@ -14,7 +14,7 @@ const DEMOGRAPHIC = new Set(["age band", "gender", "country", "income band"]);
 
 export function normaliseQuestion(name: string): string {
   return name
-    .replace(/^Q\d+\.\s*/i, "")
+    .replace(/^Q\d+[a-z]*\d*\.\s*/i, "")
     .toLowerCase()
     .replace(/[“”"'’‘?.!,:;()\-–—]/g, " ")
     .replace(/\s+/g, " ")
@@ -27,7 +27,7 @@ function compare(pre: ColumnFigures, post: ColumnFigures): ComparisonItem | null
   if (pre.kind === "text" || post.kind === "text") return null;
   if (pre.kind === "number" && post.kind === "number" && pre.mean != null && post.mean != null) {
     return {
-      question: post.name.replace(/^Q\d+\.\s*/i, ""),
+      question: post.name.replace(/^Q\d+[a-z]*\d*\.\s*/i, ""),
       kind: "number",
       pre_answered: pre.answered,
       post_answered: post.answered,
@@ -49,7 +49,7 @@ function compare(pre: ColumnFigures, post: ColumnFigures): ComparisonItem | null
     return { label, pre_pct: prePct, post_pct: postPct, change_pp: round1(postPct - prePct) };
   });
   return {
-    question: post.name.replace(/^Q\d+\.\s*/i, ""),
+    question: post.name.replace(/^Q\d+[a-z]*\d*\.\s*/i, ""),
     kind: post.kind === "multi" || pre.kind === "multi" ? "multi" : "choice",
     pre_answered: pre.answered,
     post_answered: post.answered,

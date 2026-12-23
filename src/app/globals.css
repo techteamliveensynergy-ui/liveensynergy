@@ -305,6 +305,14 @@ body {
       border-color 0.12s ease,
       box-shadow 0.12s ease;
   }
+  /* iPhones zoom the whole page in when a field's text is under 16px. */
+  @media (max-width: 767px) {
+    .input,
+    .textarea,
+    .select {
+      font-size: 16px;
+    }
+  }
   .input:focus,
   .textarea:focus,
   .select:focus {
@@ -865,6 +873,14 @@ body {
 .les-dash .survey-scope.card {
   background-color: #ffffff;
   border-color: rgba(44, 36, 34, 0.1);
+}
+/* .les-site .card sets the dark theme's pale text; on the white survey card
+ that left the answer options almost unreadable (22 Dec). */
+.les-dash .survey-scope .card {
+  color: inherit;
+}
+.les-dash .survey-scope.card {
+  color: #504644;
 }
 .les-dash .survey-scope h1,
 .les-dash .survey-scope h2 {

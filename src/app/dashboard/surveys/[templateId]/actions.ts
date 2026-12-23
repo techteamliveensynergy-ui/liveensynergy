@@ -15,10 +15,13 @@ import {
   callerIpHash,
   screenSurveySubmission,
 } from "@/lib/survey-abuse";
+import { logSubmissionFailure, resolveSubmissionFailure } from "@/lib/survey-failures";
 import type { SurveyQuestion } from "@/lib/types";
 
 export interface SurveyResponseState {
   error?: string;
+  /** Saving failed for a reason that may pass, so the form tries again by itself (0146). */
+  retryable?: boolean;
 }
 
 interface SubmitOutcome {
@@ -42,7 +45,8 @@ export async function submitSurveyResponse(
   } catch (e) {
     if (isNextControlFlow(e)) throw e;
     console.error("submitSurveyResponse threw:", e);
-    return { error: SAVE_FAILED_MESSAGE };
+    await logSubmissionFailure(String(formData.get("template_id") ?? ""), null, e instanceof Error ? e.message : String(e));
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
   }
 }
 
@@ -59,7 +63,7 @@ async function submitSurveyResponseInner(
   _prev: SurveyResponseState,
   formData: FormData,
 ): Promise<SurveyResponseState> {
-  const { supabase } = await requireRole(["audience"]);
+  const { supabase, profile } = await requireRole(["audience"]);
 
   const templateId = String(formData.get("template_id") ?? "").trim();
   const startedAt = String(formData.get("started_at") ?? "").trim();
@@ -117,7 +121,10 @@ async function submitSurveyResponseInner(
     p_ip_short_max: SURVEY_RATE_LIMITS.ipShortMax,
     p_ip_long_max: SURVEY_RATE_LIMITS.ipLongMax,
   });
-  if (gateError) return { error: gateError.message };
+  if (gateError) {
+    await logSubmissionFailure(templateId, profile.id, gateError.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
+  }
   const gate = gateData as SubmissionGateResult;
   if (!gate.allowed) {
     return { error: "Too many submission attempts. Please wait a few minutes and try again." };
@@ -133,11 +140,15 @@ async function submitSurveyResponseInner(
   // Cheap pre-check against the same questions the form rendered.
   // submit_survey_response() (migration 0033) is the authoritative
   // validator — this action, like the browser, can be bypassed.
-  const { data: questionRows } = await supabase
+  const { data: questionRows, error: questionsError } = await supabase
     .from("survey_form_questions")
     .select("*")
     .eq("template_id", templateId)
     .order("order_index");
+  if (questionsError) {
+    await logSubmissionFailure(templateId, profile.id, questionsError.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
+  }
   const questions = (questionRows ?? []) as SurveyQuestion[];
   if (questions.length === 0) {
     return { error: "This survey isn't available to you." };
@@ -183,7 +194,8 @@ async function submitSurveyResponseInner(
     // 0108: an unverified account can't submit. The middleware already keeps such an
     // account out of /dashboard/surveys, so this is the backstop — the same screen.
     if (isEmailNotVerifiedError(error.message)) redirect("/dashboard?verify=required");
-    return { error: error.message };
+    await logSubmissionFailure(templateId, profile.id, error.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
   }
 
   const outcome = data as SubmitOutcome;
@@ -194,6 +206,7 @@ async function submitSurveyResponseInner(
     return { error: outcome.reason ?? "Please check your answers and try again." };
   }
   if (outcome.outcome === "already_submitted") {
+    await resolveSubmissionFailure(templateId, profile.id);
     redirect("/dashboard/participations?notice=survey-already-submitted");
   }
 
@@ -205,6 +218,8 @@ async function submitSurveyResponseInner(
     console.error("submit_survey_response returned submitted without a response_id");
     return { error: "We couldn't save your response. Your answers are still here — please press Submit again." };
   }
+
+  await resolveSubmissionFailure(templateId, profile.id);
 
   // Score immediately so the review queue and any reward gate see a decided
   // status right away. A scoring failure doesn't fail the submission (the

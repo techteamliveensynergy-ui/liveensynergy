@@ -187,13 +187,12 @@ export async function surveyCta(supabase: SupabaseClient, ev: PublicEvent): Prom
     surveyCapacityState(supabase, ev.survey.id),
     supabase.rpc("survey_codes_state", { p_template_id: ev.survey.id }),
   ]);
-  // A database still on 0056 refuses past the cap; on 0083 the survey stays
-  // open and late answers wait for review, which the page says.
-  if (capacity?.is_full && capacity.refusesWhenFull) return { kind: "closed" };
   const codes = (codesRes.error ? "none" : (codesRes.data as string | null) ?? "none") as
     | "available"
     | "exhausted"
     | "none";
+  // New respondents can't start once the codes or places have gone (FB-49).
+  if (capacity?.is_full || codes === "exhausted") return { kind: "closed" };
   return { kind: "open", surveyId: ev.survey.id, full: Boolean(capacity?.is_full), quota: atQuota(capacity), codes };
 }
 

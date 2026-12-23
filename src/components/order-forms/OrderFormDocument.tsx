@@ -36,13 +36,13 @@ function Slide({
     <section
       className={`order-slide break-inside-avoid rounded-[2rem] p-8 shadow-sm sm:p-12 print:rounded-none print:shadow-none ${
         tone === "brand"
-          ? "bg-[var(--color-ink)] text-white"
+          ? "bg-[var(--color-ink)] text-[var(--color-mist)]"
           : "border border-black/5 bg-white text-[var(--color-ink)]"
       }`}
     >
       <p
         className={`text-xs font-semibold uppercase tracking-[0.2em] ${
-          tone === "brand" ? "text-white/60" : "text-[var(--color-brand)]"
+          tone === "brand" ? "opacity-70" : "text-[var(--color-brand)]"
         }`}
       >
         {eyebrow}
@@ -300,7 +300,7 @@ export function OrderFormDocument({
               ] as const
             ).map(([label, value]) => (
               <div key={label}>
-                <dt className="text-sm text-white/60">{label}</dt>
+                <dt className="text-sm opacity-70">{label}</dt>
                 <dd className={`mt-1 font-semibold ${label === "Total amount" ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl"}`}>
                   {value}
                 </dd>
@@ -308,7 +308,7 @@ export function OrderFormDocument({
             ))}
           </dl>
           {form.payment_date && (
-            <p className="mt-8 text-lg text-white/80">Payment date: {formatDate(form.payment_date)}</p>
+            <p className="mt-8 text-lg">Payment date: {formatDate(form.payment_date)}</p>
           )}
         </Slide>
       )}

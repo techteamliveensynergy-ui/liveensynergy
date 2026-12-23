@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { CompletedSurveyCard } from "@/components/surveys/CompletedSurveyCard";
 import { SURVEY_ENDED_COPY, eventCapacity, surveyClosedReason } from "@/lib/event-safety";
 import { rewardOutcomeFor } from "@/lib/survey-reward-lookup";
-import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, surveyCapacityState } from "@/lib/survey-capacity";
+import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE, atQuota, closedToNewRespondents, surveyCapacityState } from "@/lib/survey-capacity";
 import { CapacityNotice } from "@/components/surveys/CapacityNotice";
 import { createClient } from "@/lib/supabase/server";
 import { SURVEY_NOT_OPEN_TITLE, surveyNotOpenBody, surveyOpenState } from "@/lib/campaign-opening";
@@ -81,12 +81,10 @@ export default async function PublicSurveyPage({
     );
   }
 
-  // Response cap (#8, #34): past the limit the form stays open with a notice
-  // and the response waits for an admin (0083). Only a database without 0083
-  // still refuses it, so only then is the closed screen shown up front.
+  // Closed to new respondents once the codes or places have gone (FB-49).
   // Someone who already answered still sees "already completed".
   const capacity = await surveyCapacityState(supabase, templateId);
-  const full = Boolean(capacity?.is_full && capacity.refusesWhenFull);
+  const full = await closedToNewRespondents(supabase, templateId, capacity);
 
   // Upcoming → Open (0070): until the team opens the campaign, the survey
   // shows when it opens instead of a form the database would refuse. Admins

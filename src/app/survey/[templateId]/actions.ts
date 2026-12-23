@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notify } from "@/lib/notifications";
+import { notify, notifyAdmins } from "@/lib/notifications";
 import { currentTermsVersion } from "@/lib/terms";
 import { validateAnswers, type SurveyAnswerDraft } from "@/lib/surveys";
 import { SURVEY_HONEYPOT_FIELD, SURVEY_RATE_LIMITS } from "@/lib/survey-abuse-constants";
@@ -17,6 +17,7 @@ import {
   callerIpHash,
   screenSurveySubmission,
 } from "@/lib/survey-abuse";
+import { logSubmissionFailure, resolveSubmissionFailure } from "@/lib/survey-failures";
 import type { SurveyQuestion } from "@/lib/types";
 import type { SurveyRewardOutcome } from "@/lib/survey-reward";
 import { EMAIL_NOT_VERIFIED_MESSAGE, isEmailNotVerifiedError } from "@/lib/survey-verify";
@@ -28,6 +29,10 @@ import { ROLE_LABELS } from "@/lib/constants";
 
 export interface PublicSurveyResponseState {
   error?: string;
+  /** Saving failed for a reason that may pass, so the form tries again by itself (0146). */
+  retryable?: boolean;
+  /** This account's response was saved earlier. */
+  alreadySubmitted?: boolean;
   success?: boolean;
   /** Submitted past the participant limit: held for an admin (#34, 0083). */
   heldForReview?: boolean;
@@ -78,7 +83,8 @@ export async function submitPublicSurveyResponse(
   } catch (e) {
     if (isNextControlFlow(e)) throw e;
     console.error("submitPublicSurveyResponse threw:", e);
-    return { error: SAVE_FAILED_MESSAGE };
+    await logSubmissionFailure(String(formData.get("template_id") ?? ""), null, e instanceof Error ? e.message : String(e));
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
   }
 }
 
@@ -136,7 +142,10 @@ async function submitPublicSurveyResponseInner(
   // charged to the rate limit or sent to Turnstile.
   const {
     data: { user: submitter },
+    error: submitterError,
   } = await supabase.auth.getUser();
+  // The auth server not answering isn't the same as being signed out.
+  if (submitterError?.name === "AuthRetryableFetchError") throw submitterError;
   if (!submitter) {
     return { error: SIGN_IN_REQUIRED_MESSAGE, needsSignIn: true };
   }
@@ -166,7 +175,10 @@ async function submitPublicSurveyResponseInner(
     p_ip_short_max: SURVEY_RATE_LIMITS.ipShortMax,
     p_ip_long_max: SURVEY_RATE_LIMITS.ipLongMax,
   });
-  if (gateError) return { error: gateError.message };
+  if (gateError) {
+    await logSubmissionFailure(templateId, submitter.id, gateError.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
+  }
   const gate = gateData as SubmissionGateResult;
   if (!gate.allowed) {
     return { error: "Too many submission attempts. Please wait a few minutes and try again." };
@@ -179,11 +191,15 @@ async function submitPublicSurveyResponseInner(
     return { error: "Something went wrong — please reload and try again." };
   }
 
-  const { data: questionRows } = await supabase
+  const { data: questionRows, error: questionsError } = await supabase
     .from("survey_public_form_questions")
     .select("*")
     .eq("template_id", templateId)
     .order("order_index");
+  if (questionsError) {
+    await logSubmissionFailure(templateId, submitter.id, questionsError.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
+  }
   const questions = (questionRows ?? []) as SurveyQuestion[];
   if (questions.length === 0) {
     return { error: "This survey isn't available." };
@@ -239,7 +255,8 @@ async function submitPublicSurveyResponseInner(
     if (isEmailNotVerifiedError(error.message)) {
       return { error: EMAIL_NOT_VERIFIED_MESSAGE, needsEmailVerification: true };
     }
-    return { error: error.message };
+    await logSubmissionFailure(templateId, submitter.id, error.message);
+    return { error: SAVE_FAILED_MESSAGE, retryable: true };
   }
 
   const outcome = data as SubmitOutcome;
@@ -251,7 +268,11 @@ async function submitPublicSurveyResponseInner(
   }
   if (outcome.outcome === "already_submitted") {
     // Nothing new was saved, so don't show the thank-you as if it were.
-    return { error: "You've already completed this survey, so we haven't recorded a second response." };
+    await resolveSubmissionFailure(templateId, submitter.id);
+    return {
+      error: "You've already completed this survey, so we haven't recorded a second response.",
+      alreadySubmitted: true,
+    };
   }
 
   // outcome.outcome === "submitted" — M-07: success only with a confirmed
@@ -260,6 +281,8 @@ async function submitPublicSurveyResponseInner(
     console.error("submit_public_survey_response returned submitted without a response_id");
     return { error: "We couldn't save your response. Your answers are still here — please press Submit again." };
   }
+
+  await resolveSubmissionFailure(templateId, submitter.id);
 
   // Score immediately. A scoring failure doesn't fail the (already saved)
   // submission, but the outcome picks the wording (M-06).
@@ -639,6 +662,11 @@ export async function startSurveyAccount(
     ROLE_LABELS.audience,
     UUID_RE.test(templateId) ? `/survey/${templateId}` : null,
   );
+  await notifyAdmins({
+    eventKey: "admin.new_signup",
+    link: `/dashboard/admin/users/${created.user.id}`,
+    variables: { user_name: `${firstName} ${lastName}`.trim(), role_label: ROLE_LABELS.audience, user_email: email },
+  });
 
   revalidatePath(`/survey/${templateId}`);
   return { created: true };

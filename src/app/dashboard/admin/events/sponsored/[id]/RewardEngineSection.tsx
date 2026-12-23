@@ -168,7 +168,9 @@ export function RewardEngineSection({
     ),
     value_label: brandTerms?.discountReward ?? "",
     discount_percent: agreedPct && Number(agreedPct) > 0 && Number(agreedPct) <= 100 ? agreedPct : "",
-    redemption_instructions: brandTerms?.redemption ?? "",
+    // Not the order form's redemption note: that says who sets the codes up, and
+    // participants read this under their code (FB-39).
+    redemption_instructions: "Use this discount code on the event's ticketing website.",
   });
   const [draft, setDraft] = useState<DraftTier[]>(tiers.length > 0 ? tiers.map(toDraft) : [starterTier()]);
   // After a save the server hands back the tiers with real ids; a draft still

@@ -26,8 +26,10 @@ import { newLegalInForce } from "./legal-versions";
 export function currentTermsVersion(): string {
   return newLegalInForce() ? "2027-01-01" : "2026-10-17";
 }
+/** The date line on the Terms & Policies page only (client, 22 Dec 2026). What
+ *  people accept, and its stamp, is currentTermsVersion(). */
 export function termsVersionLabel(): string {
-  return newLegalInForce() ? "Version 1.1 · 01 January 2027" : "Version 1.1 · 17 October 2026";
+  return newLegalInForce() ? "Version 1.1 · 01 January 2027" : "Version 1.1 · Last updated 15 December 2026";
 }
 
 export type PartyKey = "brand" | "artist" | "audience";

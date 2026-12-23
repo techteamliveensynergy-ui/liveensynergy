@@ -22,8 +22,8 @@ function CardBody({
   onRemove,
 }: {
   question: SurveyQuestionDraft;
-  /** 1-based position — the same number save errors quote (FB-00027). */
-  number?: number;
+  /** Its question number; rows of a rating group share one (12a, 12b). */
+  number?: string;
   problem?: string | null;
   /** Skip-logic summary, e.g. "“No” → Q5" (0071). */
   logic?: string | null;
@@ -129,7 +129,7 @@ export function SortableQuestionCard({
   onRemove,
 }: {
   question: SurveyQuestionDraft;
-  number?: number;
+  number?: string;
   problem?: string | null;
   logic?: string | null;
   selected: boolean;

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { questionNumbers } from "@/lib/surveys";
 import { pct, REPORT_FORMAT, type ReportMeasurement } from "@/lib/analysis/campaign-report";
 import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
 import { campaignTitle } from "@/lib/campaign-requests";
@@ -206,8 +207,8 @@ export async function buildReportContext(
       published_at: template.published_at,
       closed_at: input.closedAt,
       close_reason: input.closeReason,
-      questions: input.questions.map((q, i) => ({
-        no: `Q${i + 1}`,
+      questions: input.questions.map((q, i, all) => ({
+        no: `Q${questionNumbers(all)[i]}`,
         text: questionTitle(q) || QUESTION_TYPE_LABELS[q.type],
         type: q.type,
       })),

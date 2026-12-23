@@ -106,7 +106,7 @@ export function FaqExplorer() {
             setOpenFAQ(null);
           }}
           placeholder="Search frequently asked questions..."
-          className="hiw-search min-h-15 md:min-h-13 min-w-0 flex-1 bg-transparent text-sm text-les-cream outline-none placeholder:text-[#a9b5a7]"
+          className="hiw-search min-h-15 md:min-h-13 min-w-0 flex-1 bg-transparent text-[16px] text-les-cream md:text-sm outline-none placeholder:text-[#a9b5a7]"
         />
         {query ? (
           <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="h-11 w-9 text-xl text-les-cream">

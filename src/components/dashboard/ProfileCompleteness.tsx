@@ -37,7 +37,7 @@ export function ProfileCompleteness({
         </span>
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/70">
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-ink)]/15">
         <div
           className="h-full rounded-full bg-[var(--color-brand)] transition-all"
           style={{ width: `${completeness.percent}%` }}

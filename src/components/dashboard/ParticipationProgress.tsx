@@ -13,6 +13,8 @@ import type { Participation } from "@/lib/types";
 export interface ProgressStep {
   label: string;
   hint?: string;
+  /** Where tapping the step goes, when there is something to do there. */
+  href?: string;
   state: "done" | "current" | "todo";
 }
 
@@ -41,7 +43,7 @@ const CODE_WAIT_HINT: Record<CodeWait, string> = {
 
 export function participationSteps(
   p: Participation,
-  extra: { surveyDone?: boolean; hasCode?: boolean; codeWait?: CodeWait | null } = {},
+  extra: { surveyDone?: boolean; hasCode?: boolean; codeWait?: CodeWait | null; checkInHref?: string | null } = {},
 ): ProgressStep[] {
   const verified = ["attendance_verified", "reward_released"].includes(p.status) || Boolean(p.attendance_verified_at);
   const rewarded = p.status === "reward_released" || Boolean(extra.hasCode);
@@ -51,7 +53,7 @@ export function participationSteps(
   // upload — the code comes from the survey (0075), and checking in at the
   // venue is what puts the event in their Event Passport.
   const done = [true, surveyed, rewarded, verified];
-  const labels: { label: string; hint?: string }[] = [
+  const labels: { label: string; hint?: string; href?: string }[] = [
     { label: "Registered", hint: "You signed up for this event" },
     { label: "Survey", hint: "Answer the event's short survey — the button is below when it's open" },
     {
@@ -63,6 +65,10 @@ export function participationSteps(
       hint: "Tap Check in here when you're at the venue (or scan the QR code there) — it adds this event to your Event Passport. Opens 24 hours before the event.",
     },
   ];
+
+  if (extra.checkInHref && !verified) {
+    labels[3] = { ...labels[3], href: extra.checkInHref };
+  }
 
   // Survey done, no code yet: say why (QA 6 Nov).
   if (surveyed && !rewarded && extra.codeWait) {
@@ -172,7 +178,14 @@ export function ParticipationProgress({
                   : "font-semibold text-[var(--color-ink)]"
               }`}
             >
-              {step.label}
+              {step.href ? (
+                // Covers the whole step, circle included (FB-38).
+                <a href={step.href} className="font-semibold text-[var(--color-brand)] underline after:absolute after:inset-0 after:z-20">
+                  {step.label === "Checked in" ? "Check in now" : step.label}
+                </a>
+              ) : (
+                step.label
+              )}
             </span>
           </li>
         ))}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { questionNumbers } from "@/lib/surveys";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { EmptyState, MetricTile, PageHeader } from "@/components/dashboard/ui";
@@ -139,7 +140,7 @@ export default async function BrandSurveyResultsPage({ params }: { params: Promi
           {results.questions.map((q, i) => (
             <QuestionResultCard
               key={q.id}
-              index={i}
+              number={questionNumbers(results.questions)[i]}
               q={q}
               s={q}
               counted={results.counted}

@@ -41,10 +41,12 @@ export function OnboardingShell({
   return (
     <div className="les-site les-dash les-print-light min-h-screen bg-[var(--color-mist)]">
       <header className="border-b border-black/10 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-3">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-5 py-3">
           <Logo />
-          <div className="flex items-center gap-3">
-            <span className="chip">{ROLE_LABELS[role]} setup</span>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="hidden sm:block">
+              <span className="chip whitespace-nowrap">{ROLE_LABELS[role]} setup</span>
+            </span>
             {/* Onboarding has no sidebar, and every page sends an unfinished
                 account back here — without this a new account could not leave
                 (QA 5 Nov: stuck until the site's data was cleared). A plain
@@ -52,7 +54,7 @@ export function OnboardingShell({
             <form action="/auth/sign-out" method="post">
               <button
                 type="submit"
-                className="text-sm font-medium text-[var(--color-ink-soft)] underline hover:text-[var(--color-ink)]"
+                className="whitespace-nowrap text-sm font-medium text-[var(--color-ink-soft)] underline hover:text-[var(--color-ink)]"
               >
                 Sign out
               </button>

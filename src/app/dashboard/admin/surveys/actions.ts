@@ -16,7 +16,7 @@ import {
   type SurveyQuestionDraft,
 } from "@/lib/surveys";
 import { LOGIC_END } from "@/lib/survey-logic";
-import type { SurveyQuestionConfig } from "@/lib/types";
+import type { SurveyContradictionRule, SurveyQuestion, SurveyQuestionConfig, SurveyTemplate } from "@/lib/types";
 
 /** Rewrites skip-logic jump targets from builder keys to saved question ids. */
 function withLogicTargets(config: SurveyQuestionConfig, idByKey: Map<string, string>): SurveyQuestionConfig {
@@ -138,6 +138,94 @@ export async function createSurveyTemplate(
 
   revalidatePath("/dashboard/admin/surveys");
   redirect(`/dashboard/admin/surveys/${created.id}`);
+}
+
+/**
+ * Duplicate a survey so its questions can be reused for another campaign.
+ * Copied: questions (with their options, pictures, skip logic and contradiction
+ * rules), pre/post-event, layout and text sizes. Everything that belongs to the
+ * original's client or run stays behind — campaign (and so its event and
+ * dates), title, messages, footer brand, cover/background pictures, brand
+ * colours, response limit, public link, responses, results and reports. New
+ * survey_templates columns are left at their defaults unless added here.
+ */
+export async function duplicateSurveyTemplate(_prev: SurveyState, formData: FormData): Promise<SurveyState> {
+  const { supabase, userId } = await requireAdmin();
+  const sourceId = str(formData.get("source_id"));
+  if (!sourceId) return { error: "Missing survey." };
+
+  const [source, sourceQuestions, sourceRules] = await Promise.all([
+    supabase
+      .from("survey_templates")
+      .select("kind, layout_mode, show_intro_gate, font_scale, font_family, question_font_size")
+      .eq("id", sourceId)
+      .maybeSingle<
+        Pick<
+          SurveyTemplate,
+          "kind" | "layout_mode" | "show_intro_gate" | "font_scale" | "font_family" | "question_font_size"
+        >
+      >(),
+    supabase.from("survey_questions").select("*").eq("template_id", sourceId).order("order_index"),
+    supabase.from("survey_contradiction_rules").select("*").eq("template_id", sourceId),
+  ]);
+  const readError = source.error ?? sourceQuestions.error ?? sourceRules.error;
+  if (readError) return { error: readError.message };
+  if (!source.data) return { error: "Survey not found." };
+
+  const { data: created, error } = await supabase
+    .from("survey_templates")
+    .insert({ ...source.data, title: "Untitled survey (copy)", created_by: userId })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
+
+  const questions = (sourceQuestions.data ?? []) as SurveyQuestion[];
+  const newIds = new Map(questions.map((q) => [q.id, randomUUID()]));
+  // A copy that lost some of its questions or rules is worse than none.
+  const undo = async (message: string): Promise<SurveyState> => {
+    await supabase.from("survey_templates").delete().eq("id", created.id);
+    return { error: `Couldn't duplicate this survey: ${message}` };
+  };
+
+  if (questions.length) {
+    const { error: questionsError } = await supabase.from("survey_questions").insert(
+      questions.map((q) => {
+        const config = withLogicTargets(q.config ?? {}, newIds);
+        // Someone confirmed the sensitive wording for the original's audience
+        // and terms (#54); the new survey has to be confirmed on its own.
+        delete config.sensitive_ack;
+        return {
+          id: newIds.get(q.id)!,
+          template_id: created.id,
+          order_index: q.order_index,
+          type: q.type,
+          prompt: q.prompt,
+          help_text: q.help_text,
+          options: q.options,
+          config,
+          required: q.required,
+        };
+      }),
+    );
+    if (questionsError) return undo(questionsError.message);
+  }
+
+  const rules = (sourceRules.data ?? []) as SurveyContradictionRule[];
+  if (rules.length) {
+    const { error: rulesError } = await supabase.from("survey_contradiction_rules").insert(
+      rules.map((r) => ({
+        template_id: created.id,
+        question_a_id: newIds.get(r.question_a_id),
+        value_a: r.value_a,
+        question_b_id: newIds.get(r.question_b_id),
+        value_b: r.value_b,
+      })),
+    );
+    if (rulesError) return undo(rulesError.message);
+  }
+
+  revalidatePath("/dashboard/admin/surveys");
+  redirect(`/dashboard/admin/surveys/${created.id}?copied=1`);
 }
 
 export async function updateSurveyTemplate(

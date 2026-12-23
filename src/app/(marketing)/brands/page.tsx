@@ -435,7 +435,7 @@ export default async function BrandsPage() {
           {custom && (
             <div className="relative overflow-hidden rounded-[16px] border border-[#2e4028] bg-[#101b11]">
               <div aria-hidden className="absolute bottom-0 left-0 top-0 w-1 bg-[#d4f040]" />
-              <div className="flex flex-wrap items-center justify-between gap-8 px-10 py-8 lg:py-6">
+              <div className="flex flex-wrap items-center justify-between gap-8 px-7 py-8 sm:px-10 lg:py-6">
                 <div>
                   <h3 className="mb-2 text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal tracking-widest text-[#d4f040]">ENTERPRISE</h3>
                   <div className="flex items-baseline gap-2">

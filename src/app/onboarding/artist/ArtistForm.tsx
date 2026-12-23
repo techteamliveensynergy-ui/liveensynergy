@@ -213,11 +213,14 @@ export function ArtistForm({
               defaultValue={d.contact_email ?? ""}
             />
           </Field>
-          <Field label="Contact person's phone" htmlFor="contact_phone" required>
+          <Field label="Contact person's phone" htmlFor="contact_phone" required hint="Include the country code, e.g. +44 7911 123456">
             <input
               id="contact_phone"
               name="contact_phone"
+              type="tel"
               className="input"
+              placeholder="+44 7911 123456"
+              autoComplete="tel"
               defaultValue={d.contact_phone ?? ""}
             />
           </Field>

@@ -167,7 +167,7 @@ function HeroSection() {
       {/* Main content — anchored to bottom */}
       <div className="relative z-10 flex h-full flex-col justify-end px-12 pb-0 lg:px-24" style={{ minHeight: "min(92vh, calc(100vh - 76px))" }}>
         {/* Top-right badge */}
-        <div className="absolute right-10 top-8 flex items-center gap-3 lg:right-20">
+        <div className="mb-6 flex items-center gap-3 pt-8 sm:absolute sm:right-10 sm:top-8 sm:mb-0 sm:pt-0 lg:right-20">
           <div aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#d4f040] motion-safe:animate-pulse" />
           <span className="ao-wordmark text-[length:calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase text-[#d4f040]">Live En Synergy</span>
         </div>
@@ -192,8 +192,7 @@ function HeroSection() {
           </div>
           <div className="flex flex-col gap-4 lg:col-span-4">
             <p
-              className="text-[length:calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal leading-[1.6] text-[#a7b2a2]"
-              style={{ marginTop: "-4px", marginBottom: "-4px", marginLeft: "-24px", marginRight: "-24px" }}
+              className="text-[length:calc((min(16px,var(--les-knee,9999px))_+_max(16px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal -my-1 leading-[1.6] text-[#a7b2a2] lg:-mx-6"
             >
               Share brand campaigns with your community, giving audience opportunity to earn ticket discounts for taking
               part. More engagement, a stronger connection and more reasons to be part of the live experience.
@@ -211,16 +210,20 @@ function HeroSection() {
           {STATS.map(({ stat, label }, i) => (
             <div
               key={stat}
-              className="ao-stat-card group relative flex flex-col gap-4 px-8 py-2 transition-colors duration-300 hover:bg-[#101b11] lg:px-12"
+              className="ao-stat-card group relative flex flex-col gap-4 px-8 py-2 transition-colors duration-300 hover:bg-[#101b11] max-sm:px-4 lg:px-12"
             >
               <span aria-hidden className="ao-stat-line" />
               <span className="ao-poster text-[length:calc((min(28px,var(--les-knee,9999px))_+_max(28px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black leading-none text-[#080e09] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:text-[#d4f040]">
                 {stat}
               </span>
-              <span className="pt-[2px] text-[length:calc((min(14px,var(--les-knee,9999px))_+_max(14px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-wide text-[#344019] transition-colors duration-300 group-hover:text-[#f2efe4]">
+              <span className="pt-[2px] text-[length:calc((min(14px,var(--les-knee,9999px))_+_max(14px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-wide text-[#344019] max-sm:whitespace-nowrap max-sm:text-[length:min(2.7vw,11.2px)] max-sm:tracking-normal transition-colors duration-300 group-hover:text-[#f2efe4]">
                 {label}
               </span>
-              {i < 2 && <span aria-hidden className="ao-stat-star absolute right-6 top-[34px] z-10 sm:-right-[10px]" />}
+              {/* Stacked on phones every line gets its star; side by side they only sit between the columns. */}
+              <span
+                aria-hidden
+                className={`ao-stat-star absolute right-4 top-[34px] z-10 sm:-right-[10px] ${i === STATS.length - 1 ? "sm:hidden" : ""}`}
+              />
             </div>
           ))}
         </div>
@@ -242,9 +245,9 @@ function CommunitySection() {
         COMMUNITY
       </div>
 
-      <div className="relative z-10 grid grid-cols-12 items-start gap-8">
+      <div className="relative z-10 grid grid-cols-12 items-start gap-y-8 lg:gap-x-8">
         <div className="col-span-12 flex flex-col gap-4 lg:col-span-5">
-          <SectionLabel className="whitespace-nowrap">Your Community. More Opportunities.</SectionLabel>
+          <SectionLabel className="lg:whitespace-nowrap">Your Community. More Opportunities.</SectionLabel>
           <div aria-hidden className="h-px w-full bg-[#2e4028]" />
           <h2 className="ao-poster text-[length:calc((min(clamp(40px,5vw,68px),var(--les-knee,9999px))_+_max(clamp(40px,5vw,68px)_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black uppercase leading-[1.0] text-[#f2efe4]">
             Give your audience another reason to get <span className="text-[#d4f040]">involved.</span>
@@ -559,8 +562,7 @@ function TicketDiscountsSection() {
       <div className="relative z-10 grid grid-cols-1 gap-0 px-10 py-24 lg:grid-cols-2 lg:px-20">
         {/* Left */}
         <div className="flex flex-col gap-6 pr-0 lg:pr-16">
-          {/* In the design this label's lime colour wins over its dark override, so it sits lime-on-lime. */}
-          <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-[0.2em] text-[#d4f040]">
+          <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-normal uppercase tracking-[0.2em] text-[#080e09]">
             Ticket Discounts, Clearly Arranged
           </p>
           <div aria-hidden className="h-px w-40 bg-[#080e09]/20" />
@@ -713,8 +715,7 @@ function CTASection() {
       </div>
 
       <div className="relative z-10 flex max-w-4xl flex-col gap-7">
-        {/* As in the design, this label renders lime (its dark override loses). */}
-        <SectionLabel>Become an Event Partner</SectionLabel>
+        <SectionLabel className="text-[#080e09]!">Become an Event Partner</SectionLabel>
         <div aria-hidden className="h-px w-40 bg-[#080e09]/20" />
         <h2 className="ao-poster text-[length:calc((min(clamp(48px,6vw,88px),var(--les-knee,9999px))_+_max(clamp(48px,6vw,88px)_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] font-black uppercase leading-[1.0] text-[#080e09]">
           Tell us what you&apos;re bringing to the stage.

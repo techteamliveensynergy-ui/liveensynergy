@@ -163,7 +163,6 @@ export default async function HomePage() {
             className="absolute inset-0"
             style={{ background: "linear-gradient(160deg, rgba(8,14,9,0.88) 0%, rgba(8,14,9,0.72) 55%, rgba(8,14,9,0.96) 100%)" }}
           />
-          <div className="hm-grid hm-grid-cream" />
         </div>
 
         <div aria-hidden className="absolute right-10 top-16 hidden rotate-6 opacity-50 md:block lg:right-24">
@@ -253,7 +252,6 @@ export default async function HomePage() {
 
       {/* ── How it works ─────────────────────────────────────── */}
       <section id="how-it-works" className="relative scroll-mt-20 overflow-hidden bg-[#0F1A10] px-6 py-24 lg:px-12">
-        <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
         <div className="relative mx-auto max-w-6xl">
           <Eyebrow color={TEAL}>The Process</Eyebrow>
           <h2 className="mb-16 font-black leading-none" style={{ ...poster, fontSize: h2 }}>
@@ -299,7 +297,6 @@ export default async function HomePage() {
       {/* ── Live events (hidden when nothing is live) ────────── */}
       {live.length > 0 && (
         <section className="relative overflow-hidden px-6 py-24 lg:px-12 lg:py-14">
-          <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
           <div className="relative mx-auto max-w-6xl">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-6">
               <div>
@@ -392,7 +389,6 @@ export default async function HomePage() {
 
       {/* ── Our bigger purpose ──────────────────────────────── */}
       <section id="about" className="relative overflow-hidden px-6 py-28 lg:px-12">
-        <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
         <div aria-hidden className="pointer-events-none absolute right-0 top-16 opacity-[0.04]">
           <div className="font-black leading-none" style={{ ...poster, fontSize: fs("22rem"), color: TEAL }}>
             M
@@ -467,7 +463,6 @@ export default async function HomePage() {
             className="relative overflow-hidden rounded-3xl p-10 lg:p-16"
             style={{ background: "linear-gradient(135deg, #0F1A10 0%, #162416 100%)", border: `1px solid ${YELLOW}28` }}
           >
-            <div aria-hidden className="hm-grid hm-grid-cream hm-grid-faint" />
             <div aria-hidden className="absolute right-10 top-6 hidden opacity-20 lg:block">
               <SvgWave color={YELLOW} />
             </div>

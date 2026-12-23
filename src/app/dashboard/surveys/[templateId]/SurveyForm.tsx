@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { ErrorBanner } from "@/components/onboarding/parts";
+import { CONNECTION_FAILED_MESSAGE, useSubmitRetry } from "@/components/surveys/useSubmitRetry";
 import { CoverMedia } from "@/components/surveys/QuestionMedia";
 import { SurveyBlockCard } from "@/components/surveys/SurveyBlock";
 import { SurveyFooter } from "@/components/surveys/SurveyFooter";
@@ -27,6 +29,17 @@ import { TurnstileWidget } from "./TurnstileWidget";
 interface Timing {
   shown_at: string | null;
   answered_at: string | null;
+}
+
+/** The server never answered (no connection, or it's down): keep the form and
+ *  its answers on screen instead of the error page, and try again (0146). */
+async function submitOrExplain(prev: SurveyResponseState, formData: FormData): Promise<SurveyResponseState> {
+  try {
+    return await submitSurveyResponse(prev, formData);
+  } catch (err) {
+    unstable_rethrow(err); // redirects travel as errors
+    return { error: CONNECTION_FAILED_MESSAGE, retryable: true };
+  }
 }
 
 export function SurveyForm({
@@ -116,7 +129,7 @@ export function SurveyForm({
   // entirely, so isPending (not useFormStatus, which needs a real form
   // action) tracks the pending state instead.
   const [state, formAction, isPending] = useActionState<SurveyResponseState, FormData>(
-    submitSurveyResponse,
+    submitOrExplain,
     {},
   );
   const [botToken, setBotToken] = useState<string | null>(null);
@@ -128,8 +141,22 @@ export function SurveyForm({
   // (see the comment above), so a retry needs a fresh token or it fails with
   // timeout-or-duplicate instead of the real problem.
   useEffect(() => {
-    if (state.error) setTurnstileResetKey((k) => k + 1);
-  }, [state.error]);
+    if (!state.error) return;
+    setBotToken(null);
+    setTurnstileResetKey((k) => k + 1);
+    // Every failed submission, not just a new message: the same error twice
+    // still means the token was used.
+  }, [state]);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const autoRetry = useSubmitRetry({
+    state,
+    isPending,
+    botToken,
+    submit: () => {
+      const form = formRef.current;
+      if (form) startTransition(() => formAction(new FormData(form)));
+    },
+  });
 
   // Per-question shown_at via IntersectionObserver — a single page-load
   // timestamp for every question would collapse the straight-lining and
@@ -245,6 +272,7 @@ export function SurveyForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
@@ -267,6 +295,11 @@ export function SurveyForm({
       style={typographyVars(typography ?? {})}
     >
       <ErrorBanner error={state.error} />
+      {autoRetry.notice && (
+        <p className="text-sm font-medium" role="status">
+          {autoRetry.notice}
+        </p>
+      )}
       {quota.dialog}
       <input type="hidden" name="template_id" value={templateId} />
       <input type="hidden" name="started_at" value={startedAt} />
