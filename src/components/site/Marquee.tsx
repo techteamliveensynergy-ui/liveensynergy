@@ -3,10 +3,10 @@
  * the track holds the words twice and slides by half its width, so the loop
  * is seamless. Stops for prefers-reduced-motion (globals.css).
  */
-export function Marquee({ words }: { words: string[] }) {
+export function Marquee({ words, className = "py-4" }: { words: string[]; className?: string }) {
   const run = [...words, ...words, ...words];
   return (
-    <div aria-hidden className="overflow-hidden border-y border-[var(--color-les-line)] bg-[var(--color-les-ink)] py-4">
+    <div aria-hidden className={`overflow-hidden border-y border-[var(--color-les-line)] bg-[var(--color-les-ink)] ${className}`}>
       <div className="les-marquee-track flex whitespace-nowrap">
         {[...run, ...run].map((w, i) => (
           <span key={i} className="inline-flex items-center gap-6 px-6">

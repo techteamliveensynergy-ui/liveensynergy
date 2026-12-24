@@ -71,9 +71,6 @@ export default function AudiencesPage() {
     <div className="les-design aud-page">
       {/* Hero */}
       <section className="aud-hero" aria-labelledby="aud-title">
-        <span className="aud-hero-ghost" aria-hidden="true">
-          AUDIENCES
-        </span>
         <div className="aud-hero-copy">
           <p className="aud-eyebrow">For curious crowds</p>
           <h1 id="aud-title">
@@ -83,6 +80,9 @@ export default function AudiencesPage() {
             <br />
             <span>Matters.</span>
           </h1>
+          <span className="aud-hero-ghost" aria-hidden="true">
+            AUDIENCES
+          </span>
           <div className="aud-hero-intro">
             <p>
               Take part in short brand research campaigns linked to the live events you love. Tell brands what you

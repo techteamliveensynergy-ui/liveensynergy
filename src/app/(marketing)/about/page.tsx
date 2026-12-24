@@ -11,33 +11,34 @@ export const metadata = pageMetadata({
 });
 
 /**
- * About, in the public-site design (#82). Rewritten on the current model:
- * the older copy promised "ticket reimbursements", cash rewards and "flat
- * pricing", none of which the platform offers any more. The purpose copy is
- * the site design's ("Our bigger purpose").
+ * About, from the client's Figma Make file "Update About Page" (24 Dec 2026).
+ * Copy is the client's, verbatim. Text sizes here are plain px, taken from that
+ * design, so they don't go through the public site's 80% text scale.
  */
+const STORY = [
+  "Live En Synergy was founded on the belief that the relationship between brands and live entertainment could evolve.",
+  "Brands are looking for meaningful ways to connect with people. Artists and event organisers are continually creating experiences that bring audiences together. And audiences have perspectives, preferences and opinions that deserve to be heard.",
+  "We saw an opportunity to connect these worlds through something more collaborative.",
+  "By bringing brand research and live-event participation together, we set out to create a platform where partnerships go beyond visibility and become opportunities for engagement, understanding and shared value.",
+  "That idea became Live En Synergy - Live Enhanced by Synergy.",
+];
+
 const PURPOSE = [
   {
     color: "var(--color-les-teal)",
     title: "Brands gain insight",
-    body: "Relevant audience participation helps brands understand awareness, preferences and perceptions — from the people actually at the events.",
+    body: "Connect with live-event audiences, explore perceptions and preferences, and gain valuable research insights to help inform brand decisions.",
   },
   {
     color: "var(--color-les-lime)",
     title: "Audiences gain value",
-    body: "People share their views and get a ticket discount through eligible campaign participation.",
+    body: "Share opinions, express preferences and contribute to brand research while enjoying opportunities to receive participation benefits.",
   },
   {
     color: "var(--color-les-coral)",
-    title: "Artists & events gain support",
-    body: "Campaigns bring audience engagement and ticket incentives to their events. Any further financial support is set out in the agreed arrangements.",
+    title: "Artists & Events gain support",
+    body: "Create additional opportunities to engage audiences, strengthen event relationships and participate in brand-supported partnerships.",
   },
-];
-
-const PRINCIPLES = [
-  ["Quality-checked", "Every survey response is checked before a discount code is issued, so brands get answers they can trust."],
-  ["Private by design", "Brands see survey responses without participants' direct contact details, and results in aggregate."],
-  ["Run end to end", "Our team designs the survey, matches the events, issues the codes and writes up the report."],
 ];
 
 export default function AboutPage() {
@@ -54,44 +55,37 @@ export default function AboutPage() {
         <div className="relative z-10 mx-auto max-w-[1200px]">
           <div className="mb-6 flex items-center gap-3">
             <span className="h-[2px] w-8 bg-[var(--color-les-ink)]" />
-            <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Our story</p>
+            <p className="text-[12px] uppercase tracking-[0.18em] text-[var(--color-les-ink)]">Our story</p>
           </div>
-          <h1 className="les-poster text-[var(--color-les-ink)]" style={{ fontSize: "calc((min(clamp(52px, 9vw, 120px),var(--les-knee,9999px)) + max(clamp(52px, 9vw, 120px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
+          <h1 className="les-poster text-[length:clamp(34px,5.6vw,64px)] text-[var(--color-les-ink)]">
             Creating more value
             <br />
             around live
             <br />
             experiences.
           </h1>
-          <div className="mt-10 max-w-[680px] space-y-5 text-lg leading-relaxed text-[var(--color-les-ink)]">
-            <p>
-              Live En Synergy was born from a simple frustration: brand partnership rarely reaches the people in the
-              room. Money flows from a brand to an artist or event, and the audience who actually shows up gets
-              nothing out of it — and the brand learns very little about them.
-            </p>
-            <p>
-              So we built a three-sided platform. Brands run research campaigns with live-event audiences. Artists and
-              organisers promote them and gain engagement around their events. Audiences share their views and get a
-              ticket discount for it.
-            </p>
+          <div className="mt-10 max-w-[680px] space-y-5 text-[16px] leading-relaxed text-[var(--color-les-ink)]">
+            {STORY.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
           </div>
         </div>
       </section>
 
-      <Marquee words={["Brands", "Artists", "Audiences"]} />
+      <Marquee words={["Brands", "Artists", "Audiences"]} className="flex h-[60px] items-center" />
 
       <section className="px-5 py-24 md:px-10">
         <div className="mx-auto grid max-w-[1200px] gap-16 lg:grid-cols-2">
           <div>
-            <p className="les-eyebrow mb-8 text-[var(--color-les-coral)]">Our bigger purpose</p>
-            <h2 className="les-poster text-[var(--color-les-cream)]" style={{ fontSize: "calc((min(clamp(48px, 7vw, 96px),var(--les-knee,9999px)) + max(clamp(48px, 7vw, 96px) - var(--les-knee,9999px),0px) * var(--les-head,1)) * var(--les-type,1))" }}>
+            <p className="les-eyebrow mb-8 text-[12px]! text-[var(--color-les-coral)]">Our bigger purpose</p>
+            <h2 className="les-poster text-[length:clamp(32px,3.1vw,35px)] text-[var(--color-les-cream)]">
               More engagement.
               <br />
               More experiences.
               <br />
               More live events.
             </h2>
-            <p className="mt-8 max-w-[460px] leading-relaxed text-[var(--color-les-muted)]">
+            <p className="mt-8 max-w-[460px] text-[15px] leading-relaxed text-[var(--color-les-muted)]">
               Our goal is to create more reasons for people to discover, engage with and attend live events. We bring
               together brand research, audience participation and ticket incentives to create value around the
               experiences people care about.
@@ -103,7 +97,7 @@ export default function AboutPage() {
                 <h3 className="les-poster mb-2 text-[length:calc((min(26px,var(--les-knee,9999px))_+_max(26px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))]" style={{ color: p.color }}>
                   {p.title}
                 </h3>
-                <p className="text-sm leading-relaxed text-[var(--color-les-muted)]">{p.body}</p>
+                <p className="text-[14px] leading-relaxed text-[var(--color-les-muted)]">{p.body}</p>
               </div>
             ))}
           </div>
@@ -112,17 +106,26 @@ export default function AboutPage() {
 
       <section className="les-wedge-up bg-[var(--color-les-panel)] px-5 py-28 md:px-10">
         <div className="mx-auto max-w-[1200px]">
-          <p className="les-eyebrow mb-12">How we work</p>
-          <div className="grid gap-px bg-[var(--color-les-line)] md:grid-cols-3">
-            {PRINCIPLES.map(([title, body], i) => (
-              <div key={title} className="flex flex-col gap-4 bg-[var(--color-les-panel)] p-8">
-                <p className="text-[length:calc((min(11px,var(--les-knee,9999px))_+_max(11px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-lime)]">{String(i + 1).padStart(2, "0")}</p>
-                <h3 className="les-poster text-[length:calc((min(36px,var(--les-knee,9999px))_+_max(36px_-_var(--les-knee,9999px),0px)_*_var(--les-head,1))_*_var(--les-type,1))] text-[var(--color-les-cream)]">{title}</h3>
-                <p className="text-sm leading-relaxed text-[var(--color-les-muted)]">{body}</p>
-              </div>
-            ))}
+          <p className="les-eyebrow mb-6 text-[12px]!">Our philosophy</p>
+          <div className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+            <h2 className="les-poster text-[length:clamp(32px,3.1vw,35px)] text-[var(--color-les-cream)]">
+              Making Every Connection <span className="text-[var(--color-les-lime)]">Count.</span>
+            </h2>
+            <div className="space-y-5 text-[15px] leading-relaxed text-[var(--color-les-muted)]">
+              <p>
+                Our ambition is to build a connected ecosystem across brands and live entertainment, creating more
+                opportunities for collaboration, audience understanding and shared value.
+              </p>
+              <p>
+                We want to help shape a future where brands connect more meaningfully, artists and event organisers
+                discover new opportunities, and audiences become an active part of the experience.
+              </p>
+              <p className="border-l-2 border-[var(--color-les-lime)]! pl-5 font-bold text-[var(--color-les-cream)]">
+                Because when three sides come together with a shared purpose, something greater can emerge.
+              </p>
+            </div>
           </div>
-          <p className="mt-10 text-sm text-[var(--color-les-muted)]">
+          <p className="mt-10 text-[14px] text-[var(--color-les-muted)]">
             Want to know more?{" "}
             <Link href="/contact" className="text-[var(--color-les-lime)] underline">
               Get in touch
