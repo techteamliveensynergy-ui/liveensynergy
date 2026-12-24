@@ -9,7 +9,7 @@ import type { PublicLiveEvent } from "@/lib/public-event";
 import { fs, poster, TEAL, YELLOW } from "./home-design";
 
 /**
- * "Find Your Next Event" grid from the Dec 2026 homepage design: filter pills
+ * "Explore Campaigns" grid on the home page: filter pills
  * + event cards, fed by public_live_events() (0095) instead of the design's
  * sample events. The pills are built from the live events' own categories
  * and only show when there is more than one to choose from.
