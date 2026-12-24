@@ -31,47 +31,75 @@ export const metadata = pageMetadata({
 });
 
 /**
- * Home page, Dec 2026 design (Figma Make export in
- * Figma/Figma/Homepage (Dec 2026 Figma Make)/app/App.tsx): photo hero with the
- * coloured headline, how it works, live events, the lime "working together"
- * band, our bigger purpose, and the join cards. Layout, colours and sizes are
- * the export's; sizes go through fs() so they follow the public text scale.
+ * Home page, matching the client's Figma "Homepage Redesign - 04 Oct 2026"
+ * (matched 24 Dec 2026): photo hero, how it works, the three-sided value cards,
+ * live campaigns, the lime "working together" band (the only part with
+ * gridlines), our bigger purpose, and the join card. The site's own header and
+ * footer stay (later client feedback, FB-56/57).
  *
- * The export's sample content is replaced with the platform's real content
- * (client, 18 Dec): live events come from public_live_events() (0095) and the
- * section hides when nothing is live; its invented statistics, founder quote
- * and "ticket refund / paid to attend" claims are dropped for the platform's
- * own wording (discount codes for eligible, quality-checked survey responses).
- * The lime band uses the Figma page's "Built to Create Value Together" copy and,
- * as asked, carries the same gridlines as the rest of the page. The site's own
- * header and footer stay (the export's are a mock of them).
+ * The design's sample events, sponsor counts and "ticket refund" figures aren't
+ * used: campaigns come from public_live_events() (0095) and the section hides
+ * when nothing is live.
  */
 
 const STEPS = [
   {
     step: "01",
-    title: "A Brand Chooses a Package",
+    title: "Brands Define the Objective",
     description:
-      "The brand picks a campaign package and tells us its objective, target audience, location and what it wants to learn. Our team sets up the campaign and its research survey.",
-    icon: "building" as const,
+      "Brands give us a research or campaign objective. We shape the survey around what they want to understand from their target audience.",
+    icon: "mic" as const,
     color: TEAL,
   },
   {
     step: "02",
-    title: "We Match It to Live Events",
+    title: "Artists & Organisers Share the Campaign",
     description:
-      "We select suitable artists' and organisers' events and audiences. The artist or organiser shares the campaign with their audience through the agreed channels, such as social media posts.",
-    icon: "mic" as const,
+      "Artists and organisers share the campaign survey to their audience through agreed social channels and event communities.",
+    icon: "building" as const,
     color: YELLOW,
   },
   {
     step: "03",
     title: "Audiences Take Part",
     description:
-      "Fans answer the brand's survey. Responses that pass our quality check earn a ticket discount code, and the brand gets the insights.",
+      "Audiences participate and get exclusive incentives – from event ticket discounts to special deals, offers, and more.",
     icon: "ticket" as const,
     color: CORAL,
   },
+];
+
+const SIDES = [
+  {
+    name: "Brands",
+    color: TEAL,
+    href: "/brands",
+    link: "For Brands",
+    lines: ["Reach. Engage.", "Understand.", "Support."],
+    body: "Connect with relevant audiences, gain meaningful consumer insight and contribute to the live-event ecosystem through your campaign.",
+  },
+  {
+    name: "Artists & Organisers",
+    color: CORAL,
+    href: "/artists",
+    link: "For Artists & Organisers",
+    lines: ["Engage.", "Connect.", "Benefit."],
+    body: "Build audience engagement through brand campaigns, with ticket incentives that give fans more reasons to attend your event.",
+  },
+  {
+    name: "Audiences",
+    color: YELLOW,
+    href: "/audience",
+    link: "For Audiences",
+    lines: ["Participate.", "Share.", "Discover."],
+    body: "Share your opinions, get involved in the campaign, and unlock exciting benefits — including ticket discounts for the event! More reasons to experience live action!",
+  },
+];
+
+const HERO_LINKS = [
+  { label: "For Brands", href: "/brands", icon: "building" as const, color: TEAL },
+  { label: "For Artists & Organisers", href: "/artists", icon: "mic" as const, color: CORAL },
+  { label: "For Audiences", href: "/audience", icon: "users" as const, color: YELLOW },
 ];
 
 const VALUES = [
@@ -81,19 +109,11 @@ const VALUES = [
   ["Live Connections", "Bringing brands, audiences and artists together around live experiences."],
 ];
 
-const PRINCIPLES = [
-  { label: "Quality-Checked", desc: "Every survey response is checked before a discount code is issued.", icon: "shield" as const, color: TEAL },
-  { label: "Private by Design", desc: "Brands see responses without participants' direct contact details.", icon: "eye" as const, color: YELLOW },
-  { label: "Run End to End", desc: "We design the survey, match the events, issue the codes and write the report.", icon: "zap" as const, color: CORAL },
-];
-
 const ROLES = [
-  { label: "I'm an Artist / Organiser", sub: "List your events and get matched with brand campaigns", color: TEAL, icon: "mic" as const, href: "/auth/sign-up?role=artist" },
-  { label: "I'm a Brand", sub: "Reach live-event audiences and learn what they think", color: YELLOW, icon: "building" as const, href: "/auth/sign-up?role=brand" },
-  { label: "I'm an Audience Member", sub: "Share your view and unlock ticket discounts", color: CORAL, icon: "ticket" as const, href: "/auth/sign-up?role=audience" },
+  { label: "I'm a Brand", sub: "Build your campaign", color: TEAL, icon: "building" as const, href: "/auth/sign-up?role=brand" },
+  { label: "I'm an Artist / Organiser", sub: "Engage with your audience more", color: CORAL, icon: "mic" as const, href: "/auth/sign-up?role=artist" },
+  { label: "I'm an Audience", sub: "Participate and unlock exciting incentives", color: YELLOW, icon: "ticket" as const, href: "/auth/sign-up?role=audience" },
 ];
-
-const gbp = (n: number) => `£${Number(n).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`;
 
 /** The design's eyebrow: a short rule and spaced capitals. */
 function Eyebrow({ color, children, className = "mb-4" }: { color: string; children: ReactNode; className?: string }) {
@@ -109,20 +129,7 @@ function Eyebrow({ color, children, className = "mb-4" }: { color: string; child
 
 export default async function HomePage() {
   const supabase = await createClient();
-  const [live, { data: pkgRows }] = await Promise.all([
-    getPublicLiveEvents(supabase),
-    supabase.from("campaign_packages").select("price_gbp").eq("is_active", true).not("price_gbp", "is", null),
-  ]);
-  const prices = ((pkgRows ?? []) as { price_gbp: number }[]).map((p) => Number(p.price_gbp));
-  const fromPrice = prices.length ? Math.min(...prices) : null;
-
-  // The hero's fact row: true statements only (the design's figures were samples).
-  const facts = [
-    ...(fromPrice != null ? [{ value: gbp(fromPrice), label: "Campaign packages from, ex. VAT" }] : []),
-    { value: "Quality-checked", label: "Every survey response" },
-    { value: "Anonymised", label: "Research for brands" },
-    { value: "Ticket discounts", label: "For eligible participants" },
-  ];
+  const live = await getPublicLiveEvents(supabase);
 
   // Who we are, for search engines (brand-name results): Organization + WebSite.
   const origin = publicOrigin();
@@ -189,64 +196,37 @@ export default async function HomePage() {
             </span>
             <span className="flex flex-wrap items-baseline gap-x-3 lg:gap-x-5">
               <span style={{ fontSize: h1Big, color: TEAL }}>Brands,</span>
-              <span style={{ fontSize: h1Big, color: "transparent", WebkitTextStroke: `3px ${CORAL}` }}>Artists,</span>
+              <span style={{ fontSize: h1Big, color: CORAL }}>Artists,</span>
             </span>
             <span className="mt-1 block leading-none" style={{ fontSize: h1Line }}>
               {"& "}
               <span style={{ color: YELLOW }}>Audiences</span>
             </span>
-            <span className="mt-1 flex items-baseline gap-4" style={{ fontSize: h1Line }}>
-              <span style={{ color: CORAL }}>Win</span>
-              <span>Together</span>
+            <span className="mt-1 block" style={{ fontSize: h1Line }}>
+              Win Together
             </span>
           </h1>
 
           <p className="mb-12 max-w-xl text-lg leading-relaxed text-[#f1f8f1]">
-            Live En Synergy connects brands, event audiences, artists and event partners through audience research,
-            meaningful engagement and campaign benefits — creating value across the live-event ecosystem.
+            Live En Synergy helps brands understand event audiences through surveys designed around their objectives.
+            Artists and Organisers share campaigns with their communities, and eligible participants receive ticket
+            discounts – creating value around live experiences.
           </p>
 
-          <div className="mb-12 flex flex-wrap gap-4">
-            <Link
-              href="/auth/sign-up?role=artist"
-              className="group flex items-center gap-3 rounded-full px-7 py-3.5 font-black transition-opacity hover:opacity-90"
-              style={{ ...poster, fontSize: fs("1.05rem"), letterSpacing: "0.06em", background: YELLOW, color: "#080E09" }}
-            >
-              <Icon name="mic" size={19} />
-              JOIN AS ARTIST
-              <Icon name="arrow" size={17} className="transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/auth/sign-up?role=brand"
-              className="flex items-center gap-3 rounded-full px-7 py-3.5 font-black transition-all hover:bg-white/10"
-              style={{ ...poster, fontSize: fs("1.05rem"), letterSpacing: "0.06em", border: `2px solid ${TEAL}`, color: TEAL }}
-            >
-              <Icon name="building" size={19} />
-              JOIN AS BRAND
-            </Link>
-            <Link
-              href="/auth/sign-up?role=audience"
-              className="flex items-center gap-3 rounded-full px-7 py-3.5 font-black transition-all hover:bg-white/10"
-              style={{ ...poster, fontSize: fs("1.05rem"), letterSpacing: "0.06em", border: "2px solid rgba(242,239,228,0.2)", color: CREAM }}
-            >
-              <Icon name="users" size={19} />
-              JOIN AS AUDIENCE
-            </Link>
-          </div>
-
-          <dl className="flex flex-wrap gap-x-10 gap-y-4 border-t pt-8" style={{ borderColor: "rgba(242,239,228,0.1)" }}>
-            {facts.map((s) => (
-              <div key={s.label}>
-                <dt className="sr-only">{s.label}</dt>
-                <dd className="text-2xl font-black leading-none" style={poster}>
-                  {s.value}
-                </dd>
-                <dd className="mt-1 text-xs tracking-wide" style={{ color: MUTED }}>
-                  {s.label}
-                </dd>
-              </div>
+          <div className="flex flex-wrap gap-4">
+            {HERO_LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="group flex items-center gap-3 rounded-full px-7 py-3.5 font-black uppercase transition-all hover:bg-white/10"
+                style={{ ...poster, fontSize: fs("1.05rem"), letterSpacing: "0.06em", border: `2px solid ${l.color}`, color: l.color }}
+              >
+                <Icon name={l.icon} size={19} />
+                {l.label}
+                <Icon name="arrow" size={17} className="transition-transform group-hover:translate-x-1" />
+              </Link>
             ))}
-          </dl>
+          </div>
         </div>
       </section>
 
@@ -255,7 +235,7 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-6xl">
           <Eyebrow color={TEAL}>The Process</Eyebrow>
           <h2 className="mb-16 font-black leading-none" style={{ ...poster, fontSize: h2 }}>
-            How It <span style={{ color: YELLOW }}>Works</span>
+            How It <span style={{ color: TEAL }}>Works</span>
           </h2>
 
           <ol className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -294,42 +274,81 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── Live events (hidden when nothing is live) ────────── */}
+      {/* ── Three sides ─────────────────────────────────────── */}
+      <section className="px-6 py-20 lg:px-12">
+        <div className="mx-auto max-w-6xl">
+          <Eyebrow color={YELLOW} className="mb-6">
+            Value Ecosystem
+          </Eyebrow>
+          <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {SIDES.map((side) => (
+              <li
+                key={side.name}
+                className="flex flex-col rounded-2xl border p-7"
+                style={{ borderColor: `${side.color}22`, background: "#0F1A10" }}
+              >
+                <p className="mb-4 text-xs font-bold uppercase tracking-[0.12em]" style={{ color: side.color }}>
+                  {side.name}
+                </p>
+                <h3 className="mb-4 font-black leading-none" style={{ ...poster, fontSize: fs("2.25rem") }}>
+                  {side.lines.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))}
+                </h3>
+                <p className="mb-6 text-sm leading-relaxed" style={{ color: MUTED }}>
+                  {side.body}
+                </p>
+                <Link
+                  href={side.href}
+                  className="mt-auto inline-flex items-center gap-2 text-xs font-bold uppercase hover:underline"
+                  style={{ color: side.color }}
+                >
+                  {side.link} <Icon name="arrow" size={14} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-10 text-center font-black leading-none" style={{ ...poster, fontSize: fs("clamp(2rem,4vw,3.25rem)") }}>
+            Three Sides. One <span style={{ color: YELLOW }}>Synergy.</span>
+          </p>
+        </div>
+      </section>
+
+      <div aria-hidden className="h-16 bg-[#0F1A10]" />
+
+      {/* ── Live campaigns (hidden when nothing is live) ────── */}
       {live.length > 0 && (
-        <section className="relative overflow-hidden px-6 py-24 lg:px-12 lg:py-14">
+        <section className="relative overflow-hidden px-6 py-20 lg:px-12">
           <div className="relative mx-auto max-w-6xl">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <Eyebrow color={YELLOW}>Discover</Eyebrow>
-                <h2 className="font-black leading-none" style={{ ...poster, fontSize: h2 }}>
-                  Find Your Next
-                  <br />
-                  <span style={{ color: CORAL }}>Event</span>
-                </h2>
-              </div>
+            <Eyebrow color={CORAL}>Discover</Eyebrow>
+            <h2 className="mb-6 font-black leading-none" style={{ ...poster, fontSize: h2 }}>
+              Explore <span style={{ color: CORAL }}>Campaigns</span>
+            </h2>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <p className="max-w-lg leading-relaxed" style={{ color: MUTED }}>
+                Explore participating events where audiences can take part in campaigns and access benefits such as
+                ticket discounts
+              </p>
               <Link
                 href="/events"
-                className="mb-1 flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-[#F2EFE4]"
+                className="flex items-center gap-1.5 text-sm font-semibold transition-colors hover:text-[#F2EFE4]"
                 style={{ color: MUTED }}
               >
-                View All Events →
+                View All Campaigns →
               </Link>
             </div>
 
-            <p className="mb-8 max-w-lg leading-relaxed lg:mb-5" style={{ color: MUTED }}>
-              Live campaigns from our brand partners. Answer the short survey and, once your response passes our quality
-              check, get a ticket discount.
-            </p>
+            <HomeEvents events={live.slice(0, 6)} />
 
-            <HomeEvents events={live.slice(0, 3)} />
-
-            <div className="mt-12 text-center lg:mt-8">
+            <div className="mt-10 text-center">
               <Link
                 href="/events"
-                className="inline-flex items-center gap-3 rounded-full px-8 py-3.5 font-black transition-all hover:bg-white/5"
+                className="inline-flex items-center gap-3 rounded-full px-8 py-3.5 font-black uppercase transition-all hover:bg-white/5"
                 style={{ ...poster, fontSize: fs("1rem"), letterSpacing: "0.06em", border: "2px solid rgba(242,239,228,0.2)", color: CREAM }}
               >
-                BROWSE ALL UPCOMING EVENTS →
+                Browse all live campaigns →
               </Link>
             </div>
           </div>
@@ -360,7 +379,7 @@ export default async function HomePage() {
                 Together
               </h2>
               <p className="mb-8 max-w-md text-lg leading-relaxed text-[#080E09]/70">
-                Live En Synergy connects brand research with live event communities — helping brands gain insight,
+                Live En Synergy connects brand research with live-event communities – helping brands gain insight,
                 audiences access ticket discounts, and artists and organisers create more engagement around their
                 events.
               </p>
@@ -369,7 +388,7 @@ export default async function HomePage() {
                 className="inline-flex items-center gap-3 rounded-full px-8 py-4 font-black transition-opacity hover:opacity-90"
                 style={{ ...poster, fontSize: fs("1.1rem"), letterSpacing: "0.06em", background: "#080E09", color: YELLOW }}
               >
-                SEE HOW IT WORKS <Icon name="arrow" size={19} />
+                See How It Works <Icon name="arrow" size={19} />
               </Link>
             </div>
 
@@ -388,77 +407,36 @@ export default async function HomePage() {
       </section>
 
       {/* ── Our bigger purpose ──────────────────────────────── */}
-      <section id="about" className="relative overflow-hidden px-6 py-28 lg:px-12">
-        <div aria-hidden className="pointer-events-none absolute right-0 top-16 opacity-[0.04]">
-          <div className="font-black leading-none" style={{ ...poster, fontSize: fs("22rem"), color: TEAL }}>
-            M
-          </div>
-        </div>
-
-        <div className="relative mx-auto max-w-6xl">
+      <section id="about" className="px-6 py-24 lg:px-12">
+        <div className="mx-auto max-w-6xl">
           <Eyebrow color={CORAL} className="mb-10">
             Our Bigger Purpose
           </Eyebrow>
-
-          <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="font-black leading-tight" style={{ ...poster, fontSize: fs("clamp(1.9rem,3.8vw,3.2rem)") }}>
-                Live events are better when everyone gets something from them. <span style={{ color: TEAL }}>Brands</span>{" "}
-                gain <span style={{ color: YELLOW }}>insight,</span> <span style={{ color: YELLOW }}>audiences</span> gain
-                value, and <span style={{ color: CORAL }}>artists &amp; events</span> gain support.
-              </p>
-              <Link
-                href="/about"
-                className="mt-10 inline-flex items-center gap-2 text-sm font-semibold transition-colors hover:text-[#F2EFE4]"
-                style={{ color: YELLOW }}
-              >
-                About Live En Synergy →
-              </Link>
-            </div>
-
-            <div className="lg:col-span-5">
-              <p className="mb-5 leading-relaxed" style={{ color: MUTED }}>
-                Live En Synergy is an audience engagement and brand insights platform that brings brands, artists, event
-                organisers and audiences together through interactive research campaigns linked to live events.
-              </p>
-              <p className="mb-8 leading-relaxed" style={{ color: MUTED }}>
-                Brands connect with audiences and gather meaningful insights through branded surveys; audiences take
-                part and receive event-related incentives, such as ticket discounts; artists and organisers bring more
-                engagement to their events.
-              </p>
-
-              <div className="flex flex-col gap-5">
-                {PRINCIPLES.map((v) => (
-                  <div
-                    key={v.label}
-                    className="flex items-start gap-4 rounded-xl p-4"
-                    style={{ background: `${v.color}0C`, border: `1px solid ${v.color}20` }}
-                  >
-                    <div
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                      style={{ background: `${v.color}20`, color: v.color }}
-                    >
-                      <Icon name={v.icon} size={18} />
-                    </div>
-                    <div>
-                      <div className="mb-0.5 text-base font-black leading-tight" style={poster}>
-                        {v.label}
-                      </div>
-                      <div className="text-xs" style={{ color: MUTED }}>
-                        {v.desc}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="max-w-2xl">
+            <p className="mb-10 font-black leading-tight" style={{ ...poster, fontSize: fs("clamp(1.9rem,3.8vw,3.2rem)") }}>
+              Live events should create more value for everyone involved. We want to give people more ways to{" "}
+              <span style={{ color: YELLOW }}>engage,</span> <span style={{ color: TEAL }}>experience,</span> and{" "}
+              <span style={{ color: CORAL }}>benefit</span> more from the live culture.
+            </p>
+            <p className="mb-5 leading-relaxed" style={{ color: MUTED }}>
+              Live En Synergy is built around a simple idea: When brands, audiences and live events benefit together,
+              the whole ecosystem becomes stronger.
+            </p>
+            <p className="leading-relaxed" style={{ color: MUTED }}>
+              Our goal is to create more reasons for people to discover, engage with and attend live events. Live En
+              Synergy brings together brand research, connection with artists and event organisers, and audience
+              participation to create value around the experiences they care about.
+            </p>
           </div>
         </div>
       </section>
 
       {/* ── Ready to get started ────────────────────────────── */}
-      <section className="bg-[#0F1A10] px-6 py-24 lg:px-12">
+      <section className="px-6 pb-24 lg:px-12">
         <div className="mx-auto max-w-6xl">
+          <Eyebrow color={YELLOW} className="mb-6">
+            Ready to get started?
+          </Eyebrow>
           <div
             className="relative overflow-hidden rounded-3xl p-10 lg:p-16"
             style={{ background: "linear-gradient(135deg, #0F1A10 0%, #162416 100%)", border: `1px solid ${YELLOW}28` }}
@@ -472,18 +450,15 @@ export default async function HomePage() {
 
             <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
               <div>
-                <Eyebrow color={YELLOW} className="mb-5">
-                  Join Today
-                </Eyebrow>
                 <h2 className="mb-5 font-black leading-none" style={{ ...poster, fontSize: fs("clamp(2.8rem,5vw,4.5rem)") }}>
-                  Ready to
+                  Be Part
                   <br />
-                  Get
+                  of the
                   <br />
-                  <span style={{ color: YELLOW }}>Started?</span>
+                  <span style={{ color: YELLOW }}>Synergy.</span>
                 </h2>
                 <p className="max-w-sm text-lg leading-relaxed" style={{ color: MUTED }}>
-                  Join the artists, organisers, brands and audiences changing how live events work.
+                  Build a campaign, engage your event audience or explore opportunities to take part
                 </p>
               </div>
 
