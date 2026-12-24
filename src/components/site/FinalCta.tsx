@@ -30,13 +30,13 @@ export function FinalCta() {
           </Link>
           <Link
             href="/auth/sign-up?role=artist"
-            className="btn h-[52px] border-2 border-[var(--color-les-ink)] px-8 text-[var(--color-les-ink)] hover:bg-[var(--color-les-ink)]/10"
+            className="btn h-[52px] border-2! border-[var(--color-les-ink)]! px-8 text-[var(--color-les-ink)] hover:bg-[var(--color-les-ink)]/10"
           >
             Become an event partner →
           </Link>
           <Link
             href="/events"
-            className="btn h-[52px] border-2 border-[var(--color-les-ink)] px-8 text-[var(--color-les-ink)] hover:bg-[var(--color-les-ink)]/10"
+            className="btn h-[52px] border-2! border-[var(--color-les-ink)]! px-8 text-[var(--color-les-ink)] hover:bg-[var(--color-les-ink)]/10"
           >
             Explore campaigns →
           </Link>
