@@ -652,6 +652,11 @@ export default async function AdminSponsoredDetailPage({
 
       <ProofsSection eventId={event.id} proofs={proofs} />
 
+      {notice === "needs-location" && (
+        <p role="alert" className="rounded-lg bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
+          Not confirmed: add the venue location below first.
+        </p>
+      )}
       {notice === "codes_sent" && (
         <p className="rounded-lg bg-[var(--color-sage)] px-4 py-3 text-sm text-[var(--color-olive-deep)]">
           ✓ Sent to the artist — they&apos;ll review the discount codes and confirm them.

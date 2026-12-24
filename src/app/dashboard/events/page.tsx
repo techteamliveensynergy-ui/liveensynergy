@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader, EmptyState, StatusBadge } from "@/components/dashboard/ui";
 import type { EventListing, SponsoredEvent } from "@/lib/types";
 import { toggleListingStatus, deleteListing, archiveListing } from "./actions";
+import { hasVenueLocation } from "@/lib/venue";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { isCancelledEvent, listingDealState } from "@/lib/event-safety";
 import { formatEventDateTime } from "@/lib/event-time";
@@ -152,7 +153,13 @@ export default async function EventsPage({
                     return (
                       <>
                         {/* A live partnership can't be unpublished (0114). */}
-                        {state !== "live" && (l.status === "draft" || l.status === "available") && (
+                        {!hasVenueLocation(l) && l.status !== "closed" && (
+                          <Link href={`/dashboard/events/${l.id}`} className="btn btn-primary text-sm">
+                            Add venue location
+                          </Link>
+                        )}
+                        {state !== "live" &&
+                          (l.status === "available" || (l.status === "draft" && hasVenueLocation(l))) && (
                           <form action={toggleListingStatus}>
                             <input type="hidden" name="id" value={l.id} />
                             <input

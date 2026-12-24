@@ -21,6 +21,7 @@ interface Search {
   q?: string;
   /** Listings of one artist (from the admin Artists page). */
   owner?: string;
+  notice?: string;
 }
 
 export default async function AdminEventsPage({
@@ -150,6 +151,13 @@ export default async function AdminEventsPage({
         title="Events"
         subtitle="Every listing and partnership deal on the platform."
       />
+
+      {sp.notice === "needs-location" && (
+        <p role="alert" className="mb-5 rounded-lg bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
+          Not changed: this listing has no venue location, so it can&apos;t be opened to sponsors. The artist adds it
+          under My events → Edit.
+        </p>
+      )}
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {(["sponsored", "listings"] as Tab[]).map((t) => (

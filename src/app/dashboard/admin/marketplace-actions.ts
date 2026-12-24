@@ -1,5 +1,6 @@
 "use server";
 
+import { hasVenueLocation, venueMissingFor } from "@/lib/venue";
 import { revalidatePath } from "next/cache";
 import { kickSurveyReports } from "@/lib/survey-reports/kick";
 import { redirect } from "next/navigation";
@@ -127,7 +128,7 @@ export async function matchCampaign(
       }>(),
     supabase
       .from("event_listings")
-      .select("id, name, event_date, venue_name, city, country, owner_profile_id")
+      .select("id, name, event_date, venue_name, city, country, owner_profile_id, venue_lat, venue_lng")
       .in("id", listingIds),
   ]);
 
@@ -150,8 +151,12 @@ export async function matchCampaign(
     city: string | null;
     country: string | null;
     owner_profile_id: string;
+    venue_lat: number | null;
+    venue_lng: number | null;
   }[];
   if (listings.length === 0) return { error: "Those listings no longer exist." };
+  const unpinned = listings.find((l) => !hasVenueLocation(l));
+  if (unpinned) return { error: venueMissingFor(unpinned.name) };
 
   // The list already leaves these out; this catches a second tab or a double
   // click (FB-43).
@@ -159,7 +164,7 @@ export async function matchCampaign(
     .from("sponsored_events")
     .select("name, status, brand_declined_at")
     .eq("campaign_id", campaignId)
-    .in("event_listing_id", listingIds);
+    .in("listing_id", listingIds);
   if (mineError) return { error: "Couldn't check what's already been suggested. Please try again." };
   const repeat = (mine ?? []).find((e) => e.status !== "withdrawn" || e.brand_declined_at);
   if (repeat) return { error: `“${repeat.name}” has already been suggested for this campaign.` };

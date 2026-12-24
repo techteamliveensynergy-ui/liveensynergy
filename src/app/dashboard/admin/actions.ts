@@ -20,7 +20,7 @@ import { isValidEmail, validateVatNumber } from "@/lib/billing";
 import { formatDateTime, ukLocalInputToIso } from "@/lib/format";
 import { sendAdminPasswordResetEmail } from "@/lib/password-reset";
 import { syncAuthBan } from "@/lib/account-hold";
-import { radiusFromForm, venueFromForm } from "@/lib/venue";
+import { hasVenueLocation, radiusFromForm, venueFromForm } from "@/lib/venue";
 
 export interface AdminState {
   error?: string;
@@ -477,6 +477,14 @@ export async function setListingStatus(formData: FormData) {
   const id = str(formData.get("id"));
   const status = str(formData.get("status"));
   if (!id || !status) return;
+  if (status === "available" || status === "matched") {
+    const { data: pin } = await supabase
+      .from("event_listings")
+      .select("venue_lat, venue_lng")
+      .eq("id", id)
+      .maybeSingle<{ venue_lat: number | null; venue_lng: number | null }>();
+    if (!hasVenueLocation(pin)) redirect("/dashboard/admin/events?tab=listings&notice=needs-location");
+  }
   const { data: listing } = await supabase
     .from("event_listings")
     .update({ status })
@@ -517,10 +525,13 @@ export async function setSponsoredStatus(formData: FormData) {
 
   const { data: current } = await supabase
     .from("sponsored_events")
-    .select("status")
+    .select("status, venue_lat, venue_lng")
     .eq("id", id)
-    .maybeSingle<{ status: string }>();
+    .maybeSingle<{ status: string; venue_lat: number | null; venue_lng: number | null }>();
   if (!current) return;
+  if (status === "confirmed" && current.status === "in_progress" && !hasVenueLocation(current)) {
+    redirect(`/dashboard/admin/events/sponsored/${id}?notice=needs-location`);
+  }
 
   const from = SPONSORED_STATUS_RANK[current.status];
   const to = SPONSORED_STATUS_RANK[status];
@@ -554,13 +565,15 @@ export async function adminUpdateSponsoredEvent(
 
   const { data: current } = await supabase
     .from("sponsored_events")
-    .select("status, budget_gbp, remaining_budget_gbp, listing_id")
+    .select("status, budget_gbp, remaining_budget_gbp, listing_id, venue_lat, venue_lng")
     .eq("id", id)
     .maybeSingle<{
       status: string;
       budget_gbp: number | null;
       remaining_budget_gbp: number | null;
       listing_id: string | null;
+      venue_lat: number | null;
+      venue_lng: number | null;
     }>();
   if (!current) return { error: "That partnership no longer exists." };
   if (current.status === "completed") {
@@ -573,6 +586,10 @@ export async function adminUpdateSponsoredEvent(
   // In-app check-in (0126): the venue pin and the radius around it.
   const { venue, error: venueError } = venueFromForm(formData);
   if (venueError) return { error: venueError };
+  // A confirmed event is public: its pin can be moved but not removed.
+  if (current.status === "confirmed" && hasVenueLocation(current) && !hasVenueLocation(venue)) {
+    return { error: "A confirmed event needs a venue location. Change the pin instead of removing it." };
+  }
   const radius = radiusFromForm(formData);
   if (radius.error) return { error: radius.error };
 

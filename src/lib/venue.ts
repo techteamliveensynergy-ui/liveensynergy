@@ -42,6 +42,15 @@ export function hasVenueLocation(v: Partial<VenueLocation> | null | undefined): 
   return v?.venue_lat != null && v?.venue_lng != null;
 }
 
+/*
+ * An event can't be saved, published, suggested or confirmed without a map pin
+ * (client, 24 Dec 2026): without one nobody can check in from the app.
+ */
+export const VENUE_REQUIRED =
+  "Add the venue location first: search for the venue, or enter its coordinates and press “Use these coordinates”.";
+export const venueMissingFor = (name: string) =>
+  `“${name}” has no venue location yet, so it can't go ahead. The artist adds it under My events → Edit.`;
+
 /** "2 miles", "0.5 miles", "1 mile". */
 export function formatMiles(metres: number): string {
   const miles = metres / METRES_PER_MILE;

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { LogoLoop } from "./site/LogoLoop";
 import { SiteWordmark } from "./SiteWordmark";
+import { SocialIcons } from "./site/SocialIcons";
+import { publicSocialLinks } from "@/lib/social-links-server";
 
 const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
@@ -34,17 +36,19 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   },
 ];
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const social = await publicSocialLinks();
   return (
     <footer className="border-t border-[var(--color-les-line)] bg-[var(--color-les-ink)]">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-10">
         <div>
-          <SiteWordmark />
+          <SiteWordmark mark={false} />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--color-les-muted)]">
             <span className="les-poster block text-lg text-[var(--color-les-cream)]">Three Sides. One Synergy.</span>
             Connecting brands, artists, audiences and live experiences.
           </p>
           <LogoLoop />
+          <SocialIcons links={social} />
         </div>
         {LINKS.map((col) => (
           <div key={col.heading}>
