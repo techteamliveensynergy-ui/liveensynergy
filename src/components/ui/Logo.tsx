@@ -15,7 +15,7 @@ export function Logo({ light = false, size = "md" }: { light?: boolean; size?: "
       }`}
     >
       <span className={light ? "text-[var(--color-les-cream)]" : "text-[var(--color-ink)]"}>Live En</span>
-      <span className={light ? "text-[var(--color-les-lime)]" : "text-[var(--color-brand)]"}>Synergy</span>
+      <span className={`les-synergy ${light ? "text-[var(--color-les-lime)]" : "text-[var(--color-brand)]"}`}>Synergy</span>
     </Link>
   );
 }

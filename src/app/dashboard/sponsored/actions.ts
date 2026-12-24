@@ -1,5 +1,6 @@
 "use server";
 
+import { hasVenueLocation, venueMissingFor } from "@/lib/venue";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -108,10 +109,11 @@ export async function createSponsoredEvent(
   if (listingId) {
     const { data: listing } = await supabase
       .from("event_listings")
-      .select("owner_profile_id")
+      .select("owner_profile_id, name, venue_lat, venue_lng")
       .eq("id", listingId)
       .maybeSingle();
     listingOwnerId = listing?.owner_profile_id ?? null;
+    if (listing && !hasVenueLocation(listing)) return { error: venueMissingFor(listing.name) };
   } else {
     listingId = null;
   }
@@ -274,6 +276,25 @@ export async function toggleAgreement(formData: FormData) {
   const { supabase, userId } = await requireUser();
   const id = str(formData.get("id"));
   if (!id) return;
+
+  // No pin, no confirmed (public) event. Withdrawing is always allowed, and a
+  // brand may accept first; the artist, or whoever would confirm it, may not.
+  const { data: pin } = await supabase
+    .from("sponsored_events")
+    .select("venue_lat, venue_lng, artist_profile_id, artist_agreed, brand_agreed")
+    .eq("id", id)
+    .maybeSingle<{
+      venue_lat: number | null;
+      venue_lng: number | null;
+      artist_profile_id: string | null;
+      artist_agreed: boolean;
+      brand_agreed: boolean;
+    }>();
+  if (pin && !hasVenueLocation(pin)) {
+    const isArtist = pin.artist_profile_id === userId;
+    const mine = isArtist ? pin.artist_agreed : pin.brand_agreed;
+    if (!mine && (isArtist || pin.artist_agreed)) redirect(`/dashboard/sponsored/${id}?notice=needs-location`);
+  }
 
   // The whole decision — authorise, record the agreement, and settle the
   // campaign if that was the second one — happens inside one locked

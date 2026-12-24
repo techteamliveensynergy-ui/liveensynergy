@@ -9,7 +9,7 @@ import { assessProfile } from "@/lib/profile-completeness";
 import { normaliseUrl } from "@/lib/urls";
 import { DEFAULT_TIMEZONE } from "@/lib/event-time";
 import { listingErrorMessage } from "@/lib/event-safety";
-import { venueFromForm } from "@/lib/venue";
+import { hasVenueLocation, VENUE_REQUIRED, venueFromForm } from "@/lib/venue";
 
 export interface ListingState {
   error?: string;
@@ -49,7 +49,7 @@ function listingPayload(formData: FormData) {
   const { venue, error: venueError } = venueFromForm(formData);
 
   return {
-    error: ticket.error ?? venueError,
+    error: ticket.error ?? venueError ?? (hasVenueLocation(venue) ? undefined : VENUE_REQUIRED),
     payload: {
       ...venue,
       name: str(formData.get("name")),
@@ -215,6 +215,15 @@ export async function toggleListingStatus(formData: FormData) {
   // Publish / unpublish only moves between draft and available; a matched or
   // closed listing is left alone (it would otherwise reopen to sponsors).
   if (!id || (next !== "draft" && next !== "available")) return;
+  if (next === "available") {
+    const { data: pin } = await supabase
+      .from("event_listings")
+      .select("venue_lat, venue_lng")
+      .eq("id", id)
+      .eq("owner_profile_id", userId)
+      .maybeSingle<{ venue_lat: number | null; venue_lng: number | null }>();
+    if (!hasVenueLocation(pin)) redirect(`/dashboard/events?error=${encodeURIComponent(VENUE_REQUIRED)}`);
+  }
   const { data: updated, error } = await supabase
     .from("event_listings")
     .update({ status: next })

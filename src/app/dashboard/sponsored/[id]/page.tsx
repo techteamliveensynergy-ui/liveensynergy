@@ -510,6 +510,12 @@ export default async function SponsoredEventPage({
                 : "We couldn't check that person in. Please try again, or contact the Live En Synergy team."}
         </div>
       )}
+      {notice === "needs-location" && (
+        <div role="alert" className="rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
+          This event has no venue location yet, so it can&apos;t be confirmed. The artist adds it under My events →
+          Edit, then agrees again.
+        </div>
+      )}
       {notice === "agree-failed" && (
         <div className="rounded-xl bg-[var(--color-pink)] px-4 py-3 text-sm text-[var(--color-accent)]">
           Something went wrong recording your agreement. Please try again, or

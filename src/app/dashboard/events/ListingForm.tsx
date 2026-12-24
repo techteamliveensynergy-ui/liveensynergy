@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Field } from "@/components/ui/Field";
 import { UrlInput, URL_HINT } from "@/components/ui/UrlInput";
@@ -12,6 +12,7 @@ import { EVENT_TIMEZONES, DEFAULT_TIMEZONE } from "@/lib/event-time";
 import { EVENT_CATEGORIES, BUDGET_RANGES } from "@/lib/constants";
 import type { EventListing } from "@/lib/types";
 import { VenuePicker } from "@/components/ui/VenuePicker";
+import { VENUE_REQUIRED } from "@/lib/venue";
 import type { PlaceDetails } from "@/lib/places";
 import {
   createListing,
@@ -44,6 +45,17 @@ export function ListingForm({
   );
   const d = listing;
   const formRef = useRef<HTMLFormElement>(null);
+  const [venueMissing, setVenueMissing] = useState(false);
+
+  // Stops the submit here: a server error would clear what was typed.
+  function requireVenue(e: React.FormEvent<HTMLFormElement>) {
+    const field = e.currentTarget.elements.namedItem("venue_lat");
+    const missing = !(field instanceof HTMLInputElement) || !field.value;
+    setVenueMissing(missing);
+    if (!missing) return;
+    e.preventDefault();
+    document.getElementById("venue-location")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   // Picking a venue fills the text fields people read: city and country always
   // (they follow the venue), the venue name only if it's still empty.
@@ -63,7 +75,7 @@ export function ListingForm({
   }
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-6">
+    <form ref={formRef} action={formAction} onSubmit={requireVenue} className="space-y-6">
       {editing && <input type="hidden" name="id" value={listing!.id} />}
       <ErrorBanner error={state.error} />
 
@@ -167,8 +179,9 @@ export function ListingForm({
             label="Drag your event artwork here, or click to browse"
           />
         </Field>
+        <div id="venue-location">
         <Field
-          label="Venue location"
+          label="Venue location (required)"
           htmlFor="venue-search"
           hint="Attendees check in from the app on the day when they're near this spot, so pick the exact venue and check the pin on the map."
         >
@@ -178,6 +191,12 @@ export function ListingForm({
             onPick={fillFromPlace}
           />
         </Field>
+        {venueMissing && (
+          <p role="alert" className="mt-2 text-sm text-[var(--color-accent)]">
+            {VENUE_REQUIRED}
+          </p>
+        )}
+        </div>
         <Field label="Venue name" htmlFor="venue_name">
           <input
             id="venue_name"
@@ -315,7 +334,8 @@ export function ListingForm({
         )}
       </FormSection>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {venueMissing && <p className="text-sm text-[var(--color-accent)]">{VENUE_REQUIRED}</p>}
         <Submit label={editing ? "Save changes" : "Create event"} />
       </div>
     </form>
