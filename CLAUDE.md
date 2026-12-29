@@ -478,6 +478,8 @@ Path alias: `@/*` → `./src/*`.
 - `docs/survey-form-builder-design.md` — schema and admin drag-and-drop
   builder design for the (not yet built) survey system; Phase 3 of the plan
   above.
+- `docs/supabase-london-migration.md` — runbook (not yet run) for moving Supabase to
+  London, with its scripts in `scripts/region-move/`.
 - `docs/stripe-setup.md` — turning on Stripe invoicing (keys, webhook, payment
   methods) and testing the full pay loop in Test mode.
 - `docs/payments-email-implementation-plan.md` — Stripe Invoicing (brand
