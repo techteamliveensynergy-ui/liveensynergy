@@ -1,3 +1,4 @@
+import { ReplayTourButton } from "@/components/guide/WelcomeTour";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { assessProfile } from "@/lib/profile-completeness";
@@ -220,6 +221,7 @@ export async function BrandHome({ profile }: { profile: Profile }) {
                     : ""
                 }.`}
         </p>
+        <ReplayTourButton className="btn btn-ghost mt-3 text-sm" />
         <ProfileLinks role={profile.role} profileId={profile.id} />
       </div>
 

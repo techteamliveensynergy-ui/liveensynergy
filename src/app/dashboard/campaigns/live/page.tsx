@@ -1,3 +1,5 @@
+import { PageHint } from "@/components/guide/PageHint";
+import { guideState } from "@/lib/brand-guide";
 import Link from "next/link";
 import { orderFormFacts } from "@/lib/campaign-progress";
 import { requireRole } from "@/lib/profile";
@@ -35,7 +37,7 @@ type InvoiceRow = Invoice & { campaigns: { reference: string } | null };
  * listed after.
  */
 export default async function CampaignsLivePage() {
-  const { profile } = await requireRole(["brand"]);
+  const { profile, user } = await requireRole(["brand"]);
   const supabase = await createClient();
 
   const { data: brand } = await supabase
@@ -123,6 +125,7 @@ export default async function CampaignsLivePage() {
           </Link>
         }
       />
+      <PageHint hint="live" seen={guideState(user).hints ?? []} />
 
       {/* An order form waiting on the brand is the one thing here that blocks
           progress, so it's flagged up top as well as inside its campaign. */}

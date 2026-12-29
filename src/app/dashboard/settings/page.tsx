@@ -1,3 +1,4 @@
+import { ReplayTourButton } from "@/components/guide/WelcomeTour";
 import Link from "next/link";
 import { requireProfile } from "@/lib/profile";
 import { PageHeader } from "@/components/dashboard/ui";
@@ -17,6 +18,14 @@ export default async function SettingsPage() {
       />
 
       <SettingsForm fullName={profile?.full_name ?? ""} />
+
+      {profile?.role === "brand" && (
+        <div className="card p-6">
+          <h2 className="text-lg font-semibold">Getting around</h2>
+          <p className="mt-1 text-sm text-[var(--color-ink-soft)]">See the welcome cards again.</p>
+          <ReplayTourButton className="btn btn-ghost mt-4 text-sm" />
+        </div>
+      )}
 
       <div className="card grid gap-3 p-6 text-sm">
         <div className="flex justify-between">

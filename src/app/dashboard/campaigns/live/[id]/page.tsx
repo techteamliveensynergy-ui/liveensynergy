@@ -1,3 +1,5 @@
+import { PageHint } from "@/components/guide/PageHint";
+import { guideState } from "@/lib/brand-guide";
 import Link from "next/link";
 import { orderFormFacts } from "@/lib/campaign-progress";
 import { notFound } from "next/navigation";
@@ -45,7 +47,7 @@ const SURVEY_KIND: Record<string, string> = {
  */
 export default async function BrandCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { profile } = await requireRole(["brand"]);
+  const { profile, user } = await requireRole(["brand"]);
   const supabase = await createClient();
 
   const { data: brand } = await supabase.from("brands").select("id").eq("profile_id", profile.id).maybeSingle();
@@ -122,6 +124,8 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
       <Link href="/dashboard/campaigns/live" className="btn btn-ghost text-sm">
         ← Back to Campaigns live
       </Link>
+
+      <PageHint hint="campaign" seen={guideState(user).hints ?? []} />
 
       <section className="card p-6">
         <div className="flex flex-wrap items-center gap-2">

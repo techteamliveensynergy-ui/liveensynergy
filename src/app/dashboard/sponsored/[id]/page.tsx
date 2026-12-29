@@ -731,7 +731,7 @@ export default async function SponsoredEventPage({
               ? `${isBrand ? "You" : "The brand"} declined this event on ${formatDateTime(event.brand_declined_at)}${isBrand && event.brand_decline_reason ? ` — “${event.brand_decline_reason}”` : ""}. Our team will suggest another.`
               : event.status === "withdrawn"
               ? "This proposal was withdrawn — the partner confirmed a different event for the same campaign."
-              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live En Synergy team."}
+              : "This partnership is confirmed — both parties have agreed. To change anything, use Request a change on this page."}
           </p>
         )}
 
