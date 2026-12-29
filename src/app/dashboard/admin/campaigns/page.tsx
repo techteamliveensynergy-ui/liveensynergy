@@ -27,6 +27,7 @@ import { invoiceDisplayStatus } from "@/lib/billing";
 import { MatchForm } from "./MatchForm";
 import { OrderFormPicker } from "./OrderFormPicker";
 import { formatEventDateTime } from "@/lib/event-time";
+import { suggestionStands } from "@/lib/event-safety";
 
 export const metadata = { title: "Campaigns · Admin" };
 
@@ -75,6 +76,7 @@ interface Suggestion {
   name: string;
   status: string;
   campaign_id: string;
+  brand_id: string | null;
   listing_id: string | null;
   brand_declined_at: string | null;
   brand_agreed: boolean;
@@ -137,7 +139,7 @@ export default async function AdminCampaignsPage({
       supabase
         .from("sponsored_events")
         .select(
-          "id, name, status, campaign_id, listing_id, brand_declined_at, brand_agreed, artist_agreed, event_date, reward_codes_confirmed_at",
+          "id, name, status, campaign_id, brand_id, listing_id, brand_declined_at, brand_agreed, artist_agreed, event_date, reward_codes_confirmed_at",
         )
         .not("campaign_id", "is", null)
         .order("created_at", { ascending: true }),
@@ -189,10 +191,11 @@ export default async function AdminCampaignsPage({
   const suggestionsFor = (campaignId: string) =>
     suggestions.filter((s) => s.campaign_id === campaignId);
 
-  /** In front of the brand now, or turned down by them — not offered again (FB-43).
-   *  One our side withdrew can be suggested again. */
-  const alreadySuggested = (mine: Suggestion[], listingId: string) =>
-    mine.some((s) => s.listing_id === listingId && (s.status !== "withdrawn" || !!s.brand_declined_at));
+  /** In front of the brand now, or turned down by them — not offered again
+   *  (FB-43), under ANY of the brand's campaigns: an event goes to a brand once
+   *  (client, 29 Dec). One our side withdrew can be suggested again. */
+  const alreadySuggestedToBrand = (brandId: string, listingId: string) =>
+    suggestions.some((s) => s.brand_id === brandId && s.listing_id === listingId && suggestionStands(s));
 
   /** Already has a sponsorship the parties agreed to — nothing more to offer. */
   const isSettled = (campaignId: string) =>
@@ -633,7 +636,7 @@ export default async function AdminCampaignsPage({
                     )}
                     <MatchForm
                       campaignId={c.id}
-                      listings={listings.filter((l) => !alreadySuggested(suggestionsFor(c.id), l.id))}
+                      listings={listings.filter((l) => !alreadySuggestedToBrand(c.brand_id, l.id))}
                     />
                   </div>
                 ) : (

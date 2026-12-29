@@ -100,7 +100,7 @@ export function campaignSteps(c: CampaignProgressInput): CampaignStep[] {
     },
     {
       key: "match",
-      label: "Artist matched",
+      label: "Artist has confirmed",
       done: matched,
       detail:
         c.openProposals > 0

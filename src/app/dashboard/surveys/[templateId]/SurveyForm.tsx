@@ -11,6 +11,8 @@ import { SteppedQuestions } from "@/components/surveys/SteppedQuestions";
 import { useLiveAvailability } from "@/components/surveys/LiveAvailabilityNotice";
 import { useSubmitQuotaConfirm } from "@/components/surveys/SubmitQuotaDialog";
 import { SurveyIntroGate } from "@/components/surveys/SurveyIntroGate";
+import { surveyAvailability } from "@/app/survey/[templateId]/actions";
+import { SURVEY_CLOSED_BODY, SURVEY_CLOSED_TITLE } from "@/lib/survey-capacity";
 import {
   accentColorVars,
   backgroundImageStyle,
@@ -60,6 +62,7 @@ export function SurveyForm({
   typography,
   appearance = DEFAULT_SURVEY_APPEARANCE,
   initiallyFull = false,
+  closesWhenFull = false,
 }: {
   templateId: string;
   questions: SurveyQuestion[];
@@ -80,6 +83,8 @@ export function SurveyForm({
   appearance?: SurveyAppearance;
   /** The page already said the survey is over its limit (CapacityNotice). */
   initiallyFull?: boolean;
+  /** A pre-event survey closes to anyone who hasn't started (FB-49). */
+  closesWhenFull?: boolean;
 }) {
   // Re-checks places and codes as the respondent moves through a stepped
   // survey, so they hear codes have run out before the last question (#53).
@@ -93,6 +98,9 @@ export function SurveyForm({
   // travels as `consent_accepted` and the action records it in the consent
   // log (record_survey_consent, 0080).
   const [gateCleared, setGateCleared] = useState(!showIntroGate);
+  // FB-49: the welcome screen can sit open for hours, so Start asks again.
+  const [starting, setStarting] = useState(false);
+  const [closedAtStart, setClosedAtStart] = useState(false);
 
   const [values, setValues] = useState<Record<string, SurveyAnswerValue>>(() => {
     const initial: Record<string, SurveyAnswerValue> = {};
@@ -252,6 +260,15 @@ export function SurveyForm({
   );
   const singlePageBackground = backgroundImageStyle(backgroundImageUrl, appearance.backgroundImageOpacity);
 
+  if (closedAtStart) {
+    return (
+      <div className="card p-10 text-center" data-testid="survey-closed-at-start">
+        <p className="text-xl font-semibold">{SURVEY_CLOSED_TITLE}</p>
+        <p className="mt-2 text-[var(--color-ink-soft)]">{SURVEY_CLOSED_BODY}</p>
+      </div>
+    );
+  }
+
   if (!gateCleared) {
     return (
       <SurveyIntroGate
@@ -265,7 +282,20 @@ export function SurveyForm({
         footer={footer}
         typography={typography}
         appearance={appearance}
-        onStart={() => setGateCleared(true)}
+        pending={starting}
+        onStart={async () => {
+          if (closesWhenFull) {
+            setStarting(true);
+            // A failed check lets them through: the server still decides at submit.
+            const now = await surveyAvailability(templateId).catch(() => "open" as const);
+            setStarting(false);
+            if (now === "codes_out" || now === "full") {
+              setClosedAtStart(true);
+              return;
+            }
+          }
+          setGateCleared(true);
+        }}
       />
     );
   }

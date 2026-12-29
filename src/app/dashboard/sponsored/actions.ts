@@ -1,6 +1,7 @@
 "use server";
 
 import { hasVenueLocation, venueMissingFor } from "@/lib/venue";
+import { suggestionErrorMessage } from "@/lib/event-safety";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -209,7 +210,7 @@ export async function createSponsoredEvent(
     .select("id, reference")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) return { error: suggestionErrorMessage(error.message) ?? error.message };
 
   await saveBrandingAssets(formData, created.id, userId);
 

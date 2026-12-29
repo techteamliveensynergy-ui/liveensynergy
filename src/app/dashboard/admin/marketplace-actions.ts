@@ -1,6 +1,7 @@
 "use server";
 
 import { hasVenueLocation, venueMissingFor } from "@/lib/venue";
+import { suggestionErrorMessage, suggestionStands } from "@/lib/event-safety";
 import { revalidatePath } from "next/cache";
 import { kickSurveyReports } from "@/lib/survey-reports/kick";
 import { redirect } from "next/navigation";
@@ -158,16 +159,27 @@ export async function matchCampaign(
   const unpinned = listings.find((l) => !hasVenueLocation(l));
   if (unpinned) return { error: venueMissingFor(unpinned.name) };
 
-  // The list already leaves these out; this catches a second tab or a double
-  // click (FB-43).
+  // An event goes to a brand once (client, 29 Dec). This used to look at this
+  // campaign only, so the same listing could be sent to the same brand again
+  // under another of its campaigns. The list already leaves these out; this
+  // catches a second tab or a double click (FB-43), and the database refuses
+  // the insert as the last word (0149).
   const { data: mine, error: mineError } = await supabase
     .from("sponsored_events")
-    .select("name, status, brand_declined_at")
-    .eq("campaign_id", campaignId)
+    .select("name, status, brand_declined_at, campaign_id")
+    .eq("brand_id", campaign.brand_id)
     .in("listing_id", listingIds);
   if (mineError) return { error: "Couldn't check what's already been suggested. Please try again." };
-  const repeat = (mine ?? []).find((e) => e.status !== "withdrawn" || e.brand_declined_at);
-  if (repeat) return { error: `“${repeat.name}” has already been suggested for this campaign.` };
+  const repeat = (mine ?? []).find(suggestionStands);
+  if (repeat) {
+    const brandName = campaign.brands?.brand_name ?? "this brand";
+    return {
+      error:
+        repeat.campaign_id === campaignId
+          ? `“${repeat.name}” has already been suggested for this campaign.`
+          : `“${repeat.name}” has already been suggested to ${brandName} under another campaign — an event is put to a brand only once.`,
+    };
+  }
 
   // Who is performing — the artist's stage/artist name (organiser name for
   // pre-merge `event` accounts), never the listing's event name (QA 30 Oct #7).
@@ -215,7 +227,7 @@ export async function matchCampaign(
     )
     .select("id, listing_id, reference");
 
-  if (error) return { error: error.message };
+  if (error) return { error: suggestionErrorMessage(error.message) ?? error.message };
 
   // Clears "needs matching" on the first round of suggestions; the column
   // narrows to the single accepted listing once a sponsorship is confirmed, so

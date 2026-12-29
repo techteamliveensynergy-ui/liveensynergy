@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "./ui/Logo";
+import { copyrightYear } from "@/lib/format";
 
 interface AuthShellProps {
   title: string;
@@ -44,7 +45,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
             partner-funded rewards.
           </p>
         </div>
-        <p className="relative text-sm text-[var(--color-les-muted)]">© {new Date().getFullYear()} Live En Synergy</p>
+        <p className="relative text-sm text-[var(--color-les-muted)]">© {copyrightYear()} Live En Synergy</p>
       </div>
 
       <div className="flex flex-col justify-center border-l border-[var(--color-les-line)] bg-[var(--color-les-panel)] px-6 py-12 sm:px-12">

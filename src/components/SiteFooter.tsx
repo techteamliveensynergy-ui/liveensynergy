@@ -3,6 +3,7 @@ import { LogoLoop } from "./site/LogoLoop";
 import { SiteWordmark } from "./SiteWordmark";
 import { SocialIcons } from "./site/SocialIcons";
 import { publicSocialLinks } from "@/lib/social-links-server";
+import { copyrightYear } from "@/lib/format";
 
 const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
   {
@@ -29,7 +30,7 @@ const LINKS: { heading: string; items: { href: string; label: string }[] }[] = [
     heading: "Support",
     items: [
       { href: "/contact", label: "Contact Us" },
-      { href: "/terms", label: "Policies & Terms" },
+      { href: "/terms", label: "Terms" },
       { href: "/privacy", label: "Privacy Policy" },
       { href: "/cookies", label: "Cookie Policy" },
     ],
@@ -70,7 +71,7 @@ export async function SiteFooter() {
       </div>
       <div className="border-t border-[var(--color-les-line)]">
         <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-x-6 gap-y-2 px-5 py-5 text-xs text-[var(--color-les-muted)]/70 md:px-10">
-          <p>© {Math.max(2027, new Date().getFullYear())} Live En Synergy Ltd. All rights reserved.</p>
+          <p>© {copyrightYear()} Live En Synergy Ltd. All rights reserved.</p>
           <p>
             Made with <span className="text-[var(--color-les-coral)]">♥</span> for every artist, brand, and audience
             member.
