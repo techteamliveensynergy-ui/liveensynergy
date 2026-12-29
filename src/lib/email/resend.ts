@@ -16,6 +16,22 @@ export type SendEmailResult =
   | { ok: false; retryable: boolean; error: string };
 
 /**
+ * The From header. The platform's name is written "Live En Synergy", with no
+ * middle dots (client, 14 Dec 2026) — but the sender name lives in EMAIL_FROM,
+ * and the setup guide used to suggest "Live·En·Synergy <…>", so inboxes still
+ * showed the dots (client, 29 Dec). Only the display name is touched: the
+ * address inside <…> is left exactly as configured.
+ */
+export function senderHeader(from: string): string {
+  const address = from.lastIndexOf("<");
+  if (address <= 0) return from;
+  const name = from
+    .slice(0, address)
+    .replace(/Live\s*[·•‧∙⋅-]\s*En\s*[·•‧∙⋅-]\s*Synergy/gi, "Live En Synergy");
+  return name + from.slice(address);
+}
+
+/**
  * Sends one email through Resend's REST API. Plain fetch (no SDK) so the
  * Idempotency-Key header is under our control: Resend dedupes on it for 24h,
  * which is what makes "worker died after the send, before the DB write → the
@@ -40,7 +56,7 @@ export async function sendViaResend(input: SendEmailInput): Promise<SendEmailRes
         "Idempotency-Key": input.id,
       },
       body: JSON.stringify({
-        from,
+        from: senderHeader(from),
         to: [input.to],
         ...(input.cc?.length ? { cc: input.cc } : {}),
         ...(input.bcc?.length ? { bcc: input.bcc } : {}),

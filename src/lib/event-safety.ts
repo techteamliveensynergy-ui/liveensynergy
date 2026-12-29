@@ -46,6 +46,28 @@ export function listingErrorMessage(message: string | null | undefined): string 
 }
 
 // ---------------------------------------------------------------------------
+// One suggestion of an event per brand
+// ---------------------------------------------------------------------------
+
+/**
+ * An event is put to a brand once (client, 29 Dec 2026), whichever of the
+ * brand's campaigns it was suggested under. A suggestion still stands while it
+ * is open, on hold, agreed, confirmed or completed — and for good once the
+ * brand declined it. Only one our side withdrew or cancelled, which the brand
+ * never turned down, frees the event to be suggested to that brand again.
+ * Mirrors sponsored_events_one_per_brand() (0149), which refuses the insert.
+ */
+export function suggestionStands(s: { status: string; brand_declined_at?: string | null }): boolean {
+  return s.status !== "withdrawn" || Boolean(s.brand_declined_at);
+}
+
+/** The database's refusal (0149), in plain words. */
+export function suggestionErrorMessage(message: string | null | undefined): string | null {
+  if (!message?.includes("EVENT_ALREADY_SUGGESTED")) return null;
+  return "This event has already been put to this brand — an event is suggested to a brand only once.";
+}
+
+// ---------------------------------------------------------------------------
 // Registration cap + waitlist
 // ---------------------------------------------------------------------------
 

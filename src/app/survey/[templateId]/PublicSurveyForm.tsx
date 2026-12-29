@@ -33,7 +33,12 @@ import {
 import { choseOther, emptyAnswerFor, surveyBlocks } from "@/lib/surveys";
 import { surveyPath } from "@/lib/survey-logic";
 import { SURVEY_HONEYPOT_FIELD } from "@/lib/survey-abuse-constants";
-import { SURVEY_HELD_FOR_REVIEW_MESSAGE, SURVEY_UNDER_REVIEW_MESSAGE } from "@/lib/survey-capacity";
+import {
+  SURVEY_CLOSED_BODY,
+  SURVEY_CLOSED_TITLE,
+  SURVEY_HELD_FOR_REVIEW_MESSAGE,
+  SURVEY_UNDER_REVIEW_MESSAGE,
+} from "@/lib/survey-capacity";
 import { registerNoteFor, type SurveyRewardOutcome } from "@/lib/survey-reward";
 import type { SurveyAnswerValue, SurveyMediaType, SurveyQuestion, SurveyTemplateLayoutMode } from "@/lib/types";
 import { TurnstileWidget } from "@/app/dashboard/surveys/[templateId]/TurnstileWidget";
@@ -42,6 +47,7 @@ import {
   registerForEventAfterSurvey,
   startSurveyAccount,
   submitPublicSurveyResponse,
+  surveyAvailability,
   type PublicSurveyResponseState,
   type RegisterAfterSurveyState,
   type SurveyAccountState,
@@ -279,6 +285,11 @@ export function PublicSurveyForm({
     consentAccepted: false,
     residencyConfirmed: false,
   });
+  // FB-49: only someone already answering carries on once the codes or places
+  // have gone. The page checks on load, but the welcome screen can sit open for
+  // hours, so Start asks again.
+  const [starting, setStarting] = useState(false);
+  const [closedAtStart, setClosedAtStart] = useState(false);
 
   const [contactFirstName, setContactFirstName] = useState(prefill?.firstName ?? "");
   const [contactLastName, setContactLastName] = useState(prefill?.lastName ?? "");
@@ -514,6 +525,15 @@ export function PublicSurveyForm({
     );
   }
 
+  if (closedAtStart) {
+    return (
+      <div className="survey-scope card p-10 text-center" data-testid="survey-closed-at-start">
+        <p className="text-xl font-semibold text-[var(--color-ink)]">{SURVEY_CLOSED_TITLE}</p>
+        <p className="mt-2 text-[var(--color-ink-soft)]">{SURVEY_CLOSED_BODY}</p>
+      </div>
+    );
+  }
+
   if (stage === "gate") {
     return (
       <SurveyIntroGate
@@ -527,8 +547,17 @@ export function PublicSurveyForm({
         footer={<SurveyFooter brandName={footerBrandName} tagline={footerTagline} logoUrl={footerLogoUrl} />}
         typography={typography}
         appearance={appearance}
-        onStart={(c) => {
+        pending={starting}
+        onStart={async (c) => {
           setConsent(c);
+          setStarting(true);
+          // A failed check lets them through: the server still decides at submit.
+          const now = await surveyAvailability(templateId).catch(() => "open" as const);
+          setStarting(false);
+          if (now === "codes_out" || now === "full") {
+            setClosedAtStart(true);
+            return;
+          }
           setStage(prefill ? (emailOk ? "questions" : "verify") : "contact");
         }}
       />

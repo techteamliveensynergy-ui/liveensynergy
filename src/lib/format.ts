@@ -183,3 +183,12 @@ export function activityBucket(
   if (days < 30) return "month";
   return "inactive";
 }
+
+/**
+ * The year on the "© … Live En Synergy" lines (public footer, sign-in panel).
+ * The client asked for 2027 ahead of the new year (29 Dec 2026); after that it
+ * follows the calendar.
+ */
+export function copyrightYear(now: Date = new Date()): number {
+  return Math.max(2027, now.getFullYear());
+}

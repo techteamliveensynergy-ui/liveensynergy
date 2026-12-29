@@ -179,6 +179,7 @@ export default async function TakeSurveyPage({
       <CapacityNotice capacity={capacity} />
       <SurveyForm
         initiallyFull={atQuota(capacity)}
+        closesWhenFull={tpl.kind === "pre_event"}
         templateId={tpl.id}
         questions={questions}
         introMessage={tpl.intro_message}

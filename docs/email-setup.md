@@ -106,9 +106,9 @@ Safety properties worth knowing:
 6. **Auth → Email Templates** — paste the branded templates from
    `docs/email-templates/`:
    - *Confirm signup* → `confirm-signup.html`, subject "Confirm your email to
-     join Live·En·Synergy".
+     join Live En Synergy".
    - *Reset password* → `reset-password.html`, subject "Set your
-     Live·En·Synergy password".
+     Live En Synergy password".
    Their links use `{{ .SiteURL }}/auth/callback?token_hash=…`, which works on
    any device (the default `?code=` link only works in the browser that
    signed up) and doesn't depend on the Redirect URLs list. `/auth/callback`
@@ -130,7 +130,7 @@ Safety properties worth knowing:
 | Variable | Production | Preview / dev |
 |---|---|---|
 | `RESEND_API_KEY` | the key | leave unset (nothing sends) **or** a key + `EMAIL_REDIRECT_TO` |
-| `EMAIL_FROM` | `Live·En·Synergy <notifications@mail.<domain>>` | same |
+| `EMAIL_FROM` | `Live En Synergy <notifications@mail.<domain>>` | same |
 | `RESEND_WEBHOOK_SECRET` | `whsec_…` from step 1.6 | — |
 | `CRON_SECRET` | `openssl rand -hex 32` (same value as the Vault secret) | — |
 | `SUPABASE_SERVICE_ROLE_KEY` | project's service-role key — **mark Sensitive** | — |

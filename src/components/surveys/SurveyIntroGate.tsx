@@ -40,6 +40,7 @@ export function SurveyIntroGate({
   startLabel = "Start survey",
   typography,
   appearance,
+  pending = false,
 }: {
   /** Optional — every call site already shows the survey title elsewhere on
    *  the page, so this is only for a context that doesn't. */
@@ -59,6 +60,8 @@ export function SurveyIntroGate({
   startLabel?: string;
   typography?: SurveyTypography;
   appearance?: SurveyAppearance;
+  /** Start was pressed and the caller is still checking the survey is open. */
+  pending?: boolean;
 }) {
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [residencyConfirmed, setResidencyConfirmed] = useState(false);
@@ -122,7 +125,7 @@ export function SurveyIntroGate({
         <button
           type="button"
           className="btn btn-primary mt-2 w-full"
-          disabled={!canStart}
+          disabled={!canStart || pending}
           onClick={() => onStart({ consentAccepted, residencyConfirmed })}
         >
           {startLabel}
