@@ -13,6 +13,8 @@ import { CampaignStageBadge } from "@/components/campaigns/CampaignStageBadge";
 import { campaignStage } from "@/lib/campaign-stage";
 import { DetailFact as Fact } from "@/components/campaigns/DetailFact";
 import type { LiveCampaignSurvey } from "@/components/campaigns/LiveCampaignPanel";
+import { reportsBySurvey, type BrandReport, type ReportSurveyLink } from "@/lib/brand-reports";
+import { BrandReportList } from "@/components/surveys/BrandReportList";
 import type { Campaign, Invoice } from "@/lib/types";
 import { CAMPAIGN_COLUMNS } from "@/lib/campaign-columns";
 
@@ -61,6 +63,7 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
     { data: requestData },
     { data: surveyData },
     { data: reportData },
+    { data: linkData },
   ] =
     await Promise.all([
       supabase
@@ -92,12 +95,19 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
         : supabase.rpc("campaign_party_surveys", { p_campaign_id: c.id }),
       // Survey reports the team published to this brand (0115). Missing → none.
       supabase.rpc("brand_analysis_reports", { p_campaign_id: c.id }),
+      // Which survey each came from (0150). Missing → listed below the surveys.
+      supabase.rpc("brand_analysis_report_surveys", { p_campaign_id: c.id }),
     ]);
 
   const events = (eventData ?? []) as EventRow[];
   const invoices = (invoiceData ?? []) as Invoice[];
   const orderForms = (orderFormData ?? []) as OrderFormRow[];
   const surveys = (surveyData ?? []) as LiveCampaignSurvey[];
+  const { bySurvey, other: otherReports } = reportsBySurvey(
+    (reportData ?? []) as BrandReport[],
+    (linkData ?? []) as ReportSurveyLink[],
+    surveys.map((s) => s.id),
+  );
   const request = requestData;
   const openInvoice = invoices.find((i) => i.status === "sent" || i.status === "overdue");
   const formFacts = orderFormFacts(orderForms, invoices);
@@ -252,77 +262,63 @@ export default async function BrandCampaignPage({ params }: { params: Promise<{ 
           )}
         </section>
 
-        <section className="card p-6 lg:col-span-2">
-          <h2 className="font-display text-lg font-semibold">Surveys</h2>
-          {surveys.length === 0 ? (
+        {/* Each survey's card holds its links, results and reports (client, 29 Dec). */}
+        <section id="reports" className="card scroll-mt-6 p-6 lg:col-span-2">
+          <h2 className="font-display text-lg font-semibold">Surveys &amp; reports</h2>
+          {surveys.length === 0 && otherReports.length === 0 && (
             <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
-              The campaign survey appears here once our team publishes it, with its results as responses come in.
+              The campaign survey appears here once our team publishes it, with its results and report.
             </p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {surveys.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm"
-                >
-                  <span>
-                    <span className="font-semibold">{s.title}</span>
-                    <span className="text-[var(--color-ink-soft)]">
-                      {" "}
-                      · {SURVEY_KIND[s.kind] ?? "Survey"} · {s.status === "published" ? "open" : "closed"}
-                    </span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    {s.status === "published" && s.is_public && (
-                      <Link href={`/survey/${s.id}`} target="_blank" className="btn btn-ghost text-xs">
-                        Open survey ↗
-                      </Link>
+          )}
+          {surveys.length > 0 && (
+            <ul className="mt-3 space-y-3">
+              {surveys.map((s) => {
+                const own = bySurvey.get(s.id) ?? [];
+                return (
+                  <li key={s.id} className="rounded-xl bg-[var(--color-mist)] p-4 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span>
+                        <span className="font-semibold">{s.title}</span>
+                        <span className="text-[var(--color-ink-soft)]">
+                          {" "}
+                          · {SURVEY_KIND[s.kind] ?? "Survey"} · {s.status === "published" ? "open" : "closed"}
+                        </span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        {s.status === "published" && s.is_public && (
+                          <Link href={`/survey/${s.id}`} target="_blank" className="btn btn-ghost text-xs">
+                            Open survey ↗
+                          </Link>
+                        )}
+                        <Link href={`/dashboard/survey-results/${s.id}`} className="btn btn-ghost text-xs">
+                          View results
+                        </Link>
+                      </span>
+                    </div>
+                    {own.length > 0 ? (
+                      <div className="mt-3">
+                        <BrandReportList reports={own} />
+                      </div>
+                    ) : (
+                      otherReports.length === 0 && (
+                        <p className="mt-2 text-xs text-[var(--color-ink-soft)]">
+                          The report for this survey appears here once it&apos;s published. We&apos;ll email you.
+                        </p>
+                      )
                     )}
-                    <Link href={`/dashboard/survey-results/${s.id}`} className="btn btn-ghost text-xs">
-                      View results
-                    </Link>
-                  </span>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
+          )}
+          {otherReports.length > 0 && (
+            <div className="mt-4">
+              {surveys.length > 0 && <h3 className="mb-2 text-sm font-semibold">Other campaign reports</h3>}
+              <BrandReportList reports={otherReports} />
+            </div>
           )}
         </section>
       </div>
-
-      <section id="reports" className="card scroll-mt-6 p-6">
-        <h2 className="font-display text-lg font-semibold">Survey reports</h2>
-        {((reportData ?? []) as { id: string; title: string; row_count: number; shared_at: string }[]).length === 0 ? (
-          <p className="mt-2 text-sm text-[var(--color-ink-soft)]">
-            Your survey report — what your audience told you, with findings, charts and recommendations — appears here
-            once there are enough responses. We&apos;ll email you when it&apos;s ready.
-          </p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {((reportData ?? []) as { id: string; title: string; row_count: number; shared_at: string }[]).map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-mist)] px-4 py-3 text-sm"
-              >
-                <span>
-                  <span className="font-semibold">{r.title}</span>
-                  <span className="text-[var(--color-ink-soft)]">
-                    {" "}
-                    · {r.row_count} responses · published {formatDate(r.shared_at)}
-                  </span>
-                </span>
-                <span className="flex flex-wrap gap-2">
-                  <Link href={`/dashboard/campaigns/live/${c.id}/reports/${r.id}`} className="btn btn-primary text-xs">
-                    Read report
-                  </Link>
-                  <a href={`/dashboard/campaigns/live/${c.id}/reports/${r.id}/docx`} className="btn btn-ghost text-xs">
-                    Word
-                  </a>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       <section className="card p-6">
         <h2 className="font-display text-lg font-semibold">Campaign details</h2>

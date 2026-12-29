@@ -10,7 +10,7 @@ import { notify, notifyAdmins } from "@/lib/notifications";
 import { artistNextStep, BRAND_NEXT_STEP } from "@/lib/agreement-copy";
 import { createServiceClient } from "@/lib/supabase/service";
 import { uploadImage, uploadPrivateFile } from "@/lib/storage";
-import { DEFAULT_TIMEZONE, eventStartInstant } from "@/lib/event-time";
+import { DEFAULT_TIMEZONE } from "@/lib/event-time";
 import { getOrCreateSupportConversation } from "@/lib/data/messaging";
 import { codeBatchText, insertPoolCodes, invalidCodesMessage } from "@/lib/data/reward-codes";
 import { parseCodeBatch } from "@/lib/discount-codes";
@@ -797,29 +797,26 @@ export async function uploadEventProof(
   return {};
 }
 
-const CHANGE_REQUEST_CUTOFF_MS = 2 * 24 * 60 * 60 * 1000;
-
 export async function requestEventChange(
   _prev: SponsoredState,
   formData: FormData,
 ): Promise<SponsoredState> {
   const { supabase, userId } = await requireUser();
-  const eventId = str(formData.get("id"));
+  const eventId = str(formData.get("event_id"));
   const summary = str(formData.get("summary"));
-  if (!eventId || !summary) return { error: "Describe the change you're asking for." };
+  if (!eventId || !summary || summary.length < 10) {
+    return { error: "Please describe what needs to change (at least a sentence)." };
+  }
 
   const party = await loadPartyEvent(supabase, eventId, userId);
   if (!party) return { error: "You're not a party to this partnership." };
-
-  const instant = eventStartInstant({
-    date: party.event.event_date,
-    time: party.event.start_time,
-    timeZone: party.event.timezone,
-  });
-  if (instant && Date.now() > instant.getTime() - CHANGE_REQUEST_CUTOFF_MS) {
-    return {
-      error: "This event is within 2 days — changes this close in need to go through Contact Live En Synergy instead.",
-    };
+  const { data: state } = await supabase
+    .from("sponsored_events")
+    .select("status")
+    .eq("id", eventId)
+    .maybeSingle<{ status: string }>();
+  if (state?.status !== "in_progress" && state?.status !== "confirmed") {
+    return { error: "This partnership is closed — send the team a message instead." };
   }
 
   const { error } = await supabase.from("sponsored_event_change_requests").insert({
@@ -836,7 +833,7 @@ export async function requestEventChange(
   });
 
   revalidatePath(`/dashboard/sponsored/${eventId}`);
-  return {};
+  return { message: "Sent. The team will review it and get back to you." };
 }
 
 export async function submitTicketSalesReport(
@@ -1061,30 +1058,6 @@ export async function confirmRewardCodes(
     message:
       "Confirmed — the team can now issue these codes. Registration opens when the team opens the campaign to the audience.",
   };
-}
-
-/**
- * Ask the team to cancel this partnership (0114). Only the team can cancel —
- * it stops registrations and surveys, tells everyone and starts any refund —
- * so a party's request goes to the admins, with the reason.
- */
-export async function requestEventCancellation(
-  _prev: SponsoredState,
-  formData: FormData,
-): Promise<SponsoredState> {
-  const { supabase } = await requireUser();
-  const eventId = str(formData.get("id"));
-  const reason = str(formData.get("reason"));
-  if (!eventId) return { error: "Missing partnership." };
-  if (!reason || reason.length < 10) return { error: "Please tell the team why (at least a sentence)." };
-
-  const { error } = await supabase.rpc("request_event_cancellation", {
-    p_event_id: eventId,
-    p_reason: reason,
-  });
-  if (error) return { error: error.message };
-  revalidatePath(`/dashboard/sponsored/${eventId}`);
-  return { message: "Sent. The team will look at it and get back to you — nothing changes until they do." };
 }
 
 export interface DeclineProposalState {

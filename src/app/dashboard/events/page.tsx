@@ -180,11 +180,11 @@ export default async function EventsPage({
                         </Link>
                         {state === "live" && live ? (
                           <Link
-                            href={`/dashboard/sponsored/${live.id}#cancellation`}
+                            href={`/dashboard/sponsored/${live.id}#change-requests`}
                             className="btn btn-ghost text-sm"
-                            title="This event is in a partnership, so it can't be deleted or unpublished. Ask the team to cancel it."
+                            title="This event is in a partnership, so it can't be deleted or unpublished. Use Request a change on the partnership."
                           >
-                            In partnership {live.reference} · Request cancellation
+                            In partnership {live.reference} · Request a change
                           </Link>
                         ) : state === "history" ? (
                           <form action={archiveListing}>
