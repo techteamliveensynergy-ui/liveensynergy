@@ -15,7 +15,7 @@ The package brief's *Measurement* and *Insights*, always in this order
 |---|---|---|
 | 1 | Cover — brand, campaign, event + date, venue, survey, response window | code |
 | 2 | Headline and summary | AI |
-| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, codes issued, cost per completed survey, cost per participant; **participant journey** funnel + package-target bar | code |
+| 3 | **Measurement** — registered, completed surveys (vs the package target), completion rate, codes issued (no cost-per figures: client, 29 Dec); **participant journey** funnel + package-target bar | code |
 | 3a | **When people responded** — passed responses per UK day | code |
 | 3b | **Before and after the event** (post-event survey) — questions worded identically in the pre- and post-event surveys, as paired bars, each change tested (Real change / Within chance / Too few to test) | code |
 | 4 | Audience profile — age band, gender, country (brand copy: groups under 5 show "<5") | AI + code charts |

@@ -130,9 +130,8 @@ Each slice ships on its own and is useful on its own.
 `/dashboard/admin/surveys/[id]/results`
 
 - **Headline numbers:** submitted, passed, in review, rejected; responses vs cap
-  (0056); completion rate; median time to complete (from `answered_at` spread);
-  **cost per completed survey** = order-form campaign fee ÷ passed responses
-  (a Measurement line in *Packages Details*).
+  (0056); completion rate; median time to complete (from `answered_at` spread).
+  No cost-per figures (client, 29 Dec).
 - **Per-question block**, drawn by type:
   - single / dropdown / yes-no / likert / picture → horizontal bars, count + %.
   - multiple choice → bars, % of *respondents* (not of answers — they sum >100%, label it).
@@ -195,7 +194,7 @@ The four files from §06, as route handlers next to the participants export:
 `/dashboard/campaigns/[id]/report` — the thing the brand bought.
 
 - Sections mirror *Packages Details* → **Measurement** (participation, completed
-  surveys, completion rate, cost per completed survey, pre/post shift in
+  surveys, completion rate, pre/post shift in
   awareness / perception / consideration) and **Insights** (audience
   demographic profile, per-question results, open-ended responses).
 - Data only from `brand_survey_report(campaign_id)` (definer, checks the caller
