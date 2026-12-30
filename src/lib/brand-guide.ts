@@ -8,25 +8,26 @@ import type { User } from "@supabase/supabase-js";
  * them across devices. It only hides help, so it being user-writable is fine.
  */
 export interface GuideCard {
-  icon: string;
+  /** The menu item the card points at (dashboard-nav.ts). */
+  href: string;
   title: string;
   lead: string;
   body: string;
 }
 
 export const WELCOME_CARDS: GuideCard[] = [
-  { icon: "🏠", title: "Overview", lead: "Your campaign command centre.", body: "Get a quick snapshot of your activity on Live En Synergy. Keep track of your campaigns, requests, partnered events and other important updates, all in one place." },
-  { icon: "📥", title: "Campaign requests", lead: "Your starting point for new campaigns.", body: "Find and manage your campaign requests. Follow the progress of your submissions and keep track of requests as they move towards becoming live campaigns." },
-  { icon: "📣", title: "Campaigns live", lead: "Your active campaigns, all in one place.", body: "View the campaigns currently running on Live En Synergy. Keep an eye on campaign activity and access the details of each live campaign." },
-  { icon: "🤝", title: "Partnered events", lead: "The events you're working with.", body: "Explore the events connected to your brand campaigns. Keep track of your event partnerships and the associated campaign information." },
-  { icon: "🔎", title: "Discover events", lead: "Find your next event partnership.", body: "Explore events and artists on Live En Synergy that could be a great fit for your brand. Discover opportunities to connect with live audiences through meaningful partnerships." },
-  { icon: "🧾", title: "Invoices", lead: "Keep your payments organised.", body: "Access your campaign invoices and payment information. Find the relevant billing details and keep track of your campaign-related financial records." },
-  { icon: "📈", title: "Reporting & analysis", lead: "Turn audience feedback into valuable insights.", body: "Explore the results of your campaigns through reports, charts and audience feedback. Understand what people think, identify trends and discover insights that can help inform your brand decisions." },
-  { icon: "🔔", title: "Notifications", lead: "Stay up to date.", body: "Receive important updates about your campaign requests, live campaigns, event partnerships and other account activity. Check here regularly so you don't miss anything important." },
-  { icon: "👤", title: "Profile", lead: "Tell us about your brand.", body: "Manage your brand profile and business information. Keep your details up to date so we can make your experience on Live En Synergy as smooth as possible." },
-  { icon: "💬", title: "Messages", lead: "Your direct line of communication.", body: "Keep campaign-related conversations and important communications in one place. Stay connected with the Live En Synergy team whenever you need assistance or have something to discuss." },
-  { icon: "📚", title: "Repository", lead: "Your campaign resources, together in one place.", body: "Access your available campaign-related resources, documents and materials. A convenient place to keep track of the information you need throughout your partnership." },
-  { icon: "⚙️", title: "Settings", lead: "Make your account work for you.", body: "Manage your account preferences and available settings. Keep your account information and preferences up to date." },
+  { href: "/dashboard", title: "Overview", lead: "Your campaign command centre.", body: "Get a quick snapshot of your activity on Live En Synergy. Keep track of your campaigns, requests, partnered events and other important updates, all in one place." },
+  { href: "/dashboard/campaigns", title: "Campaign requests", lead: "Your starting point for new campaigns.", body: "Find and manage your campaign requests. Follow the progress of your submissions and keep track of requests as they move towards becoming live campaigns." },
+  { href: "/dashboard/campaigns/live", title: "Campaigns live", lead: "Your active campaigns, all in one place.", body: "View the campaigns currently running on Live En Synergy. Keep an eye on campaign activity and access the details of each live campaign." },
+  { href: "/dashboard/sponsored", title: "Partnered events", lead: "The events you're working with.", body: "Explore the events connected to your brand campaigns. Keep track of your event partnerships and the associated campaign information." },
+  { href: "/dashboard/discover", title: "Discover events", lead: "Find your next event partnership.", body: "Explore events and artists on Live En Synergy that could be a great fit for your brand. Discover opportunities to connect with live audiences through meaningful partnerships." },
+  { href: "/dashboard/invoices", title: "Invoices", lead: "Keep your payments organised.", body: "Access your campaign invoices and payment information. Find the relevant billing details and keep track of your campaign-related financial records." },
+  { href: "/dashboard/reports", title: "Reporting & analysis", lead: "Turn audience feedback into valuable insights.", body: "Explore the results of your campaigns through reports, charts and audience feedback. Understand what people think, identify trends and discover insights that can help inform your brand decisions." },
+  { href: "/dashboard/notifications", title: "Notifications", lead: "Stay up to date.", body: "Receive important updates about your campaign requests, live campaigns, event partnerships and other account activity. Check here regularly so you don't miss anything important." },
+  { href: "/dashboard/profile", title: "Profile", lead: "Tell us about your brand.", body: "Manage your brand profile and business information. Keep your details up to date so we can make your experience on Live En Synergy as smooth as possible." },
+  { href: "/dashboard/messages", title: "Messages", lead: "Your direct line of communication.", body: "Keep campaign-related conversations and important communications in one place. Stay connected with the Live En Synergy team whenever you need assistance or have something to discuss." },
+  { href: "/dashboard/resources", title: "Repository", lead: "Your campaign resources, together in one place.", body: "Access your available campaign-related resources, documents and materials. A convenient place to keep track of the information you need throughout your partnership." },
+  { href: "/dashboard/settings", title: "Settings", lead: "Make your account work for you.", body: "Manage your account preferences and available settings. Keep your account information and preferences up to date." },
 ];
 
 export const PAGE_HINTS = {

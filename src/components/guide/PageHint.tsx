@@ -10,12 +10,12 @@ export function PageHint({ hint, seen }: { hint: HintKey; seen: string[] }) {
   if (hidden || seen.includes(hint)) return null;
   const { title, points } = PAGE_HINTS[hint];
   return (
-    <aside className="card mb-6 p-4 text-sm" data-testid={`page-hint-${hint}`} aria-label={title}>
+    <aside className="card mb-5 px-4 py-3 text-xs" data-testid={`page-hint-${hint}`} aria-label={title}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="font-semibold text-[var(--color-ink)]">💡 {title}</p>
         <button
           type="button"
-          className="btn btn-ghost text-xs"
+          className="font-semibold underline"
           onClick={() => {
             setHidden(true);
             void dismissHint(hint);
@@ -24,7 +24,7 @@ export function PageHint({ hint, seen }: { hint: HintKey; seen: string[] }) {
           Got it
         </button>
       </div>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--color-ink-soft)]">
+      <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[var(--color-ink-soft)]">
         {points.map((p) => (
           <li key={p}>{p}</li>
         ))}
