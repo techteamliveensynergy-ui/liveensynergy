@@ -37,7 +37,7 @@ export function listingDealState(
 export function listingErrorMessage(message: string | null | undefined): string | null {
   if (!message) return null;
   if (message.includes("LISTING_IN_USE")) {
-    return "This event is part of an active partnership, so it can't be deleted, unpublished or archived. Ask the team to cancel the partnership from its page instead.";
+    return "This event is part of an active partnership, so it can't be deleted, unpublished or archived. Use Request a change on the partnership's page instead.";
   }
   if (message.includes("LISTING_HAS_HISTORY")) {
     return "This event has partnership history, so it can be archived but not deleted.";

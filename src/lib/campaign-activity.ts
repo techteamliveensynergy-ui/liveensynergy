@@ -59,6 +59,8 @@ const LABELS: Record<string, string> = {
   "event.status_changed": "Event status changed",
   "event.codes_confirmed": "Discount codes confirmed by artist",
   "event.codes_reopened": "Discount codes reopened",
+  "event.change_requested": "Change requested",
+  "event.change_resolved": "Change request answered",
   "event.cancellation_requested": "Cancellation requested",
   "event.cancellation_declined": "Cancellation request declined",
   "fulfilment.sent": "Fulfilment form sent to artist",

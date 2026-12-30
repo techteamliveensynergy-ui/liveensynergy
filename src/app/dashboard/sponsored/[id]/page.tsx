@@ -21,7 +21,7 @@ import type {
   SponsoredEventSurveyCompletion,
   TicketSalesReport,
 } from "@/lib/types";
-import { eventStartInstant, formatEventDateTime } from "@/lib/event-time";
+import { formatEventDateTime } from "@/lib/event-time";
 import { attendUrl } from "@/lib/attendance";
 import { qrCodeDataUrl } from "@/lib/qr";
 import { LiveCampaignPanel, type LiveCampaignSurvey } from "@/components/campaigns/LiveCampaignPanel";
@@ -41,7 +41,6 @@ import { ArtistInvoiceCard, type InvoiceFile } from "./ArtistInvoiceCard";
 import type { FulfilmentForm } from "@/lib/fulfilment";
 import { ARTIST_TYPES } from "@/lib/constants";
 import { ChangeRequestSection } from "./ChangeRequestSection";
-import { CancellationRequestSection } from "./CancellationRequestSection";
 import { isCancelledEvent } from "@/lib/event-safety";
 import { UK_TIME_ZONE, formatDateTime } from "@/lib/format";
 
@@ -349,22 +348,14 @@ export default async function SponsoredEventPage({
   const myAgreed = isBrand ? event.brand_agreed : event.artist_agreed;
   const otherPartyAgreed = isBrand ? event.artist_agreed : event.brand_agreed;
   const locked = event.status !== "in_progress";
+  const changeable = event.status === "in_progress" || event.status === "confirmed";
 
-  const CHANGE_REQUEST_CUTOFF_MS = 2 * 24 * 60 * 60 * 1000;
   // "Mark completed" only once the event's own calendar day has arrived — the
   // sponsorships guard (0061) refuses it before then.
   const eventDateReached =
     !event.event_date ||
     event.event_date <=
       new Intl.DateTimeFormat("en-CA", { timeZone: event.timezone || "Europe/London" }).format(new Date());
-  const eventInstant = eventStartInstant({
-    date: event.event_date,
-    time: event.start_time,
-    timeZone: event.timezone,
-  });
-  const withinChangeCutoff = eventInstant
-    ? Date.now() > eventInstant.getTime() - CHANGE_REQUEST_CUTOFF_MS
-    : false;
 
   // Where the event stands with its audience. The old £ tiles (service fee,
   // "available for rewards", "people this can sponsor") belonged to the cash
@@ -740,7 +731,7 @@ export default async function SponsoredEventPage({
               ? `${isBrand ? "You" : "The brand"} declined this event on ${formatDateTime(event.brand_declined_at)}${isBrand && event.brand_decline_reason ? ` — “${event.brand_decline_reason}”` : ""}. Our team will suggest another.`
               : event.status === "withdrawn"
               ? "This proposal was withdrawn — the partner confirmed a different event for the same campaign."
-              : "This partnership is confirmed — both parties have agreed. To change anything, contact the Live En Synergy team."}
+              : "This partnership is confirmed — both parties have agreed. To change anything, use Request a change on this page."}
           </p>
         )}
 
@@ -882,17 +873,16 @@ export default async function SponsoredEventPage({
       {!isArtist && proofSection}
       {!isArtist && rewardSection}
 
-      {!cancelled && (isBrand || isArtist) && (event.status === "in_progress" || event.status === "confirmed") && (
-        <CancellationRequestSection eventId={event.id} requests={cancellationRequests} />
-      )}
-
-      {locked && !cancelled && (isBrand || isArtist) && (
-        <ChangeRequestSection
-          eventId={event.id}
-          requests={changeRequests}
-          withinCutoff={withinChangeCutoff}
-        />
-      )}
+      {!cancelled &&
+        (isBrand || isArtist) &&
+        (changeable || changeRequests.length > 0 || cancellationRequests.length > 0) && (
+          <ChangeRequestSection
+            eventId={event.id}
+            requests={changeRequests}
+            earlierCancellations={cancellationRequests}
+            open={changeable}
+          />
+        )}
 
       {/* Artist payment split is built but deliberately not shown yet —
           money-movement UI held back pending a later go-ahead. */}

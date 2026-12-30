@@ -1,3 +1,5 @@
+import { PageHint } from "@/components/guide/PageHint";
+import { guideState } from "@/lib/brand-guide";
 import Link from "next/link";
 import { requireProfile } from "@/lib/profile";
 import { signedUrlFor } from "@/lib/storage";
@@ -77,7 +79,7 @@ const kb = (n: number | null) =>
   n == null ? "" : n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 export default async function ResourcesPage() {
-  const { profile, supabase } = await requireProfile();
+  const { profile, supabase, user } = await requireProfile();
   const role = profile?.role;
 
   // Brand files (0115): a brand manages its own; partner artists and the team
@@ -163,6 +165,8 @@ export default async function ResourcesPage() {
           ) : undefined
         }
       />
+
+      {role === "brand" && <PageHint hint="repository" seen={guideState(user).hints ?? []} />}
 
       {role === "brand" && (
         <section id="my-files">

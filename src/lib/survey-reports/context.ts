@@ -177,7 +177,6 @@ export async function buildReportContext(
 
   const packageValue = campaign?.budget_gbp != null ? Number(campaign.budget_gbp) : null;
   const target = campaign?.package_participant_count ?? null;
-  const round2 = (n: number) => Math.round(n * 100) / 100;
   const measurement: ReportMeasurement = {
     registered,
     checked_in: checkedIn,
@@ -192,8 +191,6 @@ export async function buildReportContext(
     participant_target: target,
     target_reached_pct: pct(input.passed, target),
     package_value_gbp: packageValue,
-    cost_per_completed_survey_gbp: packageValue && input.passed ? round2(packageValue / input.passed) : null,
-    cost_per_participant_gbp: packageValue && registered ? round2(packageValue / registered) : null,
   };
 
   const listing = ev?.event_listings ?? null;

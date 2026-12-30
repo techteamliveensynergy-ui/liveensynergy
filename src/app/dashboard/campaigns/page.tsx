@@ -1,3 +1,5 @@
+import { PageHint } from "@/components/guide/PageHint";
+import { guideState } from "@/lib/brand-guide";
 import Link from "next/link";
 import { requireRole } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +19,7 @@ export const metadata = { title: "Campaign requests" };
  * (./live/page.tsx), along with order forms and invoices.
  */
 export default async function CampaignRequestsPage() {
-  const { profile } = await requireRole(["brand"]);
+  const { profile, user } = await requireRole(["brand"]);
   const supabase = await createClient();
 
   const { data: brand } = await supabase.from("brands").select("id").eq("profile_id", profile.id).maybeSingle();
@@ -58,6 +60,7 @@ export default async function CampaignRequestsPage() {
           </Link>
         }
       />
+      <PageHint hint="requests" seen={guideState(user).hints ?? []} />
 
       {/* An order form waiting on the brand is the one thing here that
           blocks progress, so it's surfaced on both pages. */}

@@ -1,3 +1,5 @@
+import { PageHint } from "@/components/guide/PageHint";
+import { guideState } from "@/lib/brand-guide";
 import { sponsorshipStatus } from "@/lib/event-safety";
 import { campaignTitle } from "@/lib/campaign-requests";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { formatEventDateTime } from "@/lib/event-time";
 export const metadata = { title: "Partnered events" };
 
 export default async function SponsoredPage() {
-  const { profile } = await requireRole(["brand", "artist", "event"]);
+  const { profile, user } = await requireRole(["brand", "artist", "event"]);
   const supabase = await createClient();
 
   const isBrand = profile.role === "brand";
@@ -82,6 +84,7 @@ export default async function SponsoredPage() {
           ) : undefined
         }
       />
+      {isBrand && <PageHint hint="events" seen={guideState(user).hints ?? []} />}
 
       {events.length === 0 ? (
         <EmptyState

@@ -36,8 +36,6 @@ export interface ReportMeasurement {
   participant_target: number | null;
   target_reached_pct: number | null;
   package_value_gbp: number | null;
-  cost_per_completed_survey_gbp: number | null;
-  cost_per_participant_gbp: number | null;
 }
 
 export interface ComparisonItem {
@@ -147,8 +145,6 @@ export function measurementTiles(m: ReportMeasurement): { label: string; value: 
     },
     { label: "Survey completion rate", value: rate(m.completion_rate_pct) || "—", hint: "completed ÷ registered" },
     { label: "Discount codes issued", value: num(m.codes_issued) },
-    { label: "Cost per completed survey", value: gbp(m.cost_per_completed_survey_gbp), hint: "package value ÷ completed surveys" },
-    { label: "Cost per participant", value: gbp(m.cost_per_participant_gbp), hint: "package value ÷ registered" },
   ];
 }
 
@@ -158,9 +154,11 @@ export function measurementTiles(m: ReportMeasurement): { label: string; value: 
  * "so far" / "at the time of reporting" hedges. They change after the report
  * is made (and read as failures on a pre-event survey, where nobody has
  * attended or redeemed yet); the Measurement section already shows them.
+ * Cost per completed survey / participant is left out of reports altogether
+ * (client, 29 Dec), so sentences quoting it go too.
  */
 const OPERATIONAL_SENTENCE =
-  /\battendance\b|\bchecked[- ]in\b|\bcheck[- ]ins?\b|\bredee?m|\bredemption|\bcodes?\b[^.]*\bissued\b|\bissued\b[^.]*\bcodes?\b|\bso far\b|\b(at the )?time of (this )?(reporting|report|writing)\b|\bto date\b/i;
+  /\bcost[- ]per[- ](completed|survey|participant|response|completion)|£[\d,.]+ per (completed survey|survey response|response)\b|\battendance\b|\bchecked[- ]in\b|\bcheck[- ]ins?\b|\bredee?m|\bredemption|\bcodes?\b[^.]*\bissued\b|\bissued\b[^.]*\bcodes?\b|\bso far\b|\b(at the )?time of (this )?(reporting|report|writing)\b|\bto date\b/i;
 
 function dropOperational(text: string): string {
   return text

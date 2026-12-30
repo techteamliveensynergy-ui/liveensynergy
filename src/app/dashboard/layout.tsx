@@ -10,6 +10,8 @@ import { PUBLIC_PROFILE_PATH } from "@/lib/public-profiles";
 import { Suspense } from "react";
 import { EmailConfirmedNotice } from "@/components/EmailConfirmedNotice";
 import { VerifyEmailOverlay } from "@/components/VerifyEmailOverlay";
+import { WelcomeTour } from "@/components/guide/WelcomeTour";
+import { guideState } from "@/lib/brand-guide";
 import { ViewerTimeZoneCookie } from "@/components/ViewerTimeZoneCookie";
 
 const WORKSPACE_TABLE: Partial<
@@ -123,6 +125,8 @@ export default async function DashboardLayout({
           layout rather than the root one so the public marketing pages, which
           are static and don't need it, stay that way. */}
       {!emailUnverified && <FeedbackWidget />}
+      {/* Brand welcome cards, once per account (29 Dec 2026). */}
+      {profile.role === "brand" && !emailUnverified && !guideState(user).tour && <WelcomeTour />}
       <ViewerTimeZoneCookie />
     </div>
   );

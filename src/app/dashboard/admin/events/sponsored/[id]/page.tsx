@@ -477,6 +477,12 @@ export default async function AdminSponsoredDetailPage({
         </a>
       )}
 
+      {changeRequests.some((r) => r.status === "pending") && !event.cancelled_at && (
+        <a href="#change-requests" className="block rounded-xl bg-[var(--color-gold)]/50 px-5 py-3 text-sm font-semibold text-[var(--color-ink)]">
+          ⚠ A party has asked for a change to this partnership — review the request →
+        </a>
+      )}
+
       {/* Money */}
       <div className="grid gap-3 sm:grid-cols-3">
         {[

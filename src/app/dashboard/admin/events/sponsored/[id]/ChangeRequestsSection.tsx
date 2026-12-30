@@ -17,8 +17,8 @@ export function ChangeRequestsSection({
         Change requests
       </h2>
       <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-        Requests to change this event, blocked automatically inside 2 days of
-        the event date. The requester is told your decision and your reply.
+        Requests to change this event, including that it can&apos;t go ahead (cancel it in the cancellation panel
+        below). The requester is told your decision and your reply.
       </p>
       <div className="mt-4 space-y-2">
         {requests.map((r) => (
