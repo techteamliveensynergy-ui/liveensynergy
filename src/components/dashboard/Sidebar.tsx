@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
+import { NAV_DRAWER_EVENT } from "@/lib/nav-drawer";
 import { EXACT_NAV_HREFS, type NavItem } from "@/lib/dashboard-nav";
 
 interface SidebarProps {
@@ -39,6 +40,12 @@ export function Sidebar({
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
+  useEffect(() => {
+    const onDrawer = (e: Event) => setOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener(NAV_DRAWER_EVENT, onDrawer);
+    return () => window.removeEventListener(NAV_DRAWER_EVENT, onDrawer);
+  }, []);
+
   // Only the closest match lights up: on /dashboard/admin/campaigns/intake
   // that's "Campaign requests", not also "Campaigns live" above it.
   const matches = (href: string) =>
@@ -65,6 +72,7 @@ export function Sidebar({
         <Link
           key={item.href}
           href={item.href}
+          data-nav-href={item.href}
           onClick={() => setOpen(false)}
           className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
             isActive(item.href)

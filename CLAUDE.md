@@ -169,7 +169,9 @@ Two things about the enum that the code does not make obvious:
 
 `src/app/dashboard/layout.tsx` additionally redirects to `/onboarding` if there's no profile or `onboarding_completed` is false.
 
-**Brand onboarding** (29 Dec 2026): welcome cards open once on the Overview (replay from
+**Brand onboarding** (29 Dec 2026): small welcome cards open once on the Overview and step down
+the sidebar, each beside the item it describes (`GuideDialog` finds it by `data-nav-href`, so a
+card's `href` must match `dashboard-nav.ts`; on phones it opens the drawer) (replay from
 Overview or Settings) and dismissible page hints sit on Campaign requests, Campaigns live, a
 campaign, Partnered events and Repository. All wording is in `src/lib/brand-guide.ts` — keep it
 true when those screens change. What was seen is in auth `user_metadata.brand_guide` (no
