@@ -1,5 +1,6 @@
 import type { AnalysisFigures, ColumnFigures } from "./figures";
 import type { AnalysisNarrative } from "./narrative";
+import { demographicColumns, hideSmallGroups } from "./breakdowns";
 
 /**
  * The ONE survey report format (client, 23 Nov): the Campaign Performance
@@ -109,7 +110,13 @@ export const MIN_GROUP = 5;
  * identifiable without a name. Admins see exact numbers.
  */
 export function suppressSmallGroups(figures: AnalysisFigures): AnalysisFigures {
-  const demo = new Set(figures.report?.demographic_columns ?? []);
+  // Hand-made reports have no stored list, and a survey can ask age or gender
+  // in its own words as well as in the preset column: find them by name too.
+  const demo = new Set([
+    ...(figures.report?.demographic_columns ?? []),
+    ...(figures.demographic ?? []),
+    ...demographicColumns(figures),
+  ]);
   if (demo.size === 0) return figures;
   const mask = (c: ColumnFigures): ColumnFigures =>
     demo.has(c.id) && c.counts
@@ -118,7 +125,24 @@ export function suppressSmallGroups(figures: AnalysisFigures): AnalysisFigures {
           counts: c.counts.map((r) => (r.count < MIN_GROUP ? { ...r, count: 0, pct: 0, masked: true } : r)),
         }
       : c;
-  return { ...figures, columns: figures.columns.map(mask) };
+  // Splits made for the team may hold groups of 2-4; the brand terms allow no
+  // reporting group under 5, demographic or not. A group already hidden
+  // there is one person (the playground's minimum is two).
+  const breakdowns = figures.breakdowns
+    ?.map((b) => ({ ...b, groups: hideSmallGroups(b.groups, (g) => (g.masked ? 1 : g.n)) }))
+    .filter((b) => b.groups.filter((g) => !g.masked).length >= 2 && !(b.combined && b.groups.some((g) => g.masked)));
+  const heatmaps = figures.heatmaps?.flatMap((h) => {
+    const hidden = hideSmallGroups(h.groups.map((g) => ({ ...g, pcts: [] })));
+    const keep = hidden.flatMap((g, i) => (g.masked ? [] : [i]));
+    if (keep.length < 2) return [];
+    return [{ ...h, groups: keep.map((i) => h.groups[i]), rows: h.rows.map((r) => ({ ...r, cells: keep.map((i) => r.cells[i]) })) }];
+  });
+  return {
+    ...figures,
+    columns: figures.columns.map(mask),
+    ...(breakdowns ? { breakdowns } : {}),
+    ...(heatmaps ? { heatmaps } : {}),
+  };
 }
 
 export const pct = (part: number | null | undefined, whole: number | null | undefined): number | null =>

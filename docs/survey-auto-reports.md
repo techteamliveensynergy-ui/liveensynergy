@@ -86,6 +86,22 @@ rules on how to word them) and may quote them, never compute them.
 Stored on `figures.report.advanced`; every field is optional, so older
 reports render as before.
 
+### Cross-question analysis, and how sure it is (29 Dec 2026)
+
+`breakdowns.ts`, `insights.ts` and `stats.ts`, for automatic and playground reports:
+
+- Every split and driver is tested (Fisher's exact, Welch's t, correlation) and
+  corrected for how many were compared (5% false discovery rate). Only what
+  survives reads "likely a real difference" / "clear link"; the rest is still
+  shown, as "could be chance" or "early sign only".
+- **The team always gets the analysis**, automatic or playground, from 1 passed
+  response, with groups down to 2 people (31 Dec 2026).
+- **Brands still need 5.** Publishing and brand survey data need 5 responses, as
+  the brand terms and privacy page promise. The brand's copy hides every group
+  under 5, on hand-made reports too (demographics found by column name), plus the next smallest group when a hidden one
+  could be worked out by subtraction (`suppressSmallGroups`, `hideSmallGroups`).
+- Rating scales come from the survey's own settings where they're known.
+
 ## Inputs
 
 Each report keeps the two files it was made from (admin-only, downloadable

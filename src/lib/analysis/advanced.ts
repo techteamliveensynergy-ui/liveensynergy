@@ -75,7 +75,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const strip = (q: string) => q.replace(/^Q\d+[a-z]*\d*\.\s*/i, "");
 
 /** Number questions that count things rather than rate them. */
-const NOT_A_RATING = /how many|number of|times|\bage\b|£|\bcost|spend|price|budget|year|minutes|hours|distance|miles/i;
+const NOT_A_RATING = /how many|number of|\btimes\b|\bage\b|£|\bcost|spend|price|budget|year|minutes|hours|distance|miles/i;
 
 /**
  * Is this column a rating scale (whole numbers, 0–10)? Returns the top of the
@@ -83,17 +83,29 @@ const NOT_A_RATING = /how many|number of|times|\bage\b|£|\bcost|spend|price|bud
  */
 export function ratingScale(c: ColumnFigures): number | null {
   if (c.kind !== "number" || !c.counts || c.counts.length < 2) return null;
-  if (NOT_A_RATING.test(c.name)) return null;
+  // The survey's own scale beats a guess from the answers given.
+  if (c.scale_max != null) return c.scale_max <= 10 ? c.scale_max : null;
+  if (NOT_A_RATING.test(c.name) && !IS_A_RATING.test(c.name)) return null;
   const values = c.counts.map((r) => Number(r.label));
   if (!values.every((v) => Number.isInteger(v) && v >= 0 && v <= 10)) return null;
   const max = Math.max(...values);
+  // "How likely to recommend" is asked 0-10, even if nobody went above 7.
+  if (/recommend/i.test(c.name) && max > 5) return 10;
   return max <= 5 ? 5 : max <= 7 ? 7 : 10;
 }
+
+/** Wording that makes it a rating even when it mentions a price or a year. */
+const IS_A_RATING = /\brate\b|\brating\b|how (likely|satisfied|appealing|important)|recommend/i;
 
 /** Low / middle / high bands of a scale. */
 function bandsFor(scaleMax: number, nps: boolean) {
   if (nps) return { low: (v: number) => v <= 6, high: (v: number) => v >= 9, labels: { low: "0–6 detractors", mid: "7–8 passives", high: "9–10 promoters" } };
   if (scaleMax === 5) return { low: (v: number) => v <= 2, high: (v: number) => v >= 4, labels: { low: "1–2", mid: "3", high: "4–5" } };
+  if (scaleMax < 5 || scaleMax === 6 || scaleMax === 8 || scaleMax === 9) {
+    const low = Math.floor(scaleMax * 0.4);
+    const high = Math.ceil(scaleMax * 0.7);
+    return { low: (v: number) => v <= low, high: (v: number) => v >= high, labels: { low: `up to ${low}`, mid: "middle", high: `${high}–${scaleMax}` } };
+  }
   if (scaleMax === 7) return { low: (v: number) => v <= 3, high: (v: number) => v >= 5, labels: { low: "1–3", mid: "4", high: "5–7" } };
   return { low: (v: number) => v <= 4, high: (v: number) => v >= 7, labels: { low: "0–4", mid: "5–6", high: "7–10" } };
 }
@@ -177,6 +189,7 @@ export function crossTabs(csv: string, figures: AnalysisFigures, demographicIds:
   const questions = figures.columns.filter(
     (c) =>
       !demo.has(c.id) &&
+      !c.note &&
       ((ratingScale(c) != null) || (c.kind === "choice" && (c.counts?.length ?? 0) >= 2 && (c.counts?.length ?? 0) <= 8)),
   );
 

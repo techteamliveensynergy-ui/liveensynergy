@@ -8,6 +8,8 @@ import { notifyAdmins } from "@/lib/notifications";
 import { buildReportContext } from "./context";
 import { buildComparison } from "./comparison";
 import { buildAdvancedAnalysis } from "@/lib/analysis/advanced";
+import { buildBreakdowns, MIN_PLAYGROUND_GROUP } from "@/lib/analysis/breakdowns";
+import { buildDrivers, buildHeatmaps } from "@/lib/analysis/insights";
 import { writeCampaignReport } from "./narrative";
 import { notifyBrandSurveyDataReady } from "@/lib/brand-survey-notify";
 import { generateManualReport, type ManualReport } from "@/lib/analysis/manual-report";
@@ -24,7 +26,7 @@ import { logSurveyFailure, resolveSurveyFailure, SERVICE_WAIT_MAX_MS, serviceRet
  *   figures in code           → measurement, demographics, per question,
  *                               before/after for a post-event survey
  *   the write-up (AI)         → fixed Campaign Performance Report sections,
- *                               only from 5 passed responses up
+ *                               from 1 passed response up
  *   save as a DRAFT           → admins notified; nothing reaches the brand
  *                               until an admin publishes it (0115)
  *
@@ -150,6 +152,13 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   const figures: AnalysisFigures = summariseCsv(csv, exportColumnHints(questions));
   const demographic = figures.columns.filter((c) => DEMOGRAPHIC_HEADERS.has(c.name.toLowerCase())).map((c) => c.id);
 
+  // Cross-question and demographic splits, shown on the report page. Groups go
+  // down to 2 for the team; the brand's copy hides any under 5.
+  figures.demographic = demographic;
+  figures.breakdowns = buildBreakdowns(csv, figures, demographic, MIN_PLAYGROUND_GROUP);
+  figures.drivers = buildDrivers(csv, figures);
+  figures.heatmaps = buildHeatmaps(csv, figures, demographic, MIN_PLAYGROUND_GROUP);
+
   // Before/after for a post-event survey.
   const pre = template.kind === "post_event" && template.campaign_id ? await preEventFigures(service, template.campaign_id) : null;
   const comparison = pre ? buildComparison(pre.title, pre.figures, figures) : null;
@@ -198,7 +207,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   };
   figures.report = meta;
 
-  // The write-up: from 5 passed responses up (E), and only if the AI is set up.
+  // The write-up: however few answered (31 Dec), and only if the AI is set up.
+  // Publishing to the brand still needs 5 (admin_share_analysis_report).
   let narrative: AnalysisNarrative | null = null;
   let error: string | null = null;
   let retryAi = false;
@@ -206,8 +216,8 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
   let nextTry: string | null = null;
   const waitingSince = job.waiting_since ?? new Date().toISOString();
   const failureKey = `job:${job.id}`;
-  if (passed.length < MIN_GROUP) {
-    error = `Only ${passed.length} passed response${passed.length === 1 ? "" : "s"} — this report has the figures but no generated analysis, and can't be shared (brands see reports from ${MIN_GROUP} responses up).`;
+  if (passed.length === 0) {
+    error = "No passed responses, so there is nothing to analyse.";
   } else if (!isAnalysisConfigured()) {
     error = "OpenAI isn't set up yet (OPENAI_API_KEY), so this report has the figures only.";
   } else {
@@ -305,7 +315,7 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
     },
   });
 
-  const outcome = narrative ? "report" : passed.length < MIN_GROUP ? "too_few" : "figures_only";
+  const outcome = narrative ? "report" : passed.length === 0 ? "too_few" : "figures_only";
   if (narrative) {
     await resolveSurveyFailure(service, failureKey);
   } else if (retryAi || outcome === "figures_only") {
@@ -372,7 +382,9 @@ export async function processSurveyReportJob(service: SupabaseClient, job: Job):
             : `${why}; the report has the figures, but the AI analysis couldn't be generated`,
       detail:
         outcome === "report"
-          ? `${passed.length} passed responses. Read it through, then publish it to ${context.brand?.name ?? "the brand"} from the report page.`
+          ? passed.length < MIN_GROUP
+            ? `${passed.length} passed response${passed.length === 1 ? "" : "s"}, so treat it as early signs. It can't be published to the brand yet: that needs ${MIN_GROUP}.`
+            : `${passed.length} passed responses. Read it through, then publish it to ${context.brand?.name ?? "the brand"} from the report page.`
           : (error ?? ""),
     },
     `/dashboard/admin/reports/analysis/${reportId}`,

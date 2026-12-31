@@ -72,6 +72,8 @@ const META = [
   /^submitted$/i,
   /^time taken/i,
   /^questions (answered|total)$/i,
+  /^over the limit/i,
+  /^got a code$/i,
   /^quality (status|score)$/i,
   /^Q\d+[a-z]*\d* time \(seconds\)$/i,
 ];
@@ -128,6 +130,10 @@ export function inferColumnType(header: string, values: string[]): "id" | "text"
   }
   if (numeric) return "other";
 
+  // A few answers given again and again are options, however long their
+  // wording ("No, this is the first time I've come across it.").
+  if (isFixedAnswers(values)) return "other";
+
   // Free text: long or multi-word answers, or a high share of one-off answers
   // across enough rows that it cannot be a fixed option list.
   const longShare = share((v) => v.length > 60);
@@ -138,6 +144,25 @@ export function inferColumnType(header: string, values: string[]): "id" | "text"
   if (n >= 5 && distinct === n && avgWords < 2.5) return "id";
 
   return "other";
+}
+
+/** Do these look like picks from a short list rather than typed answers? */
+function isFixedAnswers(values: string[]): boolean {
+  const distinct = new Set(values.map((v) => v.trim())).size;
+  return values.length >= 4 && distinct <= 12 && distinct <= values.length * 0.5;
+}
+
+/**
+ * Is a column with a personal-sounding header really a question about opinions
+ * ("Did you see us on Instagram?", "Would you use a loyalty card?")? Yes when
+ * the survey says it's a fixed-answer question, or the file's answers are
+ * repeated options or a 0-10 rating. Anything typed still counts as personal.
+ */
+function isOpinionDespiteHeader(name: string, values: string[], hint?: ColumnHint): boolean {
+  if (hint) return hint.type === "choice" || hint.type === "multi" || hint.type === "ranking" || hint.scaleMax != null;
+  if (!/^Q\d+[a-z]*\d*\.\s|\?\s*$/i.test(name)) return false;
+  if (values.some((v) => /\S+@\S+\.\S+|\d{6,}/.test(v))) return false;
+  return isFixedAnswers(values);
 }
 
 export type ColumnKind = "number" | "choice" | "multi" | "text";
@@ -162,6 +187,8 @@ export interface ColumnFigures {
   /** text: a sample of answers, for the model to read. choice / multi: the
    *  typed "Other — please specify" answers, which are counted as one "Other". */
   samples?: string[];
+  /** The top of the scale as the survey set it (known question types only). */
+  scale_max?: number;
   /** How to read the chart, when it isn't obvious (a ranking question). */
   note?: string;
 }
@@ -178,6 +205,8 @@ export interface ColumnHint {
   otherLabel?: string;
   /** A rating's "Not applicable" label: left out of the average. */
   naLabel?: string;
+  /** A rating question's own top of scale, so nobody answering high doesn't shrink it. */
+  scaleMax?: number;
 }
 
 export interface AnalysisFigures {
@@ -188,6 +217,12 @@ export interface AnalysisFigures {
   /** Automatic Campaign Performance Report (0127): cover, measurement and
    *  pre/post comparison, all computed in code. Absent on playground reports. */
   report?: import("./campaign-report").CampaignReportMeta;
+  /** Demographic column ids, and every split computed for this report
+   *  (breakdowns.ts). Absent on reports made before 24 Dec 2026. */
+  demographic?: string[];
+  breakdowns?: import("./breakdowns").Breakdown[];
+  drivers?: import("./insights").DriverAnalysis | null;
+  heatmaps?: import("./insights").Heatmap[];
 }
 
 const round = (n: number, dp = 1) => Math.round(n * 10 ** dp) / 10 ** dp;
@@ -206,7 +241,8 @@ export function summariseCsv(text: string, hints: Record<string, ColumnHint> = {
 
   header.forEach((rawName, col) => {
     const name = rawName.trim() || `Column ${col + 1}`;
-    if (PERSONAL.some((re) => re.test(name))) {
+    const answers = rows.map((r) => (r[col] ?? "").trim()).filter((v) => v !== "");
+    if (PERSONAL.some((re) => re.test(name)) && !isOpinionDespiteHeader(name, answers, hints[name])) {
       dropped.push(name);
       return;
     }
@@ -214,7 +250,7 @@ export function summariseCsv(text: string, hints: Record<string, ColumnHint> = {
       skipped.push(name);
       return;
     }
-    const values = rows.map((r) => (r[col] ?? "").trim()).filter((v) => v !== "");
+    const values = answers;
     if (values.length === 0) {
       skipped.push(name);
       return;
@@ -329,6 +365,7 @@ function figuresFor(id: string, name: string, values: string[], forceText = fals
       median: sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2,
       min: sorted[0],
       max: sorted[sorted.length - 1],
+      ...(hint?.scaleMax ? { scale_max: hint.scaleMax } : {}),
       // A rating scale: show the spread too.
       counts:
         distinct.size <= 11
