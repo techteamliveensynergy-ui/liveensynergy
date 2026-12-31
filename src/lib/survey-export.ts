@@ -72,6 +72,7 @@ export function exportColumnHints(questions: ExportQuestion[]): Record<string, C
       type,
       otherLabel: type === "choice" || type === "multi" ? otherLabel(config) : undefined,
       naLabel: q.type === "scale" ? (config.na_label as string | undefined) || "Not applicable" : undefined,
+      scaleMax: q.type === "scale" ? Number(config.max ?? 5) || undefined : undefined,
     };
   });
   return hints;

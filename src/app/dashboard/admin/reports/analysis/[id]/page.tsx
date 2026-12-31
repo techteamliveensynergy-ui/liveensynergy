@@ -21,7 +21,7 @@ const RETRY_MESSAGES: Record<string, string> = {
   running: "It's already being generated.",
   complete: "This report already has its analysis.",
   published: "Unpublish this report first, so the brand doesn't see the new analysis before you've read it.",
-  too_few: "Reports need at least 5 passed responses for a generated analysis.",
+  too_few: "This report has no passed responses to analyse.",
 };
 
 /**

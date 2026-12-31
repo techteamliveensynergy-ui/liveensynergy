@@ -25,6 +25,8 @@ Rules:
 - Never give the count or percentage of a demographic group (an age band, gender, country or income band) with fewer than 5 people — call it "a small number". The brand must not be able to single anyone out.
 - Significance: each before/after change carries "significance". Call a change real only when it is "significant"; a "not_significant" one may be luck of who answered — say so rather than claim a shift; "too_few" means not enough answers to tell.
 - Advanced analysis: net_scores (high % minus low %; kind "nps" is a Net Promoter Score, -100 to 100) and group_differences (an opinion question split by a demographic; "masked" groups have fewer than 5 people — never mention their value or size) may be quoted exactly as given. Group differences are associations, not causes, and a small group's figure is indicative.
+- Always write the analysis, however few people answered: say plainly how many it rests on and treat it as early signs. The figures include groups of 2 to 4 people for our team only: never give the count, percentage or average of any group under 5 in breakdowns or heatmaps, describe the direction in words instead.
+- breakdowns (answers split by a demographic or by another answer, each with an id like "x4"), drivers (ratings that move with the recommend/purchase question) and heatmaps (average ratings by group) are computed for you. Use the ones that matter in brand_impact, experience and key_findings, and list up to three breakdown ids in that slot's crosstabs, each id once. "evidence": "clear" is likely a real difference; "could_be_chance" and "too_few" are early signs only, never findings about the audience. A driver with "clear": false has not been shown to matter. All are associations, not causes.
 - Never restate or comment on operational figures: verified attendance / check-ins, discount codes issued or redeemed, redemption rate. They keep changing after the report is made and are shown separately. Never write "so far", "to date" or "at the time of reporting". The headline and summary are about what the audience told us (with the response count and, if useful, progress against the package target).
 - Fill each slot:
   - audience: who answered (age band, gender, country, income band columns) and how they compare with the campaign's target audience. Charts: only demographic column ids.
@@ -38,11 +40,12 @@ Rules:
 const slot = {
   type: "object",
   additionalProperties: false,
-  required: ["covered", "body", "charts"],
+  required: ["covered", "body", "charts", "crosstabs"],
   properties: {
     covered: { type: "boolean" },
     body: { type: "string" },
     charts: { type: "array", items: { type: "string" } },
+    crosstabs: { type: "array", items: { type: "string" } },
   },
 } as const;
 
@@ -77,6 +80,7 @@ interface Slot {
   covered: boolean;
   body: string;
   charts: string[];
+  crosstabs: string[];
 }
 
 interface FixedReport {
@@ -102,7 +106,11 @@ function userPrompt(context: ReportContext, figures: AnalysisFigures, meta: Camp
     meta.comparison ? JSON.stringify({ ...meta.comparison, items: annotateComparison(meta.comparison.items) }) : "",
     meta.advanced ? "\n## Advanced analysis (computed)" : "",
     meta.advanced
-      ? JSON.stringify({ net_scores: meta.advanced.scores, group_differences: meta.advanced.crosstabs, responses_per_day: meta.advanced.timeline })
+      ? JSON.stringify({ net_scores: meta.advanced.scores, group_differences: figures.breakdowns?.length ? undefined : meta.advanced.crosstabs, responses_per_day: meta.advanced.timeline })
+      : "",
+    figures.breakdowns?.length ? `\n## Breakdowns (computed): answers split by group\n${JSON.stringify(figures.breakdowns)}` : "",
+    figures.drivers || figures.heatmaps?.length
+      ? `\n## Drivers and heatmaps (computed)\n${JSON.stringify({ drivers: figures.drivers, heatmaps: figures.heatmaps })}`
       : "",
     `\n## Demographic column ids\n${JSON.stringify(meta.demographic_columns)}`,
     `\n## Per-question figures (${figures.rows} passed responses, from responses.csv)`,
@@ -115,10 +123,15 @@ function userPrompt(context: ReportContext, figures: AnalysisFigures, meta: Camp
 export function toNarrative(r: FixedReport, figures: AnalysisFigures, meta: CampaignReportMeta): AnalysisNarrative {
   const ids = new Set(figures.columns.map((c) => c.id));
   const demo = new Set(meta.demographic_columns);
+  const splits = new Set((figures.breakdowns ?? []).map((b) => b.id));
+  const placed = new Set<string>();
   const section = (heading: string, s: Slot, onlyDemo = false): ReportSection => ({
     heading,
     body: s.covered && s.body.trim() ? s.body : NOT_MEASURED,
     charts: s.covered ? s.charts.filter((c) => ids.has(c) && (!onlyDemo || demo.has(c))).slice(0, 3) : [],
+    crosstabs: s.covered
+      ? (s.crosstabs ?? []).filter((x) => splits.has(x) && !placed.has(x) && placed.add(x)).slice(0, 3)
+      : [],
   });
   const sections = uniqueCharts([
     section(REPORT_SECTIONS.audience, r.audience, true),

@@ -10,6 +10,8 @@ import {
   TextRun,
   WidthType,
 } from "docx";
+import { takeaway, unshownBreakdowns, type Breakdown } from "./breakdowns";
+import { ratingRanking } from "./insights";
 import type { AnalysisFigures, ColumnFigures } from "./figures";
 import type { AnalysisNarrative } from "./narrative";
 import { measurementTiles, tidyReportNarrative, type CampaignReportMeta } from "./campaign-report";
@@ -128,7 +130,7 @@ function advancedBlocks(figures: AnalysisFigures, meta: CampaignReportMeta | nul
       .filter((col) => !demo.has(col.id))
       .map(netScore)
       .filter((x): x is NetScore => x != null);
-  const tabs: CrossTab[] = meta?.advanced?.crosstabs ?? [];
+  const tabs: CrossTab[] = figures.breakdowns ? [] : meta?.advanced?.crosstabs ?? [];
   const out: (Paragraph | Table)[] = [];
   if (scores.length) {
     out.push(
@@ -207,6 +209,79 @@ function advancedBlocks(figures: AnalysisFigures, meta: CampaignReportMeta | nul
     }
   }
   return out;
+}
+
+function breakdownBlock(b: Breakdown): (Paragraph | Table)[] {
+  const shown = b.groups.filter((g) => !g.masked);
+  const hidden = b.groups.filter((g) => g.masked);
+  const rows =
+    b.measure === "mean"
+      ? [
+          new TableRow({ children: [cell(b.byName, true), cell(`Average out of ${b.scale_max}`, true), cell("People", true)] }),
+          ...shown.map((g) => new TableRow({ children: [cell(g.label), cell(String(g.mean)), cell(String(g.n))] })),
+        ]
+      : [
+          new TableRow({ children: [cell("Answer", true), ...shown.map((g) => cell(`${g.label} (${g.n})`, true))] }),
+          ...b.answers.map((a, i) => new TableRow({ children: [cell(a), ...shown.map((g) => cell(`${g.pcts[i]}%`))] })),
+        ];
+  return [
+    new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(b.question)] }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text: `Split by: ${b.byName}${hidden.length ? ` · not shown (too few people): ${hidden.map((g) => g.label).join(", ")}` : ""}`,
+          italics: true,
+          size: 18,
+        }),
+      ],
+      spacing: { after: 80 },
+    }),
+    new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }),
+    new Paragraph({ children: [new TextRun({ text: takeaway(b), italics: true })] }),
+    new Paragraph({ text: "" }),
+  ];
+}
+
+/** Ratings ranking, drivers and heatmaps, as tables (mirrors Insights.tsx). */
+function insightBlocks(figures: AnalysisFigures): (Paragraph | Table)[] {
+  const out: (Paragraph | Table)[] = [];
+  const add = (title: string, rows: TableRow[]) =>
+    out.push(
+      new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(title)] }),
+      new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }),
+      new Paragraph({ text: "" }),
+    );
+  const row = (cells: string[], header = false) => new TableRow({ children: cells.map((c) => cell(c, header)) });
+  const ranking = ratingRanking(figures);
+  if (ranking.length >= 3) {
+    add("Ratings, strongest to weakest", [
+      row(["Rating", "Average"], true),
+      ...ranking.map((r) => row([r.question, `${r.mean} / ${r.scale_max}`])),
+    ]);
+  }
+  if (figures.drivers) {
+    add(`What goes with a higher answer to “${figures.drivers.outcome}” (association, not cause)`, [
+      row(["Rating", "Correlation", "Evidence", "Score"], true),
+      ...figures.drivers.items.map((i) => row([i.question, String(i.r), i.clear ? "Clear link" : "Not established", `${i.score}%`])),
+    ]);
+  }
+  for (const h of figures.heatmaps ?? []) {
+    add(`Average ratings by: ${h.byName}`, [
+      row(["Rating", ...h.groups.map((g) => `${g.label} (${g.n})`)], true),
+      ...h.rows.map((r) => row([r.question, ...r.cells.map((c) => String(c.mean))])),
+    ]);
+  }
+  return out;
+}
+
+/** The splits the text didn't already show, as in the web report. */
+function remainingBreakdowns(figures: AnalysisFigures, shown: string[]): (Paragraph | Table)[] {
+  const splits = unshownBreakdowns(figures, shown);
+  if (!splits.length) return [];
+  return [
+    new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Cross-question and demographic analysis")] }),
+    ...splits.flatMap(breakdownBlock),
+  ];
 }
 
 /**
@@ -301,8 +376,17 @@ export async function reportDocx(report: {
         const c = byId.get(id);
         if (c) children.push(...figureBlock(c));
       }
+      for (const id of s.crosstabs ?? []) {
+        const b = report.figures.breakdowns?.find((x) => x.id === id);
+        if (b) children.push(...breakdownBlock(b));
+      }
     }
-    children.push(...advancedBlocks(report.figures, meta));
+    children.push(...advancedBlocks(report.figures, meta), ...insightBlocks(report.figures));
+    children.push(...remainingBreakdowns(report.figures, n.sections.flatMap((s) => s.crosstabs ?? [])));
+    if (n.conclusions?.length) {
+      children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Conclusions")] }));
+      for (const r of n.conclusions) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun(r)] }));
+    }
     if (n.recommendations.length) {
       children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("Recommendations")] }));
       for (const r of n.recommendations) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun(r)] }));
@@ -314,7 +398,8 @@ export async function reportDocx(report: {
   }
 
   if (!n && blocks) children.push(...blocks.measurement);
-  if (!n) children.push(...advancedBlocks(report.figures, meta));
+  if (!n)
+    children.push(...advancedBlocks(report.figures, meta), ...insightBlocks(report.figures), ...remainingBreakdowns(report.figures, []));
   if (!n && blocks) {
     if (meta && meta.notes.length) {
       children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun("About the data")] }));

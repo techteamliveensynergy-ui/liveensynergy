@@ -4,6 +4,9 @@ import { FigureChart } from "@/app/dashboard/admin/reports/analysis/FigureChart"
 import { measurementTiles, tidyReportNarrative, type CampaignReportMeta } from "@/lib/analysis/campaign-report";
 import { formatDate } from "@/lib/format";
 import { netScore, SIGNIFICANCE_HINT, type NetScore } from "@/lib/analysis/advanced";
+import { unshownBreakdowns } from "@/lib/analysis/breakdowns";
+import { BreakdownChart } from "./Breakdowns";
+import { InsightsBlock } from "./Insights";
 import { ComparisonChart, ComparisonLegend, CrossTabs, FunnelChart, NetScores, ResponseTimeline } from "./AdvancedCharts";
 
 /** Measurement + before/after — the code-computed half of a Campaign Performance Report (0127). */
@@ -61,7 +64,17 @@ function MeasurementBlock({ meta }: { meta: CampaignReportMeta }) {
  * so older reports (and playground ones) get them too; group differences need
  * the respondent rows, so only reports generated from Dec 2026 have them.
  */
-function AdvancedBlock({ figures, meta }: { figures: AnalysisFigures; meta: CampaignReportMeta | null }) {
+function AdvancedBlock({
+  figures,
+  meta,
+  shown = [],
+}: {
+  figures: AnalysisFigures;
+  meta: CampaignReportMeta | null;
+  /** Breakdown ids already placed under a section. */
+  shown?: string[];
+}) {
+  const splits = unshownBreakdowns(figures, shown);
   const demo = new Set(meta?.demographic_columns ?? []);
   const scores =
     meta?.advanced?.scores ??
@@ -72,7 +85,30 @@ function AdvancedBlock({ figures, meta }: { figures: AnalysisFigures; meta: Camp
   return (
     <>
       <NetScores scores={scores} />
-      {meta?.advanced && <CrossTabs tabs={meta.advanced.crosstabs} />}
+      <InsightsBlock figures={figures} />
+      {/* Reports made before the full breakdowns keep their group differences. */}
+      {!figures.breakdowns && meta?.advanced && <CrossTabs tabs={meta.advanced.crosstabs} />}
+      {!!figures.demographic?.length && !!figures.breakdowns && !figures.breakdowns.some((b) => b.demographic) && (
+        <p className="card p-4 text-sm text-[var(--color-ink-soft)]" data-testid="no-demographic-splits">
+          No demographic splits: too few people in each age, gender or other group to compare them without singling
+          anyone out.
+        </p>
+      )}
+      {splits.length > 0 && (
+        <section className="card space-y-4 p-6" data-testid="report-breakdowns">
+          <div>
+            <h2 className="text-lg font-semibold">Cross-question and demographic analysis</h2>
+            <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
+              Where answers differed most between groups. These show who answered differently, not why.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {splits.map((b) => (
+              <BreakdownChart key={b.id} b={b} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -104,6 +140,10 @@ export function ReportArticle({
   const byId = new Map(report.figures.columns.map((c) => [c.id, c]));
   const meta = report.figures.report?.format ? report.figures.report : null;
   const n = report.narrative && meta ? tidyReportNarrative(report.narrative) : report.narrative;
+  const splitById = new Map((report.figures.breakdowns ?? []).map((b) => [b.id, b]));
+  const placed = n?.sections.flatMap((s) => s.crosstabs ?? []) ?? [];
+  const charted = new Set(n?.sections.flatMap((s) => s.charts) ?? []);
+  const demographics = (report.figures.demographic ?? []).filter((id) => !charted.has(id)).flatMap((id) => byId.get(id) ?? []);
   return (
       <article data-print-report className="space-y-6 bg-[var(--color-mist)]">
         <header>
@@ -153,6 +193,17 @@ export function ReportArticle({
 
             {meta && <MeasurementBlock meta={meta} />}
 
+            {demographics.length > 0 && (
+              <section className="card space-y-4 p-6" data-testid="report-demographics">
+                <h2 className="text-lg font-semibold">Who answered</h2>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {demographics.map((c) => (
+                    <FigureChart key={c.id} column={c} compact />
+                  ))}
+                </div>
+              </section>
+            )}
+
             {n.sections.map((s, i) => (
               <section key={i} className="card space-y-4 p-6">
                 <h2 className="text-lg font-semibold">{s.heading}</h2>
@@ -169,11 +220,29 @@ export function ReportArticle({
                     })}
                   </div>
                 )}
+                {(s.crosstabs?.length ?? 0) > 0 && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {s.crosstabs!.map((id) => {
+                      const b = splitById.get(id);
+                      return b ? <BreakdownChart key={id} b={b} /> : null;
+                    })}
+                  </div>
+                )}
               </section>
             ))}
 
-            <AdvancedBlock figures={report.figures} meta={meta} />
+            <AdvancedBlock figures={report.figures} meta={meta} shown={placed} />
 
+            {(n.conclusions?.length ?? 0) > 0 && (
+              <section className="card print-avoid-break p-6" data-testid="report-conclusions">
+                <h2 className="text-lg font-semibold">Conclusions</h2>
+                <ul className="mt-3 list-disc space-y-1.5 pl-5">
+                  {n.conclusions!.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {n.recommendations.length > 0 && (
               <section className="card print-avoid-break p-6">
                 <h2 className="text-lg font-semibold">Recommendations</h2>

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/profile";
 import { ANALYSIS_MAX_BYTES, summariseCsv, type AnalysisFigures } from "@/lib/analysis/figures";
+import { MIN_PLAYGROUND_GROUP, withBreakdowns } from "@/lib/analysis/breakdowns";
 import { generateManualReport, loadAnalysisContext } from "@/lib/analysis/manual-report";
 import { isAnalysisConfigured } from "@/lib/analysis/narrative";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -44,7 +45,8 @@ export async function createAnalysisReport(_prev: AnalysisState, formData: FormD
 
   let figures: AnalysisFigures;
   try {
-    figures = summariseCsv(await file.text());
+    const csv = await file.text();
+    figures = withBreakdowns(csv, summariseCsv(csv), { minGroup: MIN_PLAYGROUND_GROUP });
   } catch (err) {
     return { error: err instanceof Error ? err.message : "The file couldn't be read as CSV." };
   }
